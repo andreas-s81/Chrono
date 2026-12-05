@@ -49,3 +49,22 @@ format:
 
 coverage:
 	scripts/coverage.sh
+
+# Constraint checks (CONSTRAINTS.md is the source of truth; these targets mirror it).
+# Rules added with CONSTRAINTS.md (boundaries B2-B8, the 95% coverage target) only warn until this
+# date and block after it. The floor and the pre-existing gates always block.
+export CONSTRAINTS_WARN_UNTIL := 2026-12-19
+
+.PHONY: floor check-fast check-task check-full
+
+floor:
+	/usr/bin/python3 scripts/floor_guard.py
+
+# After every edit: seconds.
+check-fast: floor lint
+
+# When a task is done: unit tests, coverage, UI smoke tests.
+check-task: check-fast test-unit coverage test-ui
+
+# Before committing or merging: also prove the Release build (hardened runtime) compiles.
+check-full: check-task release

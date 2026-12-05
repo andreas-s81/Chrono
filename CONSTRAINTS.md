@@ -1,0 +1,93 @@
+# Constraints
+
+Last reviewed: 2026-12-05 by Andreas Sefrin
+
+This file is Chrono's quality bar. It is the source of truth: the `make` targets and scripts mirror it, and
+when they disagree this file wins. The rules come from `spec/SPEC-foundation.md`; this file adds numbers,
+commands and where each check runs.
+
+**Do not weaken this file to make a change pass.** Fix the code, or add a row to Exceptions with an owner
+and an expiry date, in a commit of its own. Tightening is silent. Loosening is reported by `make floor`.
+
+## Floor (always enforced, always blocks)
+
+Checked by `make floor` (`scripts/floor_guard.py`). It reads only the diff against the merge base with
+`main`, including untracked files, so on `main` it checks uncommitted work. Exit 0 means clean, 1 means a
+violation and 2 means the guard could not run. A finding names the rule and the location, never the text.
+
+- No new suppressions: `swift-format-ignore`, `swiftlint:disable`, `nonisolated(unsafe)`, `@preconcurrency`, suppressed warnings or `unsafeFlags`. Reason: each one switches off a check this file relies on.
+- No unfinished work: `TODO`, `FIXME`, `fatalError()` or `fatalError("not implemented")`, an empty `catch {}`. Reason: the spec forbids silent failure, and a stub passes a type check.
+- No test made easier: `.disabled(`, `.enabled(if: false)`, `XCTSkip`, `withKnownIssue`, `-skip-testing`, a deleted test file, fewer `@Test` or fewer `#expect`/`#require`/`XCTAssert` in a test file. Reason: spec Boundaries, "Never skip, disable or weaken a test to get to green".
+- No weakened compiler or formatter settings: warnings as errors, Swift 6 mode, `SWIFT_STRICT_CONCURRENCY: complete`, the hardened runtime in Release, `swift format --strict`, a `.swift-format` rule switched off or a longer `lineLength`. Reason: the compiler is the bar's external check.
+- No lowered coverage numbers in `scripts/coverage.sh` and no later warn-until date in the `Makefile`. Reason: those are this file's thresholds, enforced in code.
+- No entitlements change without a human: any diff to `*.entitlements` is reported. Reason: spec "Ask first" on entitlements and sandbox settings.
+- No secrets in source: private keys, cloud and VCS tokens, quoted `api_key`/`password`/`token` values. Reason: the repo has no secrets by design (no network, no accounts).
+- No weakened rule in this file: a removed rule, a loosened number or a new exception is reported.
+
+## Enforced with numbers
+
+"Blocks" means the command exits non-zero. Rules added with this file **warn until 2026-12-19 and block
+from 2026-12-20** (`CONSTRAINTS_WARN_UNTIL` in the `Makefile`), so existing work can settle first. Run a
+script directly instead of through `make` and every rule blocks.
+
+| Dimension | Rule | Reason | Checked by | Blocks | Runs at |
+|-----------|------|--------|-----------|--------|---------|
+| Types | Zero compiler errors or warnings, Swift 6 mode, strict concurrency | The compiler is the one external opinion here. Warnings as errors keeps it binding | `make test-unit` (SwiftPM build) | always | check-task |
+| Format | Zero `swift format lint --strict` findings | One formatter decides, so diffs show logic and not whitespace | `make lint` | always | check-fast |
+| B1 Features imports | `ChronoFeatures` imports no GRDB, EventKit or Carbon | View models talk to `ChronoCore` protocols, so screens stay testable with fakes | `make lint` (`scripts/check-boundaries.sh`) | always | check-fast |
+| B2 Core purity | `ChronoCore` imports no SwiftUI, AppKit, GRDB, EventKit or Carbon | The domain is pure, so it tests without a UI or a database | `make lint` | after 2026-12-19 | check-fast |
+| B3 Clock | No `Date.now` or `Date()` in `App/` or `Sources/` outside `TimeSource.swift` | Spec: time is injected, and unit tests use no real clock | `make lint` | after 2026-12-19 | check-fast |
+| B4 Colours | No hex literals, `Color(red:/hex:)` or `NSColor(red:)` in `ChronoFeatures` or `App/` | Spec: feature views use `ChronoDesign` tokens only, so themes switch in one place | `make lint` | after 2026-12-19 | check-fast |
+| B5 Concurrency | No `DispatchQueue` in `App/` or `Sources/` | Spec: structured concurrency only. Today there are zero, so the count stays at zero | `make lint` | after 2026-12-19 | check-fast |
+| B6 Unchecked Sendable | `@unchecked Sendable` has a `//` comment on its line or within 2 lines above | Spec: it needs a comment explaining why it is safe | `make lint` | after 2026-12-19 | check-fast |
+| B7 `try?` | `try?` has a `//` comment on its line or within 2 lines above | Spec: allowed only for best-effort reads, with a comment. A silent `try?` on a write loses data | `make lint` | after 2026-12-19 | check-fast |
+| B8 Local-only | No `static let/var shared`, `URLSession` or `import Network` | Spec Never: no singletons, no network calls or telemetry | `make lint` | after 2026-12-19 | check-fast |
+| Unit tests | All Swift Testing suites pass | Spec: `make lint test` green before every commit | `make test-unit` | always | check-task |
+| Coverage gate | `ChronoCore` and `ChronoData` line coverage ≥ 80% | Spec gate since the persistence module | `make coverage` (`COVERAGE_MIN`) | always | check-task |
+| Coverage target | `ChronoCore` and `ChronoData` line coverage ≥ 95% | A round target chosen on 2026-12-05. Today 97.5% and 99.2%, so it allows a bit of slack and still catches a real drop | `make coverage` (`RATCHET_MIN`) | after 2026-12-19 | check-task |
+| UI smoke | All XCUITest flows pass | Spec: ≤ 10 flows proving launch, navigation and the core loop | `make test-ui` | always | check-task |
+| Release build | Release configuration compiles with the hardened runtime | Spec Never: no disabling the hardened runtime in Release; Debug doesn't exercise it | `make release` | always | check-full |
+
+## Where each check runs
+
+| Stage | Command | Contains | Budget |
+|-------|---------|----------|--------|
+| After each edit | `make check-fast` | floor guard, `swift format lint --strict`, boundaries B1-B8 | seconds (0.7s on 2026-12-05) |
+| When a task is done | `make check-task` | check-fast, unit tests, coverage, UI smoke tests | no limit (decided 2026-12-05; about 20s warm today) |
+| Before commit or merge | `make check-full` | check-task, Release build | no limit |
+
+There is no CI and no git remote, so `make check-full` before committing is the last gate. The UI tests
+launch the app through the XCUITest runner, and macOS may ask for Accessibility access for
+`ChronoUITests-Runner`.
+
+## Measured, not yet enforced
+
+| Metric | Today (2026-12-05) | Direction | Why not enforced |
+|--------|-------------------|-----------|------------------|
+| `ChronoCore` line coverage | 97.5% (464/476) | must not fall below 95% | enforced through the target above; listed here so the actual value is on record |
+| `ChronoData` line coverage | 99.2% (733/739) | must not fall below 95% | same |
+| `ChronoFeatures` line coverage | 13.2% (12/91) | must not fall | Spec sets no number for views; screens are still placeholders |
+| `ChronoDesign` line coverage | no executable lines | — | module not built yet (design-system plan) |
+| `ChronoSystem` line coverage | no executable lines | — | module not built yet |
+| Unit test count | 36 tests in 8 suites | must not fall | the floor guard catches removals per file |
+| check-fast wall time | 0.7s | must stay under 5s | anything slower leaves the edit loop |
+| UI smoke flows | 1 (launch) | grows to ≤ 10 | spec caps the flow count; the floor guard catches removals |
+| check-full wall time | 24s warm | — | recorded for comparison; no budget (decided 2026-12-05) |
+
+`make coverage` prints all of these. Update this table when a number moves and stays moved.
+
+## Not adopted (decided 2026-12-05)
+
+| Dimension | Why not | Revisit when |
+|-----------|---------|-------------|
+| Secret and dependency scanning (gitleaks, osv-scanner) | They need new Homebrew tools (spec: ask first) and the app has no network or credentials. The floor's secret patterns are a narrow stand-in. **The only external checks are the Swift compiler and swift-format.** | a network feature, a second SwiftPM dependency, or a git remote/CI |
+| Accessibility audit (`XCUIApplication.performAccessibilityAudit()`) | Not picked for now. Screens are still placeholders | the first real screen lands |
+| Web performance and accessibility (Lighthouse, axe) | Native macOS app, no URL to test | never, unless a web surface appears |
+
+## Exceptions
+
+A row needs an owner, a reason and an expiry no more than 90 days out. Adding one is reported by
+`make floor`, so it gets seen.
+
+| ID | Rule | Path | Reason | Owner | Expires |
+|----|------|------|--------|-------|---------|

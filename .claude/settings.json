@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path // .tool_response.filePath // empty'); case \"$f\" in \"$CLAUDE_PROJECT_DIR\"/*) ;; *) exit 0 ;; esac; out=$(make -s -k -C \"$CLAUDE_PROJECT_DIR\" check-fast 2>&1) || { printf 'make check-fast failed (see CONSTRAINTS.md):\\n%s\\n' \"$out\" >&2; exit 2; }",
+            "timeout": 60,
+            "statusMessage": "make check-fast"
+          }
+        ]
+      }
+    ]
+  }
+}

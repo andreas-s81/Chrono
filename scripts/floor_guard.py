@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""Floor guard: diff-scoped enforcement of the CONSTRAINTS.md floor.
+
+Usage: python3 scripts/floor_guard.py [--base <ref>]
+Default base: origin/main if it exists, else main. On main itself the merge base is HEAD, so the
+guard checks uncommitted work (tracked and untracked), which is what a pre-commit run needs.
+
+Exit codes: 0 clean, 1 at least one floor violation, 2 the guard could not run. A 2 is never a 0.
+Findings name the rule and the location only, never the matched text (it may hold a secret).
+
+Swift port of the constraint-driven-development floor-guard reference. Same contract; the patterns
+are Swift/Xcode/SwiftPM specific, and three Chrono-specific guards are added: compiler and
+swift-format settings, the coverage numbers in scripts and the Makefile, and entitlements.
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+# --- git plumbing ------------------------------------------------------------------------------
+
+
+def git(*args, diff_exit=False):
+    """Return stdout, or None on failure. `git diff --no-index` exits 1 when the sides differ."""
+    proc = subprocess.run(["git", *args], capture_output=True, text=True)
+    if proc.returncode == 0 or (diff_exit and proc.returncode == 1):
+        return proc.stdout
+    return None
+
+
+def bail(message):
+    print(f"floor-guard: {message}", file=sys.stderr)
+    sys.exit(2)
+
+
+def parse_base(argv):
+    if "--base" in argv:
+        i = argv.index("--base")
+        if i + 1 >= len(argv):
+            bail("--base needs a ref")
+        return argv[i + 1]
+    return "origin/main" if git("rev-parse", "--verify", "--quiet", "origin/main") else "main"
+
+
+# --- patterns ----------------------------------------------------------------------------------
+
+CODE = re.compile(r"(\.swift|\.sh|\.py|\.ya?ml|Makefile)$")
+TEST_FILE = re.compile(r"(^|/)(Tests|AppUITests)/.*\.swift$")
+CONSTRAINTS = re.compile(r"(^|/)CONSTRAINTS\.md$")
+
+# 1. A silenced checker: formatter ignores, concurrency escape hatches, suppressed warnings.
+SUPPRESSIONS = re.compile(
+    r"swift-format-ignore|swiftlint:disable|nonisolated\(unsafe\)|@preconcurrency"
+    r"|SWIFT_SUPPRESS_WARNINGS|-suppress-warnings|unsafeFlags\(|-disable-actor-data-race-checks"
+)
+# 4. Unfinished work. A multi-line empty catch is not caught; this is deliberately regex-shallow.
+STUBS = re.compile(
+    r"\b(fatalError|preconditionFailure)\(\s*(\)|\"[^\"]*(TODO|[Nn]ot implemented|[Uu]nimplemented))"
+    r"|catch\s*(let\s+\w+\s*)?\{\s*\}|\bTODO\b|\bFIXME\b"
+)
+# 2. A test made easier.
+SKIPS = re.compile(
+    r"\.disabled\(|\.enabled\(if:\s*false|XCTSkip|withKnownIssue|-skip-testing|--skip\b"
+)
+ASSERTION = re.compile(r"#expect\b|#require\b|XCTAssert\w*\(|XCTFail\(|XCTUnwrap\(")
+TEST_DECL = re.compile(r"@Test\b|func test\w*\(")
+# Secrets. gitleaks is the de facto tool but was not adopted (no new Homebrew tools without asking,
+# see CONSTRAINTS.md); this covers the high-confidence shapes only.
+SECRETS = re.compile(
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{36}\b"
+    r"|\bsk-[A-Za-z0-9_-]{20,}\b|\bxox[abprs]-[A-Za-z0-9-]{10,}"
+    r"|(?i:(api[_-]?key|secret|password|passwd|token)\s*[:=]\s*\"[^\"\s]{12,}\")"
+)
+
+# 1b. Thresholds outside CONSTRAINTS.md. Each guarded setting: (file pattern, line pattern, kind).
+# kind "min": the captured number going down loosens. "max": going up loosens. "flag": removing the
+# line loosens. "date": a later captured date loosens; removing the line tightens (silent).
+GUARDED = [
+    (r"Package\.swift$", r"treatAllWarnings\(as: \.error\)", "flag"),
+    (r"Package\.swift$", r"swiftLanguageModes: \[\.v6\]", "flag"),
+    (r"project\.yml$", r"(SWIFT|GCC)_TREAT_WARNINGS_AS_ERRORS: YES", "flag"),
+    (r"project\.yml$", r"SWIFT_STRICT_CONCURRENCY: complete", "flag"),
+    (r"project\.yml$", r"ENABLE_HARDENED_RUNTIME: YES", "flag"),
+    (r"project\.yml$", r"--options=runtime", "flag"),
+    (r"Makefile$", r"--strict", "flag"),
+    (r"Makefile$", r"scripts/(check-boundaries|coverage)\.sh|scripts/floor_guard\.py", "flag"),
+    (r"coverage\.sh$", r"COVERAGE_MIN:-(\d+(?:\.\d+)?)", "min"),
+    (r"coverage\.sh$", r"RATCHET_MIN:-(\d+(?:\.\d+)?)", "min"),
+    (r"Makefile$", r"CONSTRAINTS_WARN_UNTIL\s*:?=\s*(\d{4}-\d{2}-\d{2})", "date"),
+]
+SWIFT_FORMAT = re.compile(r"(^|/)\.swift-format$")
+ENTITLEMENTS = re.compile(r"\.entitlements$")
+
+
+# --- diff walk ---------------------------------------------------------------------------------
+
+
+def collect(diff):
+    """Split a unified diff into added lines, removed lines and deleted files."""
+    added, removed, deleted = [], [], []
+    path = lambda s: re.sub(r"^[ab]/", "", s).rstrip("\t")
+    file = old_file = ""
+    in_header = False
+    old_line = new_line = 0
+    for line in diff.split("\n"):
+        if line.startswith("diff "):
+            in_header = True
+        elif line.startswith("@@"):
+            in_header = False
+            m = re.match(r"^@@ -(\d+)(?:,\d+)? \+(\d+)", line)
+            if m:
+                old_line, new_line = int(m[1]), int(m[2])
+        elif in_header:
+            if line.startswith("--- "):
+                old_file = path(line[4:])
+            elif line.startswith("+++ "):
+                new_file = path(line[4:])
+                file = old_file if new_file == "/dev/null" else new_file
+                if new_file == "/dev/null":
+                    deleted.append(file)
+        elif line.startswith("+"):
+            added.append({"file": file, "line": new_line, "text": line[1:]})
+            new_line += 1
+        elif line.startswith("-"):
+            removed.append({"file": file, "old": old_file, "line": old_line, "text": line[1:]})
+            old_line += 1
+        elif line.startswith(" "):
+            old_line += 1
+            new_line += 1
+    return added, removed, deleted
+
+
+# --- CONSTRAINTS.md rule comparison (as in the reference) --------------------------------------
+
+MIN_BEFORE = re.compile(r"(>=|>|≥|at least|minimum|\bmin\b|no less than|not fall|not drop)\s*$")
+MAX_BEFORE = re.compile(r"(<=|<|≤|at most|maximum|\bmax\b|no more than|under|below|not grow|not exceed)\s*$")
+MIN_AFTER = re.compile(r"^\s*\S*\s*(?:\|\s*)?(or more|or higher|must not fall|must not drop)")
+MAX_AFTER = re.compile(r"^\s*\S*\s*(?:\|\s*)?(or less|or lower|must not grow|must not exceed)")
+EXCEPTION_ROW = re.compile(r"^\| *(W|E)\d+ *\|")
+
+
+def rule_key(text):
+    s = text.strip()
+    if s.startswith("|"):
+        cells = [c.strip() for c in s.split("|") if c.strip()]
+        return cells[0] if cells else ""
+    if re.match(r"^[-*] ", s):
+        return s[2:].split(":")[0].strip()
+    return None
+
+
+def thresholds(text):
+    out = []
+    for m in re.finditer(r"\d+(?:\.\d+)?", text):
+        before = text[max(0, m.start() - 24) : m.start()].lower()
+        after = text[m.end() : m.end() + 40].lower()
+        if MIN_BEFORE.search(before) or MIN_AFTER.search(after):
+            direction = "min"
+        elif MAX_BEFORE.search(before) or MAX_AFTER.search(after):
+            direction = "max"
+        else:
+            direction = None
+        out.append((float(m[0]), direction))
+    return out
+
+
+def compare_rules(added, removed, flag, at, at_base):
+    removed_rules = [l for l in removed if CONSTRAINTS.search(l["file"]) and rule_key(l["text"]) is not None]
+    added_rules = [l for l in added if CONSTRAINTS.search(l["file"]) and rule_key(l["text"]) is not None]
+    for r in removed_rules:
+        a = next((x for x in added_rules if rule_key(x["text"]) == rule_key(r["text"])), None)
+        if a is None:
+            if not EXCEPTION_ROW.match(r["text"].strip()):  # dropping an exception tightens: silent
+                flag("rule-removed", at_base(r))
+            continue
+        before, after = thresholds(r["text"]), thresholds(a["text"])
+        verdict = None
+        for direction in ("min", "max", None):
+            was = [n for n, d in before if d == direction]
+            now = [n for n, d in after if d == direction]
+            for i, b in enumerate(was):
+                if verdict:
+                    break
+                if i >= len(now):
+                    verdict = "threshold-removed"
+                elif now[i] == b:
+                    continue
+                elif (direction == "min" and now[i] < b) or (direction == "max" and now[i] > b) or direction is None:
+                    verdict = "threshold-loosened" if direction else "threshold-changed"
+        if verdict:
+            flag(verdict, f"{at_base(r)} -> {at(a)}")
+
+
+# --- Chrono-specific guards --------------------------------------------------------------------
+
+
+def compare_guarded(added, removed, flag, at_base):
+    for file_pattern, line_pattern, kind in GUARDED:
+        fp, lp = re.compile(file_pattern), re.compile(line_pattern)
+        gone = [l for l in removed if fp.search(l["file"]) and lp.search(l["text"])]
+        new = [l for l in added if fp.search(l["file"]) and lp.search(l["text"])]
+        for r in gone:
+            if kind == "flag":
+                if not any(n["text"].strip() == r["text"].strip() for n in new):
+                    flag("check-weakened", at_base(r))
+                continue
+            was = lp.search(r["text"])[1]
+            if not new:
+                if kind != "date":
+                    flag("threshold-removed", at_base(r))
+                continue
+            now = lp.search(new[0]["text"])[1]
+            looser = {"min": lambda: float(now) < float(was), "max": lambda: float(now) > float(was),
+                      "date": lambda: now > was}[kind]()
+            if looser:
+                flag("threshold-loosened", at_base(r))
+
+
+def compare_swift_format(base, flag):
+    """Compare .swift-format as JSON: a rule switched off or a longer lineLength loosens."""
+    old_text = git("show", f"{base}:.swift-format")
+    try:
+        with open(".swift-format") as f:
+            new = json.load(f)
+    except FileNotFoundError:
+        if old_text is not None:
+            flag("check-weakened", ".swift-format (file deleted)")
+        return
+    except ValueError:
+        flag("check-weakened", ".swift-format (no longer valid JSON)")
+        return
+    if old_text is None:
+        return
+    old = json.loads(old_text)
+    for rule, enabled in old.get("rules", {}).items():
+        if enabled and not new.get("rules", {}).get(rule, False):
+            flag("check-weakened", f".swift-format rule {rule} switched off")
+    if new.get("lineLength", 0) > old.get("lineLength", 0):
+        flag("threshold-loosened", ".swift-format lineLength")
+
+
+# --- main --------------------------------------------------------------------------------------
+
+
+def main():
+    top = git("rev-parse", "--show-toplevel")
+    if not top:
+        bail("not inside a git work tree")
+    os.chdir(top.strip())
+
+    base = parse_base(sys.argv[1:])
+    merge_base = git("merge-base", base, "HEAD")
+    if not merge_base:
+        bail(f"no merge base against {base}")
+    merge_base = merge_base.strip()
+
+    tracked = git("diff", "--src-prefix=a/", "--dst-prefix=b/", "--unified=0", merge_base, "--")
+    if tracked is None:
+        bail(f"could not diff against {merge_base}")
+    untracked_list = git("ls-files", "--others", "--exclude-standard")
+    if untracked_list is None:
+        bail("could not list untracked files")
+    parts = [tracked]
+    for f in filter(None, untracked_list.split("\n")):
+        d = git("diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-index", "--unified=0", "/dev/null", f, diff_exit=True)
+        if d is None:
+            bail(f"could not diff untracked file {f}")
+        parts.append(d)
+    added, removed, deleted = collect("\n".join(parts))
+
+    findings = []
+    flag = lambda rule, where: findings.append((rule, where))
+    at = lambda l: f"{l['file']}:{l['line']}"
+    at_base = lambda l: f"{l['old']}:{l['line']} (removed)"
+
+    for l in added:
+        file, text = l["file"], l["text"]
+        if SECRETS.search(text):
+            flag("secret", at(l))
+        if CONSTRAINTS.search(file) and EXCEPTION_ROW.match(text.strip()):
+            flag("new-exception", at(l))
+        if not CODE.search(file) or file == "scripts/floor_guard.py":  # the guard names its patterns
+            continue
+        if SUPPRESSIONS.search(text):
+            flag("silenced-checker", at(l))
+        if STUBS.search(text):
+            flag("unfinished-work", at(l))
+        if SKIPS.search(text):
+            flag("test-made-easier", at(l))
+
+    # 2b. Test files deleted; assertions or tests removed from test files that stayed. Counted per
+    # file, so a reformat or a rewritten assertion that moves lines is not a removal.
+    for f in deleted:
+        if TEST_FILE.search(f):
+            flag("test-deleted", f"{f} (file deleted)")
+    for f in {l["file"] for l in removed if TEST_FILE.search(l["file"]) and l["file"] not in deleted}:
+        for rule, pattern in (("assertion-removed", ASSERTION), ("test-removed", TEST_DECL)):
+            lost = sum(len(pattern.findall(l["text"])) for l in removed if l["file"] == f)
+            gained = sum(len(pattern.findall(l["text"])) for l in added if l["file"] == f)
+            if lost > gained:
+                flag(rule, f"{f} ({lost - gained} fewer)")
+
+    compare_rules(added, removed, flag, at, at_base)
+    compare_guarded(added, removed, flag, at_base)
+    compare_swift_format(merge_base, flag)
+    for f in sorted({l["file"] for l in added + removed if ENTITLEMENTS.search(l["file"])}):
+        flag("entitlements-changed", f"{f} (spec: ask first)")
+
+    if not findings:
+        print("floor-guard: clean")
+        return 0
+    print(f"floor-guard: {len(findings)} floor violation(s):", file=sys.stderr)
+    for rule, where in findings:
+        print(f"  [{rule}] {where}", file=sys.stderr)
+    print(
+        "\nEach is a move that lowers the bar. Fix the code, or route it through a tracked exception"
+        " in CONSTRAINTS.md (which this guard also reports, so a human sees it).",
+        file=sys.stderr,
+    )
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
