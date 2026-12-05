@@ -2,8 +2,8 @@
 # Architecture boundaries from spec/SPEC-foundation.md (Project Structure, Conventions, Boundaries).
 # Each rule is listed in CONSTRAINTS.md with its reason.
 #
-# Rule B1 predates CONSTRAINTS.md and always blocks. Rules B2-B8 warn until CONSTRAINTS_WARN_UNTIL
-# (exported by the Makefile) and block from the day after. Run outside make, every rule blocks.
+# Rules B1 and B4 always block. Rules B2, B3 and B5-B8 warn until CONSTRAINTS_WARN_UNTIL (exported by
+# the Makefile) and block from the day after. Run outside make, every rule blocks.
 set -eu
 grep=/usr/bin/grep
 sources="Packages/ChronoKit/Sources"
@@ -60,8 +60,9 @@ report B2 new "ChronoCore must not import SwiftUI, AppKit, GRDB, EventKit or Car
 report B3 new "read the clock through TimeSource, not Date.now or Date()" \
     "$(code_matches 'Date\.now|Date\(\)' App "$sources" | $grep -v '/ChronoCore/Time/TimeSource.swift:' || true)"
 
-# B4. Feature views and the app use ChronoDesign tokens, never raw colours.
-report B4 new "use ChronoDesign tokens, not hex literals or Color(red:...) outside ChronoDesign" \
+# B4. Feature views and the app use ChronoDesign tokens, never raw colours. Blocks from the start:
+# design-system criterion 8 needs `make lint` to fail on a hex literal in feature code.
+report B4 always "use ChronoDesign tokens, not hex literals or Color(red:...) outside ChronoDesign" \
     "$(code_matches 'Color\((red|white|hue|hex):|NSColor\((red|calibratedRed|srgbRed|white):|"#[0-9a-fA-F]{6}' "$features" App)"
 
 # B5. Structured concurrency only.

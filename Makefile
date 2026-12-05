@@ -60,7 +60,7 @@ gallery:
 	@echo "Wrote build/gallery/gallery-obsidian.png and build/gallery/gallery-tokyo-night.png"
 
 # Constraint checks (CONSTRAINTS.md is the source of truth; these targets mirror it).
-# Rules added with CONSTRAINTS.md (boundaries B2-B8, the 95% coverage target) only warn until this
+# Rules added with CONSTRAINTS.md (boundaries B2, B3, B5-B8, the 95% coverage target) only warn until this
 # date and block after it. The floor and the pre-existing gates always block.
 export CONSTRAINTS_WARN_UNTIL := 2026-12-19
 

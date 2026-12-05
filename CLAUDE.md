@@ -38,7 +38,7 @@ swift test --package-path Packages/ChronoKit --filter ChronoDataTests.EntryStore
 swift test --package-path Packages/ChronoKit --filter 'EntryStoreContractTests/insertedEntryReadsBack'
 ```
 
-`Chrono.xcodeproj` is generated and git-ignored: change `project.yml`, never the project. Rules B2-B8 and the
+`Chrono.xcodeproj` is generated and git-ignored: change `project.yml`, never the project. Rules B2, B3, B5-B8 and the
 95% coverage target only warn until `CONSTRAINTS_WARN_UNTIL` in the `Makefile` (2026-12-19), then block.
 
 ## Architecture
