@@ -120,3 +120,4 @@ A row needs an owner, a reason and an expiry no more than 90 days out. Adding on
 
 | ID | Rule | Path | Reason | Owner | Expires |
 |----|------|------|--------|-------|---------|
+| E1 | B8 | `Packages/ChronoKit/Sources/ChronoSystem/NagerHolidayClient.swift` | The one network call: public holidays from `nagerholidays.com` (`SPEC-schedule.md` D16, foundation resolved decision 8) | Andreas Sefrin | 2027-03-04 |

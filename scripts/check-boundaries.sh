@@ -100,9 +100,12 @@ report B6 new "@unchecked Sendable needs a comment explaining why it is safe" \
 report B7 new "try? is for best-effort reads only and needs a comment saying so" \
     "$(uncommented '(^|[^A-Za-z0-9_])try[?]' App "$sources")"
 
-# B8. No singletons, and no network: the app is local-only, with no telemetry.
+# B8. No singletons, and no network: the app is local-only, with no telemetry. CONSTRAINTS.md exception E1 lets
+# exactly one file use URLSession: the public-holiday client. The path is matched whole, never by name.
+network_client="$sources/ChronoSystem/NagerHolidayClient.swift"
 report B8 new "no singletons (static shared) and no network APIs (URLSession, Network)" \
-    "$(code_matches "static (let|var) shared\\b|URLSession|${imports}Network\\b" App "$sources")"
+    "$(code_matches "static (let|var) shared\\b|${imports}Network\\b" App "$sources"
+       code_matches "URLSession" App "$sources" | $grep -v "^$network_client:" || true)"
 
 # B9 (CC5). No crash operators: postfix `!` force unwraps, `try!`, `as!`. `!=` and prefix `!` (negation) pass.
 report B9 new "no force unwrap, try! or as! in production code; use guard, a typed error or a default" \
