@@ -60,6 +60,7 @@ script directly instead of through `make` and every rule blocks.
 | Coverage view models | Each `*ViewModel.swift` file in `Sources/` ≥ 90% line coverage | Spec NFR QA8: view models hold the screen logic and test without rendering, so that is where unit tests must reach. A view's line coverage says little, so the feature target as a whole is only measured | `make coverage` (`VIEWMODEL_MIN`) | after 2026-12-19 | check-task |
 | Coverage target | `ChronoCore` and `ChronoData` line coverage ≥ 95% | A round target chosen on 2026-12-05. Today 97.5% and 99.2%, so it allows a bit of slack and still catches a real drop | `make coverage` (`RATCHET_MIN`) | after 2026-12-19 | check-task |
 | UI smoke | All XCUITest flows pass | Spec: ≤ 10 flows proving launch, navigation and the core loop | `make test-ui` | always | check-task |
+| Accessibility audit | UI flows over a built screen call `auditAccessibility()` (`AppUITests/AccessibilityAudit.swift`, which lists its exemptions) | Spec NFR QA6. Adopted with the first real screen (`tags`) | `make test-ui` | always | check-task |
 | Release build | Release configuration compiles with the hardened runtime | Spec Never: no disabling the hardened runtime in Release; Debug doesn't exercise it | `make release` | always | check-full |
 
 ## Where each check runs
@@ -76,18 +77,20 @@ launch the app through the XCUITest runner, and macOS may ask for Accessibility 
 
 ## Measured, not yet enforced
 
-| Metric | Today (2026-12-05, after timer-core) | Direction | Why not enforced |
+| Metric | Today (2026-12-05, after tags) | Direction | Why not enforced |
 |--------|-------------------|-----------|------------------|
-| `ChronoCore` line coverage | 98.1% (808/824) | must not fall below 95% | enforced through the target above; listed here so the actual value is on record |
-| `ChronoData` line coverage | 99.3% (851/857) | must not fall below 95% | same |
-| `ChronoFeatures` line coverage | 87.3% (748/857) | — (view-model files are gated instead: "Coverage view models") | A view's line coverage says little about whether it is right (decided 2026-12-05). Fell from 99.2% with app-shell: `ShellCommands` (menu commands) runs only inside the app and is covered by UI flows 2–4, not unit tests |
-| `ChronoDesign` line coverage | 94.8% (1667/1758) | must not fall | Spec sets no number; the views are covered by drawing the gallery in both themes |
-| `ChronoSystem` line coverage | no executable lines | — | module not built yet |
-| Unit test count | 387 tests in 68 suites | must not fall | counted across all 4 test targets; the floor guard catches removals per file |
+| `ChronoCore` line coverage | 97.5% (1025/1051) | must not fall below 95% | enforced through the target above; listed here so the actual value is on record |
+| `ChronoData` line coverage | 99.2% (841/848) | must not fall below 95% | same |
+| `ChronoFeatures` line coverage | 89.4% (2423/2711) | — (view-model files are gated instead: "Coverage view models") | A view's line coverage says little about whether it is right (decided 2026-12-05). Fell from 99.2% with app-shell: `ShellCommands` (menu commands) runs only inside the app and is covered by UI flows 2–4, not unit tests |
+| `ChronoDesign` line coverage | 94.9% (1681/1772) | must not fall | Spec sets no number; the views are covered by drawing the gallery in both themes |
+| `ChronoSystem` line coverage | 100% (31/31) | — | the day-change adapter so far |
+| Unit test count | 473 tests in 85 suites | must not fall | counted across all 4 test targets; the floor guard catches removals per file |
 | Timer command on GRDB, session with 1,000 pauses | 16 ms (slowest of 7 commands, on disk) | must stay under 50 ms | asserted by `TimerPerformanceTests` (spec timer-core criterion 14); listed so the margin is on record |
 | 1-year fetch, 10,000 entries with 3 pauses each | 78 ms | must stay under 150 ms | asserted by `TimerPerformanceTests` (criterion 14, second point); same |
+| `totals(startingIn: nil)`, 10,000 entries and 50 tags | 9 ms | must stay under 50 ms | asserted by `PerformanceTests` (tags criterion 10) |
+| Data the tags screen reads first, same database | 10 ms | must stay under 100 ms | asserted by `PerformanceTests`; stands in for "cards within 100 ms of ⌘4", drawing not instrumented |
 | check-fast wall time | 1s | must stay under 5s | anything slower leaves the edit loop |
-| UI smoke flows | 4 (launch, navigation, theme, window close and reopen) | grows to ≤ 10 | spec caps the flow count; the floor guard catches removals |
+| UI smoke flows | 5 (launch, navigation, theme, window close and reopen, tags) | grows to ≤ 10 | spec caps the flow count; the floor guard catches removals |
 | check-full wall time | 66s warm | — | recorded for comparison; no budget (decided 2026-12-05) |
 
 `make coverage` prints all of these. Update this table when a number moves and stays moved. Today is a record, not a bar: `make floor` reports it only when it leaves its Direction column's bound or, with no bound, moves against that direction.
@@ -97,7 +100,7 @@ launch the app through the XCUITest runner, and macOS may ask for Accessibility 
 | Dimension | Why not | Revisit when |
 |-----------|---------|-------------|
 | Secret and dependency scanning (gitleaks, osv-scanner) | They need new Homebrew tools (spec: ask first) and the app has no credentials; its only network access is a keyless, read-only public-holiday fetch. The floor's secret patterns are a narrow stand-in. **The only external checks are the Swift compiler and swift-format.** | a network feature, a second SwiftPM dependency, or a git remote/CI |
-| Accessibility audit (`XCUIApplication.performAccessibilityAudit()`) | Not picked for now. Screens are still placeholders | the first real screen lands |
+| Accessibility audit (`XCUIApplication.performAccessibilityAudit()`) | Adopted 2026-12-05 with `tags`: see "Accessibility audit" under "Enforced with numbers" | — |
 | Web performance and accessibility (Lighthouse, axe) | Native macOS app, no URL to test | never, unless a web surface appears |
 
 ## Retired tests
