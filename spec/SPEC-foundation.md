@@ -1,6 +1,6 @@
 # Spec: foundation — V1
 
-Status: approved (2026-12-05)
+Status: implemented (2026-12-05)
 Module id: `foundation` (see `spec/capability-map.md`). Depends on: —
 
 ## Objective

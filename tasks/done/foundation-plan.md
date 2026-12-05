@@ -54,7 +54,7 @@ Each step needs the previous one, so this module runs strictly in sequence with 
 
 ### Checkpoint B: Module complete
 - [x] All 8 success criteria of `SPEC-foundation.md` verified in a clean working tree (clone check after the first commit)
-- [ ] Human review, then commit with your OK
+- [x] Human review, then commit with your OK
 
 Details for each task are in `tasks/todo.md`.
 
