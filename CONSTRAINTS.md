@@ -62,17 +62,17 @@ launch the app through the XCUITest runner, and macOS may ask for Accessibility 
 
 ## Measured, not yet enforced
 
-| Metric | Today (2026-12-05) | Direction | Why not enforced |
+| Metric | Today (2026-12-05, after app-shell) | Direction | Why not enforced |
 |--------|-------------------|-----------|------------------|
 | `ChronoCore` line coverage | 97.5% (464/476) | must not fall below 95% | enforced through the target above; listed here so the actual value is on record |
 | `ChronoData` line coverage | 99.2% (733/739) | must not fall below 95% | same |
-| `ChronoFeatures` line coverage | 99.2% (126/127) | must not fall | Spec sets no number for views; the shell views are drawn off-screen in a test |
+| `ChronoFeatures` line coverage | 83.1% (706/850) | must not fall below this | Spec sets no number for views. Fell from 99.2% with app-shell: `ShellCommands` (menu commands) runs only inside the app and is covered by UI flows 2–4, not unit tests. Every other shell file is at 95–100% |
 | `ChronoDesign` line coverage | 94.8% (1382/1458) | must not fall | Spec sets no number; the views are covered by drawing the gallery in both themes |
 | `ChronoSystem` line coverage | no executable lines | — | module not built yet |
-| Unit test count | 211 tests in 35 suites | must not fall | counted across all 4 test targets; the floor guard catches removals per file |
-| check-fast wall time | 0.7s | must stay under 5s | anything slower leaves the edit loop |
-| UI smoke flows | 1 (launch) | grows to ≤ 10 | spec caps the flow count; the floor guard catches removals |
-| check-full wall time | 24s warm | — | recorded for comparison; no budget (decided 2026-12-05) |
+| Unit test count | 246 tests in 39 suites | must not fall | counted across all 4 test targets; the floor guard catches removals per file |
+| check-fast wall time | 1s | must stay under 5s | anything slower leaves the edit loop |
+| UI smoke flows | 4 (launch, navigation, theme, window close and reopen) | grows to ≤ 10 | spec caps the flow count; the floor guard catches removals |
+| check-full wall time | 58s warm | — | recorded for comparison; no budget (decided 2026-12-05) |
 
 `make coverage` prints all of these. Update this table when a number moves and stays moved.
 
