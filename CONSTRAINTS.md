@@ -17,7 +17,7 @@ violation and 2 means the guard could not run. A finding names the rule and the 
 
 - No new suppressions: `swift-format-ignore`, `swiftlint:disable`, `nonisolated(unsafe)`, `@preconcurrency`, suppressed warnings or `unsafeFlags`. Reason: each one switches off a check this file relies on.
 - No unfinished work: `TODO`, `FIXME`, `fatalError()` or `fatalError("not implemented")`, an empty `catch {}`. Reason: the spec forbids silent failure, and a stub passes a type check.
-- No test made easier: `.disabled(`, `.enabled(if: false)`, `XCTSkip`, `withKnownIssue`, `-skip-testing`, a deleted test file, fewer `@Test` or fewer `#expect`/`#require`/`XCTAssert` in a test file. Reason: spec Boundaries, "Never skip, disable or weaken a test to get to green".
+- No test made easier: `.disabled(` or `.enabled(if: false)` in a test file (in app code `.disabled(` is the SwiftUI modifier), `XCTSkip`, `withKnownIssue`, `-skip-testing`, a deleted test file, fewer `@Test` or fewer `#expect`/`#require`/`XCTAssert` in a test file. Reason: spec Boundaries, "Never skip, disable or weaken a test to get to green".
 - No weakened compiler or formatter settings: warnings as errors, Swift 6 mode, `SWIFT_STRICT_CONCURRENCY: complete`, the hardened runtime in Release, `swift format --strict`, a `.swift-format` rule switched off or a longer `lineLength`. Reason: the compiler is the bar's external check.
 - No lowered coverage numbers in `scripts/coverage.sh` and no later warn-until date in the `Makefile`. Reason: those are this file's thresholds, enforced in code.
 - No entitlements change without a human: any diff to `*.entitlements` is reported. Reason: spec "Ask first" on entitlements and sandbox settings.

@@ -60,10 +60,10 @@ STUBS = re.compile(
     r"\b(fatalError|preconditionFailure)\(\s*(\)|\"[^\"]*(TODO|[Nn]ot implemented|[Uu]nimplemented))"
     r"|catch\s*(let\s+\w+\s*)?\{\s*\}|\bTODO\b|\bFIXME\b"
 )
-# 2. A test made easier.
-SKIPS = re.compile(
-    r"\.disabled\(|\.enabled\(if:\s*false|XCTSkip|withKnownIssue|-skip-testing|--skip\b"
-)
+# 2. A test made easier. The Swift Testing traits are checked in test files only: in app code,
+# `.disabled(` is SwiftUI's modifier for a disabled control, not a skipped test.
+TRAIT_SKIPS = re.compile(r"\.disabled\(|\.enabled\(if:\s*false")
+SKIPS = re.compile(r"XCTSkip|withKnownIssue|-skip-testing|--skip\b")
 ASSERTION = re.compile(r"#expect\b|#require\b|XCTAssert\w*\(|XCTFail\(|XCTUnwrap\(")
 TEST_DECL = re.compile(r"@Test\b|func test\w*\(")
 # Secrets. gitleaks is the de facto tool but was not adopted (no new Homebrew tools without asking,
@@ -287,7 +287,7 @@ def main():
             flag("silenced-checker", at(l))
         if STUBS.search(text):
             flag("unfinished-work", at(l))
-        if SKIPS.search(text):
+        if SKIPS.search(text) or (TEST_FILE.search(file) and TRAIT_SKIPS.search(text)):
             flag("test-made-easier", at(l))
 
     # 2b. Test files deleted; assertions or tests removed from test files that stayed. Counted per
