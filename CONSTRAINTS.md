@@ -18,6 +18,7 @@ violation and 2 means the guard could not run. A finding names the rule and the 
 - No new suppressions: `swift-format-ignore`, `swiftlint:disable`, `nonisolated(unsafe)`, `@preconcurrency`, suppressed warnings or `unsafeFlags`. Reason: each one switches off a check this file relies on.
 - No unfinished work: `TODO`, `FIXME`, `fatalError()` or `fatalError("not implemented")`, an empty `catch {}`. Reason: the spec forbids silent failure, and a stub passes a type check.
 - No test made easier: `.disabled(` or `.enabled(if: false)` in a test file (in app code `.disabled(` is the SwiftUI modifier), `XCTSkip`, `withKnownIssue`, `-skip-testing`, a deleted test file, fewer `@Test` in a test file, or fewer `#expect`/`#require`/`XCTAssert` in a test that is still there (matched by name; a test rewritten under a new name starts fresh). Reason: spec Boundaries, "Never skip, disable or weaken a test to get to green".
+- Retired tests: a test, or some of its assertions, may be removed when an approved spec decision removed the behaviour it tested, and only if it is listed under [Retired tests](#retired-tests) with that decision (added 2026-12-05). Reason: a test of behaviour that no longer exists proves nothing, and rewriting it just to keep the counts up hides what changed. The guard prints each new row as a notice and reports a row that cites no `SPEC-<module>.md` decision id; an unlisted removal is still a finding.
 - No weakened compiler or formatter settings: warnings as errors, Swift 6 mode, `SWIFT_STRICT_CONCURRENCY: complete`, the hardened runtime in Release, `swift format --strict`, a `.swift-format` rule switched off or a longer `lineLength`. Reason: the compiler is the bar's external check.
 - No lowered coverage numbers in `scripts/coverage.sh` and no later warn-until date in the `Makefile`. Reason: those are this file's thresholds, enforced in code.
 - No entitlements change without a human: any diff to `*.entitlements` is reported. Reason: spec "Ask first" on entitlements and sandbox settings.
@@ -96,6 +97,14 @@ launch the app through the XCUITest runner, and macOS may ask for Accessibility 
 | Secret and dependency scanning (gitleaks, osv-scanner) | They need new Homebrew tools (spec: ask first) and the app has no network or credentials. The floor's secret patterns are a narrow stand-in. **The only external checks are the Swift compiler and swift-format.** | a network feature, a second SwiftPM dependency, or a git remote/CI |
 | Accessibility audit (`XCUIApplication.performAccessibilityAudit()`) | Not picked for now. Screens are still placeholders | the first real screen lands |
 | Web performance and accessibility (Lighthouse, axe) | Native macOS app, no URL to test | never, unless a web surface appears |
+
+## Retired tests
+
+Tests or assertions removed together with the behaviour they tested (see the Floor). One row per test; `*` as the
+test name retires a whole file. Rows stay as history; the floor guard skips the listed tests.
+
+| ID | Test (`path › name`) | Change | Behaviour removed | Spec decision | Date |
+|----|----------------------|--------|-------------------|---------------|------|
 
 ## Exceptions
 

@@ -142,6 +142,10 @@ MAX_BEFORE = re.compile(r"(<=|<|≤|at most|maximum|\bmax\b|no more than|under|b
 MIN_AFTER = re.compile(r"^\s*\S*\s*(?:\|\s*)?(or more|or higher|must not fall|must not drop)")
 MAX_AFTER = re.compile(r"^\s*\S*\s*(?:\|\s*)?(or less|or lower|must not grow|must not exceed)")
 EXCEPTION_ROW = re.compile(r"^\| *(W|E)\d+ *\|")
+# A row of the "Retired tests" table: a test (or some of its assertions) removed because an approved spec decision
+# removed the behaviour it tested. It must cite the spec file and the decision id, e.g. "SPEC-timer-core.md D8".
+RETIRED_ROW = re.compile(r"^\| *R\d+ *\|")
+RETIRED_JUSTIFIED = re.compile(r"SPEC-[\w-]+\.md\s+D\d+")
 
 
 def rule_key(text):
@@ -246,7 +250,8 @@ def compare_rules(added, removed, flag, at, at_base):
     for r in removed_rules:
         a = next((x for x in added_rules if rule_key(x["text"]) == rule_key(r["text"])), None)
         if a is None:
-            if not EXCEPTION_ROW.match(r["text"].strip()):  # dropping an exception tightens: silent
+            if not (EXCEPTION_ROW.match(r["text"].strip()) or RETIRED_ROW.match(r["text"].strip())):
+                # dropping an exception or a retirement tightens: silent
                 flag("rule-removed", at_base(r))
             continue
         if rule_key(r["text"]) in measured:
@@ -256,6 +261,31 @@ def compare_rules(added, removed, flag, at, at_base):
             verdict = directed_verdict(thresholds(r["text"]), thresholds(a["text"]), row)
         if verdict:
             flag(verdict, f"{at_base(r)} -> {at(a)}")
+
+
+# --- retired tests -----------------------------------------------------------------------------
+
+
+def retired_tests():
+    """(file, test name) pairs listed in CONSTRAINTS.md "Retired tests". A name of `*` retires the whole file."""
+    try:
+        with open("CONSTRAINTS.md") as f:
+            text = f.read()
+    except FileNotFoundError:
+        return set()
+    section = re.search(r"^## Retired tests[^\n]*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+    pairs = set()
+    for row in (section[1].split("\n") if section else []):
+        if not RETIRED_ROW.match(row.strip()):
+            continue
+        target = cells(row)[1].strip("`")
+        file, _, name = target.partition(" › ")
+        pairs.add((file.strip().strip("`"), name.strip().strip("`")))
+    return pairs
+
+
+def is_retired(retired, file, name):
+    return (file, name) in retired or (file, "*") in retired
 
 
 # --- assertions per test ------------------------------------------------------------------------
@@ -285,9 +315,23 @@ def test_assertions(source):
     return counts
 
 
-def compare_test_assertions(base, files, flag):
-    """A test that is still there must keep its assertions. A test that was removed is the per-file test count's
-    business; a rewritten test under a new name starts fresh."""
+def removed_test_names(base, f):
+    """Names of tests in the base version of `f` that the working version no longer has."""
+    old_source = git("show", f"{base}:{f}")
+    if old_source is None:
+        return set()
+    try:
+        with open(f) as handle:
+            new_source = handle.read()
+    except FileNotFoundError:
+        new_source = ""
+    names = lambda source: {key.split("#")[0] for key in test_assertions(source)}
+    return names(old_source) - names(new_source)
+
+
+def compare_test_assertions(base, files, flag, retired):
+    """A test that is still there must keep its assertions, unless it is listed in "Retired tests". A test that was
+    removed is the per-file test count's business; a rewritten test under a new name starts fresh."""
     for f in sorted(files):
         old_source = git("show", f"{base}:{f}")
         if old_source is None:
@@ -299,7 +343,7 @@ def compare_test_assertions(base, files, flag):
             continue
         old, new = test_assertions(old_source), test_assertions(new_source)
         for key, was in sorted(old.items()):
-            if key in new and new[key] < was:
+            if key in new and new[key] < was and not is_retired(retired, f, key.split("#")[0]):
                 flag("assertion-removed", f"{f} ({key.split('#')[0]}: {was - new[key]} fewer)")
 
 
@@ -385,12 +429,19 @@ def main():
     at = lambda l: f"{l['file']}:{l['line']}"
     at_base = lambda l: f"{l['old']}:{l['line']} (removed)"
 
+    notices = []
+    retired = retired_tests()
     for l in added:
         file, text = l["file"], l["text"]
         if SECRETS.search(text):
             flag("secret", at(l))
         if CONSTRAINTS.search(file) and EXCEPTION_ROW.match(text.strip()):
             flag("new-exception", at(l))
+        if CONSTRAINTS.search(file) and RETIRED_ROW.match(text.strip()):
+            if RETIRED_JUSTIFIED.search(text):
+                notices.append(("retired-test", at(l)))
+            else:
+                flag("retired-test-unjustified", f"{at(l)} (cite SPEC-<module>.md and a decision id)")
         if not CODE.search(file) or file == "scripts/floor_guard.py":  # the guard names its patterns
             continue
         if SUPPRESSIONS.search(text):
@@ -402,16 +453,18 @@ def main():
 
     # 2b. Test files deleted; tests removed from test files that stayed (counted per file, so a moved test
     # is not a removal); assertions removed from a test that stayed (counted per test, by name).
+    # Tests listed in "Retired tests" may go; every other removal is still a finding.
     for f in deleted:
-        if TEST_FILE.search(f):
+        if TEST_FILE.search(f) and not is_retired(retired, f, "*"):
             flag("test-deleted", f"{f} (file deleted)")
     touched = {l["file"] for l in removed if TEST_FILE.search(l["file"]) and l["file"] not in deleted}
     for f in touched:
         lost = sum(len(TEST_DECL.findall(l["text"])) for l in removed if l["file"] == f)
         gained = sum(len(TEST_DECL.findall(l["text"])) for l in added if l["file"] == f)
-        if lost > gained:
-            flag("test-removed", f"{f} ({lost - gained} fewer)")
-    compare_test_assertions(merge_base, touched, flag)
+        allowed = sum(1 for name in removed_test_names(merge_base, f) if is_retired(retired, f, name))
+        if lost - allowed > gained:
+            flag("test-removed", f"{f} ({lost - allowed - gained} fewer)")
+    compare_test_assertions(merge_base, touched, flag, retired)
 
     compare_rules(added, removed, flag, at, at_base)
     compare_guarded(added, removed, flag, at_base)
@@ -419,6 +472,8 @@ def main():
     for f in sorted({l["file"] for l in added + removed if ENTITLEMENTS.search(l["file"])}):
         flag("entitlements-changed", f"{f} (spec: ask first)")
 
+    for rule, where in notices:
+        print(f"floor-guard: notice [{rule}] {where}")
     if not findings:
         print("floor-guard: clean")
         return 0
