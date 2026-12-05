@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# Xcode / XcodeGen (project.yml is the source of truth)
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+build/
+DerivedData/
+
+# SwiftPM
+.build/
+.swiftpm/
+
+# Local agent skills (not part of the project for now)
+.agents/

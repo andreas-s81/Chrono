@@ -1,0 +1,46 @@
+// swift-tools-version: 6.2
+import PackageDescription
+
+let strictSettings: [SwiftSetting] = [
+    .treatAllWarnings(as: .error)
+]
+
+let package = Package(
+    name: "ChronoKit",
+    platforms: [.macOS("27.0")],
+    products: [
+        .library(name: "ChronoCore", targets: ["ChronoCore"]),
+        .library(name: "ChronoData", targets: ["ChronoData"]),
+        .library(name: "ChronoSystem", targets: ["ChronoSystem"]),
+        .library(name: "ChronoDesign", targets: ["ChronoDesign"]),
+        .library(name: "ChronoFeatures", targets: ["ChronoFeatures"]),
+    ],
+    dependencies: [
+        .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.0.0")
+    ],
+    targets: [
+        // Pure domain: models, repository protocols, rules. No UI, no GRDB.
+        .target(name: "ChronoCore", swiftSettings: strictSettings),
+        // GRDB-backed implementations of ChronoCore protocols.
+        .target(
+            name: "ChronoData",
+            dependencies: ["ChronoCore", .product(name: "GRDB", package: "GRDB.swift")],
+            swiftSettings: strictSettings
+        ),
+        // macOS adapters (EventKit, notifications, hotkey, status item) behind ChronoCore protocols.
+        .target(name: "ChronoSystem", dependencies: ["ChronoCore"], swiftSettings: strictSettings),
+        // Theme tokens, typography, shared components.
+        .target(name: "ChronoDesign", swiftSettings: strictSettings),
+        // SwiftUI screens and view models. Must not import GRDB, EventKit or Carbon.
+        .target(name: "ChronoFeatures", dependencies: ["ChronoCore", "ChronoDesign"], swiftSettings: strictSettings),
+
+        .testTarget(name: "ChronoCoreTests", dependencies: ["ChronoCore"], swiftSettings: strictSettings),
+        .testTarget(
+            name: "ChronoDataTests",
+            dependencies: ["ChronoData", .product(name: "GRDB", package: "GRDB.swift")],
+            swiftSettings: strictSettings
+        ),
+        .testTarget(name: "ChronoFeaturesTests", dependencies: ["ChronoFeatures"], swiftSettings: strictSettings),
+    ],
+    swiftLanguageModes: [.v6]
+)
