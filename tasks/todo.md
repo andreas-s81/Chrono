@@ -65,9 +65,9 @@ Source: `tasks/plan.md`, `spec/SPEC-design-system.md`. Each task finishes with `
 - Add `@Entry var chronoTheme` and `.chronoTheme(_:)` (injects the theme, forces dark appearance, sets the tint).
 
 **Acceptance criteria:**
-- [ ] The scale values match the spec (tested).
-- [ ] `MotionTests`: with Reduce Motion, every pulse resolves to no animation; without it, durations are 2.5 s, 1.2 s and 0.2 s (criterion 7, logic part).
-- [ ] `ThemeSwitchingTests`: `ChronoTheme.theme(for:)` returns the matching theme for every `ThemeID`, and the environment default is Obsidian (criterion 6, logic part).
+- [x] The scale values match the spec (tested).
+- [x] `MotionTests`: with Reduce Motion, every pulse resolves to no animation; without it, durations are 2.5 s, 1.2 s and 0.2 s (criterion 7, logic part).
+- [x] `ThemeSwitchingTests`: `ChronoTheme.theme(for:)` returns the matching theme for every `ThemeID`, and the environment default is Obsidian (criterion 6, logic part).
 
 **Verification:** `make test-unit`; `make lint`
 **Dependencies:** Tasks 1 and 2
@@ -77,8 +77,8 @@ Source: `tasks/plan.md`, `spec/SPEC-design-system.md`. Each task finishes with `
 ---
 
 ## Checkpoint A: foundations
-- [ ] `make lint test` green
-- [ ] Criteria 1, 2, 3, 6 (logic) and 7 (logic) covered by named tests
+- [x] `make lint test` green
+- [x] Criteria 1, 2, 3, 6 (logic) and 7 (logic) covered by named tests
 
 ---
 
