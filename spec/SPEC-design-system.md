@@ -1,6 +1,6 @@
 # Spec: design-system — V1
 
-Status: approved (2026-12-05)
+Status: implemented (2026-12-05)
 Module id: `design-system` (see `spec/capability-map.md`). Depends on: `foundation`.
 Inherits tech stack, commands, layout, code style, testing and boundaries from `spec/SPEC-foundation.md`. Only differences and additions are listed here.
 Visual source of truth: `spec/stitch_macos_personal_time_tracker/screen.png`, `code.html`, and section 3 of `chrono_full_app_documentation_package.txt`.
@@ -228,3 +228,8 @@ New command: `make gallery` renders both PNGs to `build/gallery/` for visual rev
 1. **`textMuted` lightened** to the minimum that passes WCAG AA on every surface: Obsidian `#8e8f9c`, Tokyo `#868eb3`.
 2. **Primary buttons use dark text** (`onAccent` = the theme's `surfaceBase`) instead of the prototype's white.
 3. **Status colours and Tokyo `surfaceDim`** confirmed as proposed.
+4. **Accepted differences from `screen.png`** (visual review, criterion 5, 2026-12-05):
+   - Cards use `surfaceContainer`, one step lighter than the prototype's `surfaceLow`. Progress tracks and empty dashes use `surfaceHigh` so they stay visible on it.
+   - Keycaps use the uppercase `label` style (`⌥SPACE`); the prototype doesn't uppercase them.
+   - Tag pills use `monoCaption` (12 pt) in both sizes; `.compact` only tightens the padding. The prototype uses 10–11 px.
+   - With Reduce Motion on, every motion resolves to no animation, including the 0.2 s `standard` hover and selection fade, not only the pulses.

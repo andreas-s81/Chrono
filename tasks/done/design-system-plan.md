@@ -74,9 +74,9 @@ T8 Hex-literal lint, app picks up the theme and fonts
 - [x] Task 8: Hex-literal lint and app wiring
 
 ### Checkpoint B: module complete
-- [ ] All 9 success criteria verified with evidence
-- [ ] **Your visual review** of `build/gallery/gallery-obsidian.png` and `gallery-tokyo-night.png` against `screen.png` (criterion 5)
-- [ ] Commit with your OK; archive to `tasks/done/`
+- [x] All 9 success criteria verified with evidence
+- [x] **Your visual review** of `build/gallery/gallery-obsidian.png` and `gallery-tokyo-night.png` against `screen.png` (criterion 5)
+- [x] Commit with your OK; archive to `tasks/done/`
 
 ## Risks and Mitigations
 

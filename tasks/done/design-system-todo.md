@@ -178,6 +178,6 @@ Source: `tasks/plan.md`, `spec/SPEC-design-system.md`. Each task finishes with `
 ---
 
 ## Checkpoint B: module complete
-- [ ] All 9 success criteria in `spec/SPEC-design-system.md` checked off with evidence
-- [ ] Your visual review of both gallery PNGs against `screen.png` (criterion 5): differences fixed or explicitly accepted
-- [ ] Commit with your OK; mark the spec implemented; move these files to `tasks/done/design-system-*.md`
+- [x] All 9 success criteria in `spec/SPEC-design-system.md` checked off with evidence
+- [x] Your visual review of both gallery PNGs against `screen.png` (criterion 5): differences fixed or explicitly accepted (accepted 2026-12-05, recorded in spec Resolved Decision 4; the running app's window confirmed dark with Obsidian surfaces)
+- [x] Commit with your OK; mark the spec implemented; move these files to `tasks/done/design-system-*.md`
