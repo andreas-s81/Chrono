@@ -66,10 +66,10 @@ launch the app through the XCUITest runner, and macOS may ask for Accessibility 
 |--------|-------------------|-----------|------------------|
 | `ChronoCore` line coverage | 97.5% (464/476) | must not fall below 95% | enforced through the target above; listed here so the actual value is on record |
 | `ChronoData` line coverage | 99.2% (733/739) | must not fall below 95% | same |
-| `ChronoFeatures` line coverage | 13.2% (12/91) | must not fall | Spec sets no number for views; screens are still placeholders |
-| `ChronoDesign` line coverage | no executable lines | — | module not built yet (design-system plan) |
+| `ChronoFeatures` line coverage | 99.2% (126/127) | must not fall | Spec sets no number for views; the shell views are drawn off-screen in a test |
+| `ChronoDesign` line coverage | 94.8% (1382/1458) | must not fall | Spec sets no number; the views are covered by drawing the gallery in both themes |
 | `ChronoSystem` line coverage | no executable lines | — | module not built yet |
-| Unit test count | 36 tests in 8 suites | must not fall | the floor guard catches removals per file |
+| Unit test count | 211 tests in 35 suites | must not fall | counted across all 4 test targets; the floor guard catches removals per file |
 | check-fast wall time | 0.7s | must stay under 5s | anything slower leaves the edit loop |
 | UI smoke flows | 1 (launch) | grows to ≤ 10 | spec caps the flow count; the floor guard catches removals |
 | check-full wall time | 24s warm | — | recorded for comparison; no budget (decided 2026-12-05) |
