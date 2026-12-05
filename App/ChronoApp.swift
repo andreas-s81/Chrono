@@ -11,14 +11,22 @@ struct ChronoApp: App {
     }
 
     var body: some Scene {
-        Window("Chrono", id: "main") {
+        Window("Chrono", id: ShellCommands.mainWindowID) {
             switch appDelegate.startup {
             case .ready(let dependencies):
-                RootView(model: RootViewModel())
+                // Modules fill `ShellContent` here as they land (spec app-shell "Slots").
+                RootView(model: dependencies.shell, content: ShellContent())
                     .environment(\.stores, dependencies.stores)
             case .failed(let failure):
                 StartupErrorView(failure: failure)
             }
         }
+        // Open the window at every launch. SwiftUI otherwise remembers a window closed at quit and leaves it closed,
+        // with no way back but the Window menu. The frame is still remembered (`NSWindow Frame main`).
+        .defaultLaunchBehavior(.presented)
+        .restorationBehavior(.disabled)
+        .defaultSize(width: 1280, height: 820)
+        .windowResizability(.contentMinSize)
+        .commands { ShellCommands(model: appDelegate.startup.shell) }
     }
 }

@@ -1,6 +1,6 @@
 import XCTest
 
-/// Smoke test: Chrono launches into its main window. Always uses the in-memory store so UI tests
+/// Smoke test: Chrono launches into its main window. `AppLaunch` uses the in-memory store, so UI tests
 /// never touch real user data.
 final class LaunchSmokeTests: XCTestCase {
     override func setUp() {
@@ -9,9 +9,7 @@ final class LaunchSmokeTests: XCTestCase {
 
     @MainActor
     func testLaunchShowsMainWindowTitledChrono() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-ChronoInMemoryStore", "YES"]
-        app.launch()
+        let app = AppLaunch.launch()
 
         XCTAssertTrue(app.windows["Chrono"].waitForExistence(timeout: 10))
     }

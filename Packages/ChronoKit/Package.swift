@@ -46,7 +46,8 @@ let package = Package(
             swiftSettings: strictSettings
         ),
         .testTarget(
-            name: "ChronoFeaturesTests", dependencies: ["ChronoFeatures", "ChronoDesign"], swiftSettings: strictSettings
+            name: "ChronoFeaturesTests", dependencies: ["ChronoFeatures", "ChronoDesign", "ChronoCore"],
+            swiftSettings: strictSettings
         ),
         .testTarget(name: "ChronoDesignTests", dependencies: ["ChronoDesign"], swiftSettings: strictSettings),
     ],
