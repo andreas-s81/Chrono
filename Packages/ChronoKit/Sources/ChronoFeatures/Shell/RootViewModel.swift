@@ -9,13 +9,13 @@ import os
 @MainActor
 @Observable
 public final class RootViewModel {
-    /// The `UserDefaults` key holding the last route's raw value. UI tests override it with
-    /// `-shell.lastRoute tracker`.
-    public static let lastRouteKey = "shell.lastRoute"
-    /// Where the chosen `ThemeID` is stored.
-    public static let themeKey = SettingKey("appearance.theme")
+    /// The `UserDefaults` key holding the last route's raw value (declared in `DefaultsKey`).
+    public static let lastRouteKey = DefaultsKey.lastRoute
+    /// Where the chosen `ThemeID` is stored (declared on `SettingKey`).
+    public static let themeKey = SettingKey.appearanceTheme
 
-    public let title = "Chrono"
+    /// The app's name: the window title and Window › Chrono.
+    public let title = ShellStrings.appName
     /// The active theme. Obsidian until `load()` reads the stored choice.
     public private(set) var theme: ChronoTheme = .obsidian
     /// Why the last theme choice couldn't be saved, shown as an alert until dismissed.
@@ -31,7 +31,7 @@ public final class RootViewModel {
     @ObservationIgnored private let defaults: UserDefaults
     /// Set once the user picks a theme, so a slow `load()` can't undo the choice.
     @ObservationIgnored private var hasChosenTheme = false
-    @ObservationIgnored private let logger = Logger(subsystem: "local.chrono.Chrono", category: "shell")
+    @ObservationIgnored private let logger = LogCategory.shell.logger
 
     public init(settings: any SettingsStore, defaults: UserDefaults) {
         self.settings = settings

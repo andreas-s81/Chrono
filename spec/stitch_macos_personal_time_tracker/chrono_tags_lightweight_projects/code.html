@@ -1,0 +1,398 @@
+<!DOCTYPE html><html class="dark" lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"surface-variant":"#34343a","tertiary-container":"#ea7c33","outline-variant":"#594139","tertiary":"#ffb68d","surface-container-high":"#292a2f","on-surface":"#e3e2e9","on-background":"#e3e2e9","primary-fixed-dim":"#ffb59d","error-container":"#93000a","secondary-container":"#0456c5","primary-container":"#ff6b35","on-secondary-container":"#c5d4ff","surface-container":"#1e1f24","inverse-on-surface":"#2f3035","on-secondary-fixed":"#001945","primary":"#ffb59d","on-tertiary-fixed-variant":"#763300","inverse-primary":"#ab3500","tertiary-fixed":"#ffdbc9","outline":"#a98a80","inverse-surface":"#e3e2e9","on-primary-fixed-variant":"#832600","on-tertiary-fixed":"#331200","on-primary":"#5d1900","surface-container-lowest":"#0d0e13","on-secondary-fixed-variant":"#00429c","on-tertiary-container":"#552300","secondary":"#b0c6ff","surface-bright":"#38393e","tertiary-fixed-dim":"#ffb68d","on-error":"#690005","on-error-container":"#ffdad6","secondary-fixed-dim":"#b0c6ff","on-primary-container":"#5f1900","error":"#ffb4ab","background":"#121318","surface-dim":"#121318","secondary-fixed":"#d9e2ff","surface-tint":"#ffb59d","surface":"#121318","surface-container-low":"#1a1b20","surface-container-highest":"#34343a","on-secondary":"#002d6f","on-primary-fixed":"#390c00","on-tertiary":"#532200","on-surface-variant":"#e1bfb5","primary-fixed":"#ffdbd0"},borderRadius:{"DEFAULT":"1rem","lg":"2rem","xl":"3rem","full":"9999px"},spacing:{"space-sm":"0.5rem","margin":"1.25rem","space-lg":"1.25rem","space-xl":"2rem","space-xs":"0.25rem","space-md":"0.75rem","gutter":"1rem"},fontFamily:{"headline-md":["Hanken Grotesk"],"label-code":["JetBrains Mono"],"display-timer":["JetBrains Mono"],"headline-lg":["Hanken Grotesk"],"body-lg":["Hanken Grotesk"],"body-sm":["Hanken Grotesk"],"display-timer-mobile":["JetBrains Mono"],"headline-sm":["Hanken Grotesk"],"body-md":["Hanken Grotesk"],"label-badge":["Hanken Grotesk"]},fontSize:{"headline-md":["20px",{lineHeight:"26px",letterSpacing:"-0.015em",fontWeight:"600"}],"label-code":["12px",{lineHeight:"16px",letterSpacing:"0em",fontWeight:"500"}],"display-timer":["48px",{lineHeight:"56px",letterSpacing:"-0.04em",fontWeight:"600"}],"headline-lg":["28px",{lineHeight:"34px",letterSpacing:"-0.02em",fontWeight:"600"}],"body-lg":["15px",{lineHeight:"22px",letterSpacing:"-0.005em",fontWeight:"400"}],"body-sm":["11px",{lineHeight:"16px",fontWeight:"400"}],"display-timer-mobile":["32px",{lineHeight:"40px",letterSpacing:"-0.03em",fontWeight:"600"}],"headline-sm":["16px",{lineHeight:"22px",letterSpacing:"-0.01em",fontWeight:"600"}],"body-md":["13px",{lineHeight:"18px",fontWeight:"400"}],"label-badge":["10px",{lineHeight:"14px",letterSpacing:"0.06em",fontWeight:"700"}]}}}};</script></head><body class="bg-background font-body-md text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container min-h-screen"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low/90 backdrop-blur-2xl z-50 flex flex-col justify-between select-none"><div class="flex flex-col flex-1"><div class="h-14 px-margin flex items-center gap-space-sm"><span class="w-3 h-3 rounded-full bg-[#ff5f56] inline-block shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]"></span><span class="w-3 h-3 rounded-full bg-[#ffbd2e] inline-block shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]"></span><span class="w-3 h-3 rounded-full bg-[#27c93f] inline-block shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]"></span><div class="ml-space-md flex items-center gap-space-xs"><img alt="Chrono macOS App Icon" class="h-5 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrDKEiGhxqJmvFnRtE2TZa8V1zs7MEZsD7ufCRJ2OyuBAzKdVkJvrSxf4SkqnlSYeiAzW_J2Qf13o9BWzfSWtVxmXIQ_VHm_MDcaieq2Kvw5NURNvl8n8AQNmDJzNlvW9F5R928X5Om2UU-MrVTlo3slND_V2wgwfWS8W28cHUtlWmxNFH2DRWml7li4JLWWGLA_gm3rDxUPp4apHYWKdvWsLHG48Jot9SYDO0uwwn_m"><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight font-semibold">Chrono</span></div></div><div class="px-space-md mt-space-sm"><span class="px-space-sm text-on-surface-variant/60 font-label-badge text-label-badge uppercase tracking-wider">Workspace</span></div><nav class="flex flex-col gap-space-xs px-space-md mt-space-xs" data-active-classes="bg-surface-container-high text-primary font-semibold shadow-[0_1px_4px_rgba(0,0,0,0.2)]"><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="timer" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[18px]">schedule</span><span class="font-body-md text-body-md">Timer</span></div><span class="font-label-code text-label-code text-on-surface-variant/60 bg-surface-container-lowest px-space-xs py-0.5 rounded">⌘1</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="timeline" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[18px]">view_timeline</span><span class="font-body-md text-body-md">Timeline</span></div><span class="font-label-code text-label-code text-on-surface-variant/60 bg-surface-container-lowest px-space-xs py-0.5 rounded">⌘2</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="analytics" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[18px]">insights</span><span class="font-body-md text-body-md">Analytics</span></div><span class="font-label-code text-label-code text-on-surface-variant/60 bg-surface-container-lowest px-space-xs py-0.5 rounded">⌘3</span></a></nav><div class="px-space-md mt-space-lg"><div class="flex items-center justify-between px-space-sm"><span class="text-on-surface-variant/60 font-label-badge text-label-badge uppercase tracking-wider">Projects &amp; Tags</span><button class="text-on-surface-variant/60 hover:text-on-surface" type="button"><span class="material-symbols-outlined text-[16px]">add</span></button></div><nav class="flex flex-col gap-space-xs mt-space-xs" data-active-classes="bg-surface-container-high text-primary font-semibold"><a aria-current="page" class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT transition-colors bg-surface-container-high text-primary font-semibold" data-path="projects-and-tags" href="#"><div class="flex items-center gap-space-md"><span class="w-2 h-2 rounded-full bg-primary-container"></span><span class="font-body-md text-body-md truncate">Engineering</span></div><span class="font-label-code text-label-code text-on-surface-variant/50">18h</span></a><a aria-current="page" class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT transition-colors bg-surface-container-high text-primary font-semibold" data-path="projects-and-tags" href="#"><div class="flex items-center gap-space-md"><span class="w-2 h-2 rounded-full bg-secondary-container"></span><span class="font-body-md text-body-md truncate">Interface Design</span></div><span class="font-label-code text-label-code text-on-surface-variant/50">12h</span></a><a aria-current="page" class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT transition-colors bg-surface-container-high text-primary font-semibold" data-path="projects-and-tags" href="#"><div class="flex items-center gap-space-md"><span class="w-2 h-2 rounded-full bg-tertiary-container"></span><span class="font-body-md text-body-md truncate">Deep Focus</span></div><span class="font-label-code text-label-code text-on-surface-variant/50">6h</span></a></nav></div></div><div class="p-space-md m-space-md rounded-DEFAULT bg-surface-container/60 backdrop-blur-md flex items-center justify-between"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[18px] text-tertiary">bolt</span><div><div class="font-body-sm text-body-sm text-on-surface-variant">Focus Target</div><div class="font-label-code text-label-code text-on-surface font-semibold">6h 40m / 8h</div></div></div><span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span></div></aside><div class="pl-64 flex flex-col min-h-screen"><header class="fixed top-0 left-64 right-0 h-14 bg-surface/75 backdrop-blur-xl z-40 px-margin flex items-center justify-between select-none shadow-[0_1px_8px_rgba(0,0,0,0.15)]"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-xs text-on-surface-variant"><span class="material-symbols-outlined text-[18px]">calendar_today</span><span class="font-body-sm text-body-sm font-medium text-on-surface">Today, Oct 24</span></div><div class="flex items-center gap-space-sm px-space-md py-1 rounded-DEFAULT bg-surface-container-lowest/80 text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">search</span><span class="font-body-sm text-body-sm text-on-surface-variant/70">Quick search or command...</span><div class="flex items-center gap-0.5 ml-space-md bg-surface-container px-1.5 py-0.5 rounded text-on-surface-variant font-label-code text-[10px]"><span>⌘</span><span>K</span></div></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs bg-surface-container-low px-space-md py-1 rounded-full"><span class="w-2 h-2 rounded-full bg-secondary-container"></span><span class="font-label-code text-label-code text-on-surface">⌘Space</span><span class="font-body-sm text-body-sm text-on-surface-variant">quick start</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-14 w-full px-space-lg flex-1 bg-surface"><div class="flex flex-col w-full pb-margin">
+<!-- Top Command Action Bar -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-space-md py-space-md">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-badge text-label-badge uppercase tracking-wider text-on-surface-variant/70">Personal Taxonomy</span>
+<span class="w-1 h-1 rounded-full bg-surface-variant"></span>
+<span class="font-label-code text-label-code text-primary">5 Active Buckets</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight font-semibold flex items-center gap-space-sm">
+        Projects &amp; Tags
+        
+</h1>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-xl">Manage categories, weekly allocation goals, and billable projects.</p>
+</div>
+<!-- Quick Actions -->
+<div class="flex items-center gap-space-sm flex-wrap">
+<!-- Search Mini Filter -->
+<div class="flex items-center gap-space-xs bg-surface-container px-space-sm py-1.5 rounded text-on-surface-variant focus-within:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-[16px]">filter_list</span>
+<input class="bg-transparent font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none w-28 md:w-36" id="tagFilterInput" placeholder="Filter tags..." type="text">
+</div>
+<!-- View Switcher -->
+<div class="flex items-center bg-surface-container-low p-0.5 rounded">
+<button class="flex items-center justify-center p-1.5 rounded bg-surface-container-high text-primary shadow-sm transition-all" id="viewGridBtn" title="Card Matrix (⌘G)">
+<span class="material-symbols-outlined text-[16px]">grid_view</span>
+</button>
+<button class="flex items-center justify-center p-1.5 rounded text-on-surface-variant hover:text-on-surface transition-all" id="viewTableBtn" title="Dense Table (⌘L)">
+<span class="material-symbols-outlined text-[16px]">table_rows</span>
+</button>
+</div>
+<!-- Primary Create Tag Button -->
+<button class="flex items-center gap-space-xs px-space-md py-1.5 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 active:scale-95 transition-all shadow-[0_0_20px_-3px_rgba(255,107,53,0.3)]" id="openCreateModalBtn">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span class="font-body-md text-body-md font-semibold">Create Tag</span>
+<span class="font-label-code text-[10px] bg-on-primary-container/15 text-on-primary-container px-1 rounded ml-1">⌘T</span>
+</button>
+</div>
+</div>
+<!-- Realtime Metric Scrim Ribbon -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-space-md my-space-md"><div class="p-space-md rounded-DEFAULT bg-surface-container/60 flex flex-col justify-between transition-colors hover:bg-surface-container"><div class="flex items-center justify-between text-on-surface-variant/70"><span class="font-label-badge text-label-badge uppercase tracking-wider">Weekly Target Cap</span><span class="material-symbols-outlined text-[16px] text-tertiary">target</span></div><div class="mt-space-sm flex items-baseline gap-space-xs"><span class="font-display-timer-mobile text-display-timer-mobile text-on-surface font-semibold">37.0</span><span class="font-label-code text-label-code text-on-surface-variant">hrs/wk</span></div><div class="mt-space-sm w-full bg-surface-container-highest rounded-full h-1 overflow-hidden"><div class="bg-primary-container h-full rounded-full w-[78%]"></div></div></div><div class="p-space-md rounded-DEFAULT bg-surface-container/60 flex flex-col justify-between transition-colors hover:bg-surface-container"><div class="flex items-center justify-between text-on-surface-variant/70"><span class="font-label-badge text-label-badge uppercase tracking-wider">All-Time Recorded</span><span class="material-symbols-outlined text-[16px] text-secondary">history</span></div><div class="mt-space-sm flex items-baseline gap-space-xs"><span class="font-display-timer-mobile text-display-timer-mobile text-on-surface font-semibold">536</span><span class="font-label-code text-label-code text-on-surface-variant">h 45m</span></div><span class="mt-space-xs font-body-sm text-body-sm text-on-surface-variant/70">1,248 logged sessions</span></div><div class="p-space-md rounded-DEFAULT bg-surface-container/60 flex flex-col justify-between transition-colors hover:bg-surface-container"><div class="flex items-center justify-between text-on-surface-variant/70"><span class="font-label-badge text-label-badge uppercase tracking-wider">Deep Focus Ratio</span><span class="material-symbols-outlined text-[16px] text-primary">psychology</span></div><div class="mt-space-sm flex items-baseline gap-space-xs"><span class="font-display-timer-mobile text-display-timer-mobile text-primary font-semibold">64%</span><span class="font-label-code text-label-code text-tertiary font-medium">+4%</span></div><span class="mt-space-xs font-body-sm text-body-sm text-on-surface-variant/70">Target: min 55%</span></div><div class="p-space-md rounded-DEFAULT bg-surface-container/60 flex flex-col justify-between transition-colors hover:bg-surface-container"><div class="flex items-center justify-between text-on-surface-variant/70"><span class="font-label-badge text-label-badge uppercase tracking-wider">Billable Allocations</span><span class="material-symbols-outlined text-[16px] text-on-surface-variant">payments</span></div><div class="mt-space-sm flex items-baseline gap-space-xs"><span class="font-display-timer-mobile text-display-timer-mobile text-on-surface font-semibold">1</span><span class="font-label-code text-label-code text-on-surface-variant">of 5 active</span></div><span class="mt-space-xs font-body-sm text-body-sm text-on-surface-variant/70">1 billable project</span></div></div>
+<!-- View 1: Card Matrix (Default) -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-space-md mt-space-sm" id="gridContainer">
+<!-- Card 1: #deep-work -->
+<div class="tag-card group relative p-space-md rounded bg-surface-container flex flex-col justify-between hover:bg-surface-container-high transition-all duration-200" data-tag-name="deep-work"><div><div class="flex items-start justify-between"><div class="flex items-center gap-space-sm"><span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span><div class="flex items-center gap-space-xs"><span class="font-headline-sm text-headline-sm text-on-surface font-semibold">#deep-work</span><span class="font-label-code text-[10px] px-1.5 py-0.5 rounded bg-surface-container-lowest text-on-surface-variant/70">DW</span></div></div><button class="text-on-surface-variant/40 hover:text-on-surface transition-colors p-1" title="Tag Settings"><span class="material-symbols-outlined text-[18px]">more_vert</span></button></div><p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5">High-entropy code, system design &amp; architecture</p><div class="mt-space-md"><div class="flex items-center justify-between text-body-sm font-body-sm mb-1.5"><span class="text-on-surface-variant/70 text-body-sm">Weekly Progress</span><span class="font-label-code text-label-code text-on-surface font-semibold">14h 20m <span class="text-on-surface-variant/60 font-normal">/ 18h</span></span></div><div class="w-full bg-surface-container-highest rounded-full h-1 overflow-hidden"><div class="bg-primary-container h-full rounded-full transition-all" style="width: 79%;"></div></div></div></div><div class="mt-space-md pt-space-sm flex items-center justify-between"><div class="flex items-center gap-space-lg"><div><span class="font-label-badge text-label-badge uppercase tracking-wider text-on-surface-variant/50 block">All-Time</span><span class="font-label-code text-label-code text-on-surface font-semibold">218h 40m</span></div><div><span class="font-label-badge text-label-badge uppercase tracking-wider text-on-surface-variant/50 block">Type</span><span class="font-label-code text-label-code text-on-surface-variant">Personal</span></div></div><button class="flex items-center gap-1 px-space-sm py-1 rounded-full bg-surface-container-high hover:bg-surface-container-highest text-on-surface hover:text-primary transition-all text-body-sm font-body-sm"><span class="material-symbols-outlined text-[14px]">play_arrow</span><span>Start</span></button></div></div>
+<!-- Card 2: #learning -->
+<div class="tag-card group relative p-space-md rounded bg-surface-container flex flex-col justify-between hover:bg-surface-container-high transition-all duration-200" data-tag-name="learning"><div><div class="flex items-start justify-between"><div class="flex items-center gap-space-sm"><span class="w-2.5 h-2.5 rounded-full bg-secondary"></span><div class="flex items-center gap-space-xs"><span class="font-headline-sm text-headline-sm text-on-surface font-semibold">#learning</span><span class="font-label-code text-[10px] px-1.5 py-0.5 rounded bg-surface-container-lowest text-on-surface-variant/70">LRN</span></div></div><button class="text-on-surface-variant/40 hover:text-on-surface transition-colors p-1" title="Tag Settings"><span class="material-symbols-outlined text-[18px]">more_vert</span></button></div><p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5">CS whitepapers, Rust, compilers &amp; math</p><div class="mt-space-md"><div class="flex items-center justify-between text-body-sm font-body-sm mb-1.5"><span class="text-on-surface-variant/70 text-body-sm">Weekly Progress</span><span class="font-label-code text-label-code text-on-surface font-semibold">6h 15m <span class="text-on-surface-variant/60 font-normal">/ 7h</span></span></div><div class="w-full bg-surface-container-highest rounded-full h-1 overflow-hidden"><div class="bg-secondary h-full rounded-full transition-all" style="width: 89%;"></div></div></div></div><div class="mt-space-md pt-space-sm flex items-center justify-between"><div class="flex items-center gap-space-lg"><div><span class="font-label-badge text-label-badge uppercase tracking-wider text-on-surface-variant/50 block">All-Time</span><span class="font-label-code text-label-code text-on-surface font-semibold">94h 10m</span></div><div><span class="font-label-badge text-label-badge uppercase tracking-wider text-on-surface-variant/50 block">Type</span><span class="font-label-code text-label-code text-on-surface-variant">Personal</span></div></div><button class="flex items-center gap-1 px-space-sm py-1 rounded-full bg-surface-container-high hover:bg-surface-container-highest text-on-surface hover:text-secondary transition-all text-body-sm font-body-sm"><span class="material-symbols-outlined text-[14px]">play_arrow</span><span>Start</span></button></div></div>
+<!-- Card 3: #writing -->
+<div class="tag-card group relative p-space-md rounded bg-surface-container flex flex-col justify-between hover:bg-surface-container-high transition-all duration-200" data-tag-name="writing"><div><div class="flex items-start justify-between"><div class="flex items-center gap-space-sm"><span class="w-2.5 h-2.5 rounded-full bg-secondary-container"></span><div class="flex items-center gap-space-xs"><span class="font-headline-sm text-headline-sm text-on-surface font-semibold">#writing</span><span class="font-label-code text-[10px] px-1.5 py-0.5 rounded bg-surface-container-lowest text-on-surface-variant/70">WRT</span></div></div><button class="text-on-surface-variant/40 hover:text-on-surface transition-colors p-1" title="Tag Settings"><span class="material-symbols-outlined text-[18px]">more_vert</span></button></div><p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5">Essays, technical digests &amp; book chapters</p><div class="mt-space-md"><div class="flex items-center justify-between text-body-sm font-body-sm mb-1.5"><span class="text-on-surface-variant/70 text-body-sm">Weekly Progress</span><span class="font-label-code text-label-code text-on-surface font-semibold">3h 30m <span class="text-on-surface-variant/60 font-normal">/ 4h</span></span></div><div class="w-full bg-surface-container-highest rounded-full h-1 overflow-hidden"><div class="bg-secondary-container h-full rounded-full transition-all" style="width: 87%;"></div></div></div></div><div class="mt-space-md pt-space-sm flex items-center justify-between"><div class="flex items-center gap-space-lg"><div><span class="font-label-badge text-label-badge uppercase tracking-wider text-on-surface-variant/50 block">All-Time</span><span class="font-label-code text-label-code text-on-surface font-semibold">72h 50m</span></div><div><span class="font-label-badge text-label-badge uppercase tracking-wider text-on-surface-variant/50 block">Billable</span><span class="font-label-code text-label-code text-primary">$120/h</span></div></div><button class="flex items-center gap-1 px-space-sm py-1 rounded-full bg-surface-container-high hover:bg-surface-container-highest text-on-surface hover:text-primary transition-all text-body-sm font-body-sm"><span class="material-symbols-outlined text-[14px]">play_arrow</span><span>Start</span></button></div></div>
+<!-- Card 4: #admin -->
+<div class="tag-card group relative p-space-md rounded bg-surface-container flex flex-col justify-between hover:bg-surface-container-high transition-all duration-200" data-tag-name="admin"><div><div class="flex items-start justify-between"><div class="flex items-center gap-space-sm"><span class="w-2.5 h-2.5 rounded-full bg-surface-bright"></span><div class="flex items-center gap-space-xs"><span class="font-headline-sm text-headline-sm text-on-surface font-semibold">#admin</span><span class="font-label-code text-[10px] px-1.5 py-0.5 rounded bg-surface-container-lowest text-on-surface-variant/70">ADM</span></div></div><button class="text-on-surface-variant/40 hover:text-on-surface transition-colors p-1" title="Tag Settings"><span class="material-symbols-outlined text-[18px]">more_vert</span></button></div><p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5">Inbox zero, invoices, schedule sync, maintenance</p><div class="mt-space-md"><div class="flex items-center justify-between text-body-sm font-body-sm mb-1.5"><span class="text-on-surface-variant/70 text-body-sm">Weekly Progress</span><span class="font-label-code text-label-code text-on-surface font-semibold">2h 10m <span class="text-on-surface-variant/60 font-normal">/ 3h</span></span></div><div class="w-full bg-surface-container-highest rounded-full h-1 overflow-hidden"><div class="bg-surface-bright h-full rounded-full transition-all" style="width: 72%;"></div></div></div></div><div class="mt-space-md pt-space-sm flex items-center justify-between"><div class="flex items-center gap-space-lg"><div><span class="font-label-badge text-label-badge uppercase tracking-wider text-on-surface-variant/50 block">All-Time</span><span class="font-label-code text-label-code text-on-surface font-semibold">61h 15m</span></div><div><span class="font-label-badge text-label-badge uppercase tracking-wider text-on-surface-variant/50 block">Type</span><span class="font-label-code text-label-code text-on-surface-variant">Ops</span></div></div><button class="flex items-center gap-1 px-space-sm py-1 rounded-full bg-surface-container-high hover:bg-surface-container-highest text-on-surface hover:text-primary transition-all text-body-sm font-body-sm"><span class="material-symbols-outlined text-[14px]">play_arrow</span><span>Start</span></button></div></div>
+<!-- Card 5: #fitness -->
+<div class="tag-card group relative p-space-md rounded bg-surface-container flex flex-col justify-between hover:bg-surface-container-high transition-all duration-200" data-tag-name="fitness"><div><div class="flex items-start justify-between"><div class="flex items-center gap-space-sm"><span class="w-2.5 h-2.5 rounded-full bg-tertiary"></span><div class="flex items-center gap-space-xs"><span class="font-headline-sm text-headline-sm text-on-surface font-semibold">#fitness</span><span class="font-label-code text-[10px] px-1.5 py-0.5 rounded bg-surface-container-lowest text-on-surface-variant/70">FIT</span></div></div><button class="text-on-surface-variant/40 hover:text-on-surface transition-colors p-1" title="Tag Settings"><span class="material-symbols-outlined text-[18px]">more_vert</span></button></div><p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5">Strength training, mobility, zone 2 runs</p><div class="mt-space-md"><div class="flex items-center justify-between text-body-sm font-body-sm mb-1.5"><span class="text-on-surface-variant/70 text-body-sm">Weekly Progress</span><span class="font-label-code text-label-code text-on-surface font-semibold">4h 45m <span class="text-on-surface-variant/60 font-normal">/ 5h</span></span></div><div class="w-full bg-surface-container-highest rounded-full h-1 overflow-hidden"><div class="bg-tertiary h-full rounded-full transition-all" style="width: 95%;"></div></div></div></div><div class="mt-space-md pt-space-sm flex items-center justify-between"><div class="flex items-center gap-space-lg"><div><span class="font-label-badge text-label-badge uppercase tracking-wider text-on-surface-variant/50 block">All-Time</span><span class="font-label-code text-label-code text-on-surface font-semibold">89h 50m</span></div><div><span class="font-label-badge text-label-badge uppercase tracking-wider text-on-surface-variant/50 block">Type</span><span class="font-label-code text-label-code text-on-surface-variant">Health</span></div></div><button class="flex items-center gap-1 px-space-sm py-1 rounded-full bg-surface-container-high hover:bg-surface-container-highest text-on-surface hover:text-tertiary transition-all text-body-sm font-body-sm"><span class="material-symbols-outlined text-[14px]">play_arrow</span><span>Start</span></button></div></div>
+<!-- Quick Add Ghost Tile -->
+<button class="p-space-md rounded bg-surface-container/30 hover:bg-surface-container/70 transition-all flex flex-col items-center justify-center gap-space-sm min-h-[190px] group text-on-surface-variant hover:text-on-surface" id="ghostAddBtn"><div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center group-hover:scale-105 group-hover:bg-primary-container group-hover:text-on-primary-container transition-all"><span class="material-symbols-outlined text-[20px]">add</span></div><span class="font-headline-sm text-headline-sm font-semibold text-on-surface-variant group-hover:text-on-surface transition-colors">New Project Bucket</span></button>
+</div>
+<!-- View 2: Dense Table View (Toggled) -->
+<div class="hidden mt-space-sm overflow-x-auto rounded bg-surface-container-low shadow-sm" id="tableContainer">
+<table class="w-full text-left font-body-md text-body-md border-collapse">
+<thead>
+<tr class="bg-surface-container-lowest/80 text-on-surface-variant font-label-badge text-label-badge uppercase tracking-wider">
+<th class="py-space-sm px-space-md">Tag Name</th>
+<th class="py-space-sm px-space-md">Shortcode</th>
+<th class="py-space-sm px-space-md">Weekly Target</th>
+<th class="py-space-sm px-space-md">This Week</th>
+<th class="py-space-sm px-space-md">All-Time Logged</th>
+<th class="py-space-sm px-space-md">Billable</th>
+<th class="py-space-sm px-space-md text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-highest/20 font-body-sm text-body-sm">
+<tr class="hover:bg-surface-container-high transition-colors">
+<td class="py-space-md px-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="w-3 h-3 rounded-full bg-primary-container"></span>
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface">#deep-work</span>
+</div>
+</td>
+<td class="py-space-md px-space-md font-label-code text-on-surface-variant">DW</td>
+<td class="py-space-md px-space-md font-label-code text-on-surface">18.0h</td>
+<td class="py-space-md px-space-md font-label-code text-primary">14h 20m</td>
+<td class="py-space-md px-space-md font-label-code text-on-surface">218h 40m</td>
+<td class="py-space-md px-space-md text-on-surface-variant">No</td>
+<td class="py-space-md px-space-md text-right">
+<button class="px-space-sm py-1 rounded bg-surface-container text-on-surface hover:text-primary transition-colors font-label-code text-label-code">Start ⌘1</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-high transition-colors">
+<td class="py-space-md px-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="w-3 h-3 rounded-full bg-secondary"></span>
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface">#learning</span>
+</div>
+</td>
+<td class="py-space-md px-space-md font-label-code text-on-surface-variant">LRN</td>
+<td class="py-space-md px-space-md font-label-code text-on-surface">7.0h</td>
+<td class="py-space-md px-space-md font-label-code text-secondary">6h 15m</td>
+<td class="py-space-md px-space-md font-label-code text-on-surface">94h 10m</td>
+<td class="py-space-md px-space-md text-on-surface-variant">No</td>
+<td class="py-space-md px-space-md text-right">
+<button class="px-space-sm py-1 rounded bg-surface-container text-on-surface hover:text-secondary transition-colors font-label-code text-label-code">Start ⌘2</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-high transition-colors">
+<td class="py-space-md px-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="w-3 h-3 rounded-full bg-secondary-container"></span>
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface">#writing</span>
+</div>
+</td>
+<td class="py-space-md px-space-md font-label-code text-on-surface-variant">WRT</td>
+<td class="py-space-md px-space-md font-label-code text-on-surface">4.0h</td>
+<td class="py-space-md px-space-md font-label-code text-on-secondary-container">3h 30m</td>
+<td class="py-space-md px-space-md font-label-code text-on-surface">72h 50m</td>
+<td class="py-space-md px-space-md font-label-code text-primary font-semibold">Yes ($120/h)</td>
+<td class="py-space-md px-space-md text-right">
+<button class="px-space-sm py-1 rounded bg-surface-container text-on-surface hover:text-primary transition-colors font-label-code text-label-code">Start ⌘3</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-high transition-colors">
+<td class="py-space-md px-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="w-3 h-3 rounded-full bg-surface-bright"></span>
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface">#admin</span>
+</div>
+</td>
+<td class="py-space-md px-space-md font-label-code text-on-surface-variant">ADM</td>
+<td class="py-space-md px-space-md font-label-code text-on-surface">3.0h</td>
+<td class="py-space-md px-space-md font-label-code text-on-surface-variant">2h 10m</td>
+<td class="py-space-md px-space-md font-label-code text-on-surface">61h 15m</td>
+<td class="py-space-md px-space-md text-on-surface-variant">No</td>
+<td class="py-space-md px-space-md text-right">
+<button class="px-space-sm py-1 rounded bg-surface-container text-on-surface hover:text-on-surface-variant transition-colors font-label-code text-label-code">Start ⌘4</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-high transition-colors">
+<td class="py-space-md px-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="w-3 h-3 rounded-full bg-tertiary"></span>
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface">#fitness</span>
+</div>
+</td>
+<td class="py-space-md px-space-md font-label-code text-on-surface-variant">FIT</td>
+<td class="py-space-md px-space-md font-label-code text-on-surface">5.0h</td>
+<td class="py-space-md px-space-md font-label-code text-tertiary">4h 45m</td>
+<td class="py-space-md px-space-md font-label-code text-on-surface">89h 50m</td>
+<td class="py-space-md px-space-md text-on-surface-variant">No</td>
+<td class="py-space-md px-space-md text-right">
+<button class="px-space-sm py-1 rounded bg-surface-container text-on-surface hover:text-tertiary transition-colors font-label-code text-label-code">Start ⌘5</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Inline Quick Create / Edit Modal Drawer Overlay -->
+<div class="fixed inset-0 bg-background/80 backdrop-blur-md z-50 flex items-center justify-center p-margin transition-opacity duration-200 opacity-0 pointer-events-none" id="tagDrawer">
+<div class="w-full max-w-lg bg-surface-container-high rounded p-space-lg shadow-2xl flex flex-col gap-space-md">
+<!-- Drawer Header -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[22px]">label</span>
+<h2 class="font-headline-md text-headline-md text-on-surface font-semibold">Create Lightweight Tag</h2>
+</div>
+<button class="text-on-surface-variant hover:text-on-surface transition-colors p-1" id="closeDrawerBtn">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Live Tag Preview Card -->
+<div class="p-space-md rounded bg-surface-container-lowest flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="w-4 h-4 rounded-full bg-primary-container shadow-[0_0_12px_rgba(255,107,53,0.5)]" id="previewColorDot"></span>
+<div>
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold" id="previewTagName">#untitled</span>
+<span class="font-label-code text-[10px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant" id="previewTagPill">UNT</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant" id="previewTargetText">Target: 5.0h / week</span>
+</div>
+</div>
+<div class="flex items-center gap-1 font-label-code text-[11px] text-tertiary">
+<span class="material-symbols-outlined text-[14px]">preview</span>
+<span>Live Preview</span>
+</div>
+</div>
+<!-- Form Inputs -->
+<div class="flex flex-col gap-space-md mt-space-xs">
+<!-- Tag Name & Slug -->
+<div>
+<label class="block font-label-badge text-label-badge uppercase tracking-wider text-on-surface-variant mb-1" for="tagNameInput">Tag Name</label>
+<div class="relative flex items-center">
+<span class="absolute left-3 font-headline-sm text-headline-sm text-on-surface-variant/50">#</span>
+<input class="w-full bg-surface-container-lowest text-on-surface pl-8 pr-3 py-2 rounded font-body-md text-body-md focus:outline-none focus:ring-1 focus:ring-primary" id="tagNameInput" placeholder="e.g. side-project, reading" type="text" value="deep-work">
+</div>
+</div>
+<!-- Color Selector Palette -->
+<div>
+<label class="block font-label-badge text-label-badge uppercase tracking-wider text-on-surface-variant mb-1.5">Color Accent</label>
+<div class="flex items-center gap-space-sm flex-wrap" id="colorPickerRow">
+<button class="color-choice w-7 h-7 rounded-full bg-primary-container ring-2 ring-primary ring-offset-2 ring-offset-surface-container-high transition-all" data-color="primary-container" type="button"></button>
+<button class="color-choice w-7 h-7 rounded-full bg-secondary hover:scale-105 transition-all" data-color="secondary" type="button"></button>
+<button class="color-choice w-7 h-7 rounded-full bg-secondary-container hover:scale-105 transition-all" data-color="secondary-container" type="button"></button>
+<button class="color-choice w-7 h-7 rounded-full bg-tertiary hover:scale-105 transition-all" data-color="tertiary" type="button"></button>
+<button class="color-choice w-7 h-7 rounded-full bg-surface-bright hover:scale-105 transition-all" data-color="surface-bright" type="button"></button>
+<button class="color-choice w-7 h-7 rounded-full bg-error hover:scale-105 transition-all" data-color="error" type="button"></button>
+</div>
+</div>
+<!-- Target Hours Slider / Input -->
+<div class="grid grid-cols-2 gap-space-md">
+<div>
+<label class="block font-label-badge text-label-badge uppercase tracking-wider text-on-surface-variant mb-1" for="targetHoursInput">Target Weekly Hours</label>
+<div class="flex items-center gap-space-xs bg-surface-container-lowest px-3 py-2 rounded">
+<input class="bg-transparent text-on-surface font-label-code text-body-md focus:outline-none w-full" id="targetHoursInput" max="60" min="0" step="0.5" type="number" value="10">
+<span class="font-label-code text-label-code text-on-surface-variant">h/wk</span>
+</div>
+</div>
+<div>
+<label class="block font-label-badge text-label-badge uppercase tracking-wider text-on-surface-variant mb-1" for="shortcodeInput">Short Code (Optional)</label>
+<input class="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded font-label-code text-body-md uppercase focus:outline-none focus:ring-1 focus:ring-primary" id="shortcodeInput" maxlength="4" placeholder="e.g. CLI" type="text" value="DW">
+</div>
+</div>
+<!-- Billable Toggle Option -->
+<div class="flex items-center justify-between p-space-sm rounded bg-surface-container-lowest">
+<div>
+<span class="font-body-md text-body-md text-on-surface font-medium block">Mark as Billable</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Attach freelance hourly rates to this tag</span>
+</div>
+<button class="w-11 h-6 rounded-full bg-surface-container-highest p-0.5 flex items-center transition-colors" id="billableToggle" type="button">
+<span class="w-5 h-5 rounded-full bg-on-surface-variant transition-transform transform translate-x-0"></span>
+</button>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center justify-end gap-space-sm pt-space-sm mt-space-xs">
+<button class="px-space-md py-1.5 rounded text-on-surface-variant hover:text-on-surface font-body-md text-body-md transition-colors" id="cancelDrawerBtn">
+          Cancel <span class="font-label-code text-[10px] ml-1">Esc</span>
+</button>
+<button class="px-space-lg py-1.5 rounded bg-primary-container text-on-primary-container font-body-md text-body-md font-semibold hover:brightness-110 active:scale-95 transition-all" id="saveTagBtn">
+          Save Tag ↵
+        </button>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function() {
+    // DOM Elements
+    const openCreateModalBtn = document.getElementById('openCreateModalBtn');
+    const ghostAddBtn = document.getElementById('ghostAddBtn');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+    const cancelDrawerBtn = document.getElementById('cancelDrawerBtn');
+    const tagDrawer = document.getElementById('tagDrawer');
+    const saveTagBtn = document.getElementById('saveTagBtn');
+
+    // Live preview elements
+    const tagNameInput = document.getElementById('tagNameInput');
+    const previewTagName = document.getElementById('previewTagName');
+    const previewTagPill = document.getElementById('previewTagPill');
+    const shortcodeInput = document.getElementById('shortcodeInput');
+    const targetHoursInput = document.getElementById('targetHoursInput');
+    const previewTargetText = document.getElementById('previewTargetText');
+    const previewColorDot = document.getElementById('previewColorDot');
+    const colorChoices = document.querySelectorAll('.color-choice');
+    const billableToggle = document.getElementById('billableToggle');
+
+    // Filter elements
+    const tagFilterInput = document.getElementById('tagFilterInput');
+    const tagCards = document.querySelectorAll('.tag-card');
+
+    // View toggle elements
+    const viewGridBtn = document.getElementById('viewGridBtn');
+    const viewTableBtn = document.getElementById('viewTableBtn');
+    const gridContainer = document.getElementById('gridContainer');
+    const tableContainer = document.getElementById('tableContainer');
+
+    let isBillable = false;
+
+    // Open/Close Modal
+    function openModal() {
+      tagDrawer.classList.remove('opacity-0', 'pointer-events-none');
+      tagDrawer.classList.add('opacity-100', 'pointer-events-auto');
+      tagNameInput.focus();
+      tagNameInput.select();
+    }
+
+    function closeModal() {
+      tagDrawer.classList.add('opacity-0', 'pointer-events-none');
+      tagDrawer.classList.remove('opacity-100', 'pointer-events-auto');
+    }
+
+    openCreateModalBtn.addEventListener('click', openModal);
+    ghostAddBtn.addEventListener('click', openModal);
+    closeDrawerBtn.addEventListener('click', closeModal);
+    cancelDrawerBtn.addEventListener('click', closeModal);
+
+    // Keyboard Shortcuts (⌘T for Create, Esc to close)
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 't') {
+        e.preventDefault();
+        openModal();
+      }
+      if (e.key === 'Escape' && !tagDrawer.classList.contains('pointer-events-none')) {
+        closeModal();
+      }
+    });
+
+    // Live Inputs Preview
+    tagNameInput.addEventListener('input', (e) => {
+      const val = e.target.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      previewTagName.textContent = val ? `#${val}` : '#untitled';
+      if (!shortcodeInput.value) {
+        previewTagPill.textContent = (val.substring(0, 3) || 'UNT').toUpperCase();
+      }
+    });
+
+    shortcodeInput.addEventListener('input', (e) => {
+      const val = e.target.value.trim().toUpperCase();
+      previewTagPill.textContent = val || (tagNameInput.value.substring(0, 3) || 'UNT').toUpperCase();
+    });
+
+    targetHoursInput.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value) || 0;
+      previewTargetText.textContent = `Target: ${val.toFixed(1)}h / week`;
+    });
+
+    // Color Swatches Selection
+    colorChoices.forEach(btn => {
+      btn.addEventListener('click', () => {
+        colorChoices.forEach(b => {
+          b.classList.remove('ring-2', 'ring-primary', 'ring-offset-2', 'ring-offset-surface-container-high');
+        });
+        btn.classList.add('ring-2', 'ring-primary', 'ring-offset-2', 'ring-offset-surface-container-high');
+        
+        // Remove existing bg class from dot and add chosen one
+        const colorKey = btn.getAttribute('data-color');
+        previewColorDot.className = `w-4 h-4 rounded-full bg-${colorKey} shadow-md`;
+      });
+    });
+
+    // Billable Switcher
+    billableToggle.addEventListener('click', () => {
+      isBillable = !isBillable;
+      const thumb = billableToggle.querySelector('span');
+      if (isBillable) {
+        billableToggle.classList.remove('bg-surface-container-highest');
+        billableToggle.classList.add('bg-primary-container');
+        thumb.classList.remove('translate-x-0', 'bg-on-surface-variant');
+        thumb.classList.add('translate-x-5', 'bg-on-primary-container');
+      } else {
+        billableToggle.classList.add('bg-surface-container-highest');
+        billableToggle.classList.remove('bg-primary-container');
+        thumb.classList.add('translate-x-0', 'bg-on-surface-variant');
+        thumb.classList.remove('translate-x-5', 'bg-on-primary-container');
+      }
+    });
+
+    // Save Action Mock
+    saveTagBtn.addEventListener('click', () => {
+      closeModal();
+    });
+
+    // Filter Logic
+    tagFilterInput.addEventListener('input', (e) => {
+      const query = e.target.value.toLowerCase().trim();
+      tagCards.forEach(card => {
+        const name = card.getAttribute('data-tag-name');
+        if (name.includes(query)) {
+          card.classList.remove('hidden');
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+    });
+
+    // View Switching Logic (Grid vs Table)
+    viewGridBtn.addEventListener('click', () => {
+      viewGridBtn.classList.add('bg-surface-container-high', 'text-primary');
+      viewGridBtn.classList.remove('text-on-surface-variant');
+      viewTableBtn.classList.remove('bg-surface-container-high', 'text-primary');
+      viewTableBtn.classList.add('text-on-surface-variant');
+
+      gridContainer.classList.remove('hidden');
+      tableContainer.classList.add('hidden');
+    });
+
+    viewTableBtn.addEventListener('click', () => {
+      viewTableBtn.classList.add('bg-surface-container-high', 'text-primary');
+      viewTableBtn.classList.remove('text-on-surface-variant');
+      viewGridBtn.classList.remove('bg-surface-container-high', 'text-primary');
+      viewGridBtn.classList.add('text-on-surface-variant');
+
+      gridContainer.classList.add('hidden');
+      tableContainer.classList.remove('hidden');
+    });
+  })();
+</script></main></div>
+
+</body></html>

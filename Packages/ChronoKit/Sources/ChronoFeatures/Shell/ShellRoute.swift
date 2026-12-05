@@ -8,33 +8,38 @@ public enum ShellRoute: String, CaseIterable, Codable, Sendable, Identifiable {
 
     public var id: Self { self }
 
-    public var title: String {
+    /// The short label the sidebar shows, as in the design.
+    public var sidebarTitle: String {
         switch self {
-        case .tracker: "Live Tracker"
-        case .timeline: "Weekly Timeline"
-        case .analytics: "Analytics"
-        case .tags: "Projects & Tags"
-        case .schedule: "Schedule & Workweek"
-        case .portability: "Backup & Export"
+        case .tracker: ShellStrings.timer
+        case .timeline: ShellStrings.timeline
+        case .analytics: ShellStrings.analytics
+        case .tags: ShellStrings.projectsAndTags
+        case .schedule: ShellStrings.settings
+        case .portability: ShellStrings.backupAndExport
+        }
+    }
+
+    /// The full name: placeholder screens, the View menu and VoiceOver.
+    public var screenTitle: String {
+        switch self {
+        case .tracker: ShellStrings.liveTracker
+        case .timeline: ShellStrings.weeklyTimeline
+        case .analytics: ShellStrings.analytics
+        case .tags: ShellStrings.projectsAndTags
+        case .schedule: ShellStrings.scheduleAndWorkweek
+        case .portability: ShellStrings.backupAndExport
         }
     }
 
     /// The SF Symbol shown in the sidebar and on the placeholder screen.
-    public var symbol: String {
-        switch self {
-        case .tracker: "stopwatch"
-        case .timeline: "calendar"
-        case .analytics: "chart.bar"
-        case .tags: "tag"
-        case .schedule: "clock"
-        case .portability: "square.and.arrow.up"
-        }
-    }
+    public var symbol: String { ShellSymbol.route(self) }
 
-    public var section: ShellSection {
+    public var sidebarGroup: SidebarGroup {
         switch self {
-        case .tracker, .timeline, .analytics, .tags: .workspace
-        case .schedule, .portability: .system
+        case .tracker, .timeline, .analytics: .workspace
+        case .tags: .projects
+        case .schedule, .portability: .preferences
         }
     }
 
@@ -58,22 +63,23 @@ public enum ShellRoute: String, CaseIterable, Codable, Sendable, Identifiable {
     @MainActor public var accessibilityHint: String? { keycap.map { Keycap($0).accessibilityText } }
 
     /// The identifier of the route's screen, kept when a module replaces the placeholder.
-    public var screenIdentifier: String { "screen.\(rawValue)" }
+    public var screenIdentifier: String { ShellAccessibilityID.screen(self) }
 }
 
-/// The sidebar's groups of routes, in display order.
-public enum ShellSection: String, CaseIterable, Sendable {
-    case workspace, system
+/// The sidebar's groups, top to bottom (spec "Sidebar"). Projects & Tags is a group whose header is the tags route.
+public enum SidebarGroup: String, CaseIterable, Sendable {
+    case workspace, projects, preferences
 
     /// Shown upper-cased as the overline.
     public var title: String {
         switch self {
-        case .workspace: "Workspace"
-        case .system: "System"
+        case .workspace: ShellStrings.workspace
+        case .projects: ShellStrings.projectsAndTags
+        case .preferences: ShellStrings.preferences
         }
     }
 
-    public var routes: [ShellRoute] { ShellRoute.allCases.filter { $0.section == self } }
+    public var routes: [ShellRoute] { ShellRoute.allCases.filter { $0.sidebarGroup == self } }
 }
 
 /// Turns a `KeyboardShortcut` into the text a `Keycap` shows.

@@ -1,0 +1,75 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%lld entries": {
+      "extractionState": "manual"
+    },
+    "%lld of %lld": {
+      "extractionState": "manual"
+    },
+    "%lld percent": {
+      "extractionState": "manual"
+    },
+    "1 entry": {
+      "extractionState": "manual"
+    },
+    "Comma": {
+      "extractionState": "manual"
+    },
+    "Command": {
+      "extractionState": "manual"
+    },
+    "Control": {
+      "extractionState": "manual"
+    },
+    "Delete": {
+      "extractionState": "manual"
+    },
+    "Down Arrow": {
+      "extractionState": "manual"
+    },
+    "Escape": {
+      "extractionState": "manual"
+    },
+    "Idle": {
+      "extractionState": "manual"
+    },
+    "Left Arrow": {
+      "extractionState": "manual"
+    },
+    "Option": {
+      "extractionState": "manual"
+    },
+    "Period": {
+      "extractionState": "manual"
+    },
+    "Progress": {
+      "extractionState": "manual"
+    },
+    "Recording active": {
+      "extractionState": "manual"
+    },
+    "Return": {
+      "extractionState": "manual"
+    },
+    "Right Arrow": {
+      "extractionState": "manual"
+    },
+    "Shift": {
+      "extractionState": "manual"
+    },
+    "Tab": {
+      "extractionState": "manual"
+    },
+    "Tag %@": {
+      "extractionState": "manual"
+    },
+    "Timer paused": {
+      "extractionState": "manual"
+    },
+    "Up Arrow": {
+      "extractionState": "manual"
+    }
+  },
+  "version": "1.0"
+}

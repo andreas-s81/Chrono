@@ -1,16 +1,18 @@
+import ChronoCore
 import ChronoDesign
 import ChronoFeatures
 import SwiftUI
 import Testing
 
-/// The route table from `spec/SPEC-app-shell.md` ("Routes"), checked row by row.
+/// The route table from `spec/SPEC-app-shell.md` ("Routes", revision 2), checked row by row.
 @Suite("ShellRoute")
 struct ShellRouteTests {
     struct Row: Sendable, CustomTestStringConvertible {
         let route: ShellRoute
         let rawValue: String
-        let section: ShellSection
-        let title: String
+        let group: SidebarGroup
+        let sidebarTitle: String
+        let screenTitle: String
         let symbol: String
         let keycap: String?
 
@@ -19,21 +21,23 @@ struct ShellRouteTests {
 
     static let spec: [Row] = [
         Row(
-            route: .tracker, rawValue: "tracker", section: .workspace, title: "Live Tracker", symbol: "stopwatch",
-            keycap: "⌘1"),
+            route: .tracker, rawValue: "tracker", group: .workspace, sidebarTitle: "Timer",
+            screenTitle: "Live Tracker", symbol: "timer", keycap: "⌘1"),
         Row(
-            route: .timeline, rawValue: "timeline", section: .workspace, title: "Weekly Timeline", symbol: "calendar",
-            keycap: "⌘2"),
+            route: .timeline, rawValue: "timeline", group: .workspace, sidebarTitle: "Timeline",
+            screenTitle: "Weekly Timeline", symbol: "calendar.day.timeline.left", keycap: "⌘2"),
         Row(
-            route: .analytics, rawValue: "analytics", section: .workspace, title: "Analytics", symbol: "chart.bar",
-            keycap: "⌘3"),
-        Row(route: .tags, rawValue: "tags", section: .workspace, title: "Projects & Tags", symbol: "tag", keycap: "⌘4"),
+            route: .analytics, rawValue: "analytics", group: .workspace, sidebarTitle: "Analytics",
+            screenTitle: "Analytics", symbol: "chart.line.uptrend.xyaxis", keycap: "⌘3"),
         Row(
-            route: .schedule, rawValue: "schedule", section: .system, title: "Schedule & Workweek", symbol: "clock",
-            keycap: "⌘,"),
+            route: .tags, rawValue: "tags", group: .projects, sidebarTitle: "Projects & Tags",
+            screenTitle: "Projects & Tags", symbol: "tag", keycap: "⌘4"),
         Row(
-            route: .portability, rawValue: "portability", section: .system, title: "Backup & Export",
-            symbol: "square.and.arrow.up", keycap: "⌘E"),
+            route: .schedule, rawValue: "schedule", group: .preferences, sidebarTitle: "Settings",
+            screenTitle: "Schedule & Workweek", symbol: "slider.horizontal.3", keycap: "⌘,"),
+        Row(
+            route: .portability, rawValue: "portability", group: .preferences, sidebarTitle: "Backup & Export",
+            screenTitle: "Backup & Export", symbol: "externaldrive", keycap: "⌘E"),
     ]
 
     @Test("Routes are declared in the spec's order")
@@ -44,14 +48,15 @@ struct ShellRouteTests {
     @Test("Each route matches its spec row", arguments: spec)
     func row(_ row: Row) {
         #expect(row.route.rawValue == row.rawValue)
-        #expect(row.route.section == row.section)
-        #expect(row.route.title == row.title)
+        #expect(row.route.sidebarGroup == row.group)
+        #expect(row.route.sidebarTitle == row.sidebarTitle)
+        #expect(row.route.screenTitle == row.screenTitle)
         #expect(row.route.symbol == row.symbol)
         #expect(row.route.keycap == row.keycap)
         #expect(ShellRoute(rawValue: row.rawValue) == row.route)
     }
 
-    @Test("Every shortcut is Command plus one key")
+    @Test("Every route shortcut is Command plus one key")
     func shortcutsUseCommand() {
         for route in ShellRoute.allCases {
             guard let shortcut = route.shortcut else { continue }
@@ -59,7 +64,7 @@ struct ShellRouteTests {
         }
     }
 
-    @Test("Across routes, actions and Settings, every shortcut has a modifier and none is used twice")
+    @Test("Across routes and actions, every shortcut has a modifier and none is used twice, ⌘T included")
     func shortcutsAreUniqueAndModified() {
         let shortcuts = ShellRoute.allCases.compactMap(\.shortcut) + ShellAction.allCases.compactMap(\.shortcut)
         for shortcut in shortcuts {
@@ -67,15 +72,23 @@ struct ShellRouteTests {
         }
         let keycaps = shortcuts.map(ShortcutText.keycap)
         #expect(Set(keycaps).count == keycaps.count, "\(keycaps)")
+        #expect(keycaps.contains("⌘T"))
     }
 
-    @Test("Sections list their routes in order")
-    func sections() {
-        #expect(ShellSection.allCases == [.workspace, .system])
-        #expect(ShellSection.workspace.title == "Workspace")
-        #expect(ShellSection.system.title == "System")
-        #expect(ShellSection.workspace.routes == [.tracker, .timeline, .analytics, .tags])
-        #expect(ShellSection.system.routes == [.schedule, .portability])
+    @Test("Sidebar groups list their routes in order")
+    func groups() {
+        #expect(SidebarGroup.allCases == [.workspace, .projects, .preferences])
+        #expect(SidebarGroup.workspace.title == "Workspace")
+        #expect(SidebarGroup.projects.title == "Projects & Tags")
+        #expect(SidebarGroup.preferences.title == "Preferences")
+        #expect(SidebarGroup.workspace.routes == [.tracker, .timeline, .analytics])
+        #expect(SidebarGroup.projects.routes == [.tags])
+        #expect(SidebarGroup.preferences.routes == [.schedule, .portability])
+    }
+
+    @Test("The screen identifier is the typed constant the UI tests use")
+    func screenIdentifier() {
+        #expect(ShellRoute.analytics.screenIdentifier == "screen.analytics")
     }
 
     @Test("The View menu lists every route but Schedule, which is the Settings item")
@@ -102,17 +115,47 @@ struct ShellRouteTests {
     }
 }
 
-/// The theme names the toolbar badge and View › Theme show (spec "Toolbar", "Menus and Commands").
+/// The theme names View › Theme lists and the theme toggle reads (spec "Toolbar", "Menus and Commands").
 @Suite("Theme names")
 struct ThemeNameTests {
-    @Test("The badge names the active theme")
-    func badgeTitles() {
-        #expect(ThemeID.obsidian.badgeTitle == "Obsidian")
-        #expect(ThemeID.tokyoNight.badgeTitle == "Tokyo Night Storm")
+    @Test("Each theme has its full name")
+    func names() {
+        #expect(ThemeID.obsidian.menuTitle == "Obsidian Chrono")
+        #expect(ThemeID.tokyoNight.menuTitle == "Tokyo Night Storm")
     }
 
     @Test("The menu gives each theme its full name, in the order of ThemeID")
     func menuTitles() {
         #expect(ThemeID.allCases.map(\.menuTitle) == ["Obsidian Chrono", "Tokyo Night Storm"])
+    }
+}
+
+/// The shell's typed identifiers (NFR MN4). The UI tests spell these strings, so they are pinned here.
+@Suite("Shell identifiers")
+struct ShellIdentifierTests {
+    @Test("Accessibility identifiers keep the values the UI tests use")
+    func accessibilityIDs() {
+        #expect(ShellAccessibilityID.sidebarRow(.tags) == "sidebar.tags")
+        #expect(ShellAccessibilityID.screen(.tracker) == "screen.tracker")
+        #expect(ShellAccessibilityID.newTag == "sidebar.newTag")
+        #expect(ShellAccessibilityID.search == "toolbar.search")
+        #expect(ShellAccessibilityID.date == "toolbar.date")
+        #expect(ShellAccessibilityID.themeToggle == "toolbar.themeToggle")
+        #expect(ShellAccessibilityID.startupError == "startup.error")
+    }
+
+    @Test("Stored keys keep their values, so remembered state survives the revision")
+    func storedKeys() {
+        #expect(DefaultsKey.lastRoute == "shell.lastRoute")
+        #expect(SettingKey.appearanceTheme.rawValue == "appearance.theme")
+    }
+
+    @Test("Sidebar and window sizes match the spec")
+    func layout() {
+        #expect(SidebarLayout.minWidth == 200)
+        #expect(SidebarLayout.idealWidth == 224)
+        #expect(SidebarLayout.maxWidth == 280)
+        #expect(SidebarLayout.appIconSize == 20)
+        #expect(WindowLayout.minimumSize == CGSize(width: 900, height: 600))
     }
 }

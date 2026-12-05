@@ -10,6 +10,9 @@ final class ShellNavigationTests: XCTestCase {
     func testShortcutsAndSidebarSwitchScreens() {
         let app = AppLaunch.launch()
         XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.element("sidebar.newTag").exists, "the + next to PROJECTS & TAGS")
+        XCTAssertTrue(app.element("toolbar.search").exists, "the ⌘K search launcher")
+        XCTAssertTrue(app.element("toolbar.date").exists, "today's date")
 
         let shortcuts: [(key: String, screen: String)] = [
             ("2", "screen.timeline"),
@@ -27,5 +30,8 @@ final class ShellNavigationTests: XCTestCase {
         app.element("sidebar.analytics").click()
         XCTAssertTrue(app.element("screen.analytics").waitForExistence(timeout: 5))
         XCTAssertFalse(app.element("screen.tracker").exists)
+
+        app.element("sidebar.tags").click()
+        XCTAssertTrue(app.element("screen.tags").waitForExistence(timeout: 5), "the PROJECTS & TAGS header")
     }
 }

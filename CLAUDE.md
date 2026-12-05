@@ -27,7 +27,7 @@ Run everything from the repo root.
 | `make release` | Release build (the only configuration with the hardened runtime) |
 | `make test-unit` | `swift test` on `Packages/ChronoKit`, with coverage |
 | `make test-ui` | XCUITest smoke flows (`ChronoUITests`) through `xcodebuild` |
-| `make lint` / `make format` | `swift format --strict` lint or in-place format, plus `scripts/check-boundaries.sh` (rules B1-B8) |
+| `make lint` / `make format` | `swift format --strict` lint or in-place format, plus `scripts/check-boundaries.sh` (rules B1-B20) |
 | `make coverage` | Per-target line coverage from the last `make test-unit` run |
 | `make floor` | `scripts/floor_guard.py`: diff-scoped check for suppressions, stubs, weakened tests or settings |
 
@@ -38,7 +38,7 @@ swift test --package-path Packages/ChronoKit --filter ChronoDataTests.EntryStore
 swift test --package-path Packages/ChronoKit --filter 'EntryStoreContractTests/insertedEntryReadsBack'
 ```
 
-`Chrono.xcodeproj` is generated and git-ignored: change `project.yml`, never the project. Rules B2, B3, B5-B8 and the
+`Chrono.xcodeproj` is generated and git-ignored: change `project.yml`, never the project. Rules B2, B3, B5-B20 and the
 95% coverage target only warn until `CONSTRAINTS_WARN_UNTIL` in the `Makefile` (2026-12-19), then block.
 
 ## Architecture
@@ -67,6 +67,9 @@ App  →  ChronoFeatures, ChronoData, ChronoSystem
 
 Cross-cutting rules: inject time through `TimeSource` (never `Date.now`/`Date()` outside `TimeSource.swift`),
 inject `Calendar` too, use no singletons, no `DispatchQueue`, and no colours outside `ChronoDesign`.
+Every module also follows the Non-Functional Requirements in `spec/SPEC-foundation.md`: clean code limits, no magic
+numbers or strings (design tokens, named constants, typed identifiers, String Catalogs), view models without SwiftUI,
+Observation only, `TimelineView` for ticking clocks.
 
 Testing patterns:
 - Store contract tests in `ChronoDataTests` are parameterized over `StoreKind` (`.grdb` and `.inMemory`), so

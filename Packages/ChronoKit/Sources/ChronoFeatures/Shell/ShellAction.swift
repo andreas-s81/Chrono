@@ -3,16 +3,17 @@ import SwiftUI
 /// Commands the shell shows in its menus but other modules carry out (spec "Action registry"). Until a module
 /// registers a handler, the item is disabled.
 public enum ShellAction: String, CaseIterable, Sendable {
-    case newEntry, toggleTimer, commitTimer, focusTagInput, openCommandPalette
+    case newEntry, newTag, toggleTimer, commitTimer, focusTagInput, openCommandPalette
 
     /// The menu title when the handler gives none.
     public var title: String {
         switch self {
-        case .newEntry: "New Log Entry…"
-        case .toggleTimer: "Start Timer"
-        case .commitTimer: "Stop & Commit"
-        case .focusTagInput: "Add Tag…"
-        case .openCommandPalette: "Command Palette…"
+        case .newEntry: ShellStrings.newLogEntry
+        case .newTag: ShellStrings.newTagMenu
+        case .toggleTimer: ShellStrings.startTimer
+        case .commitTimer: ShellStrings.stopAndCommit
+        case .focusTagInput: ShellStrings.addTag
+        case .openCommandPalette: ShellStrings.commandPalette
         }
     }
 
@@ -21,6 +22,7 @@ public enum ShellAction: String, CaseIterable, Sendable {
     public var shortcut: KeyboardShortcut? {
         switch self {
         case .newEntry: KeyboardShortcut("n")
+        case .newTag: KeyboardShortcut("t")
         case .toggleTimer: nil
         case .commitTimer: KeyboardShortcut(.return, modifiers: .command)
         case .focusTagInput: KeyboardShortcut("t", modifiers: .option)
@@ -28,11 +30,14 @@ public enum ShellAction: String, CaseIterable, Sendable {
         }
     }
 
+    /// The shortcut as a keycap shows it, such as `⌘K`.
+    public var keycap: String? { shortcut.map(ShortcutText.keycap) }
+
     /// Says how to trigger the action when the menu item has no key equivalent.
     public var accessibilityHint: String? {
         switch self {
-        case .toggleTimer: "Space"
-        case .newEntry, .commitTimer, .focusTagInput, .openCommandPalette: nil
+        case .toggleTimer: ShellStrings.spaceKey
+        case .newEntry, .newTag, .commitTimer, .focusTagInput, .openCommandPalette: nil
         }
     }
 }

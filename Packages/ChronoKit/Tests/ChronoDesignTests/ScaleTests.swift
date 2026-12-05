@@ -1,4 +1,5 @@
 import ChronoDesign
+import Foundation
 import SwiftUI
 import Testing
 
@@ -52,6 +53,37 @@ struct ScaleTests {
         #expect(half.radius == 22)
         #expect(Elevation.glow(theme: .obsidian, intensity: -1) == Elevation.glow(theme: .obsidian, intensity: 0))
         #expect(Elevation.glow(theme: .obsidian, intensity: 3) == Elevation.glow(theme: .obsidian, intensity: 1))
+    }
+
+    @Test("The opacity scale matches the spec")
+    func opacityScale() {
+        let scale = [
+            Opacity.disabled, Opacity.hover, Opacity.tintFill, Opacity.tintBorder, Opacity.glowRest, Opacity.glowPeak,
+            Opacity.pulseDotMinimum, Opacity.keycapHighlight,
+        ]
+
+        #expect(scale == [0.4, 0.6, 0.2, 0.35, 0.25, 0.55, 0.4, 0.1])
+    }
+
+    @Test("No component sets a literal opacity: they all read the Opacity scale")
+    func componentsUseTheOpacityScale() throws {
+        let components = URL(filePath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Sources/ChronoDesign/Components")
+        let files = try FileManager.default.contentsOfDirectory(at: components, includingPropertiesForKeys: nil)
+        let literal = /\.opacity\([^)]*\d\.\d/
+
+        #expect(files.count > 10)
+        for file in files where file.pathExtension == "swift" {
+            let source = try String(contentsOf: file, encoding: .utf8)
+            #expect(source.firstMatch(of: literal) == nil, "\(file.lastPathComponent)")
+        }
+    }
+
+    @Test("No shadow is fully transparent with no blur")
+    func noShadow() {
+        #expect(Elevation.none.color.alpha == 0)
+        #expect(Elevation.none.radius == 0)
     }
 
     @Test("The popover shadow is black at 50% with a 24 pt radius")

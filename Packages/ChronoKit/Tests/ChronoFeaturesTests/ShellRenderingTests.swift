@@ -30,21 +30,22 @@ struct ShellRenderingTests {
         let scratch = try ScratchDefaults()
         var content = ShellContent()
         content.screens[.tracker] = { AnyView(Text("Stub tracker screen")) }
-        content.sidebarSections = [
-            SidebarSection(id: "stub.one", title: "Active Tags") { AnyView(Text("deepwork")) },
-            SidebarSection(id: "stub.two", title: "More") { AnyView(Text("more")) },
-        ]
+        content.projectsList = { AnyView(Text("#deepwork")) }
         content.sidebarFooter = { AnyView(Text("Today's Target")) }
         content.leadingIndicators[.tracker] = { AnyView(Circle().frame(width: 8, height: 8)) }
-        content.badges[.tags] = { AnyView(Text("5")) }
+        content.quickStartHint = { AnyView(Text("⌥Space quick start")) }
         for route in [ShellRoute.tracker, .tags] {
             let model = RootViewModel(settings: InMemoryStores().settings, defaults: scratch.defaults)
             await model.choose(theme)
             model.select(route)
 
-            let size = Self.draw(RootView(model: model, content: content).frame(width: 900, height: 600))
+            let view = RootView(model: model, content: content).frame(width: 1280, height: 820)
+            let size = Self.draw(view)
 
-            #expect(size == CGSize(width: 900, height: 600), "\(route.rawValue)")
+            #expect(size == CGSize(width: 1280, height: 820), "\(route.rawValue)")
+            if route == .tracker, let directory = ProcessInfo.processInfo.environment["CHRONO_GALLERY_DIR"] {
+                try Self.writePNG(view, to: URL(filePath: directory).appending(path: "shell-\(theme.rawValue).png"))
+            }
         }
     }
 
@@ -54,11 +55,15 @@ struct ShellRenderingTests {
         let model = RootViewModel(settings: InMemoryStores().settings, defaults: scratch.defaults)
         await model.choose(theme)
 
-        let window = Self.window(RootView(model: model).frame(width: 900, height: 600))
+        var content = ShellContent()
+        content.quickStartHint = { AnyView(Text("⌥Space quick start")) }
+
+        let window = Self.window(RootView(model: model, content: content).frame(width: 900, height: 600))
 
         let toolbar = try #require(window.toolbar)
         #expect(!toolbar.items.isEmpty)
         #expect(window.title == "Chrono")
+        #expect(model.title == "Chrono")
     }
 
     @Test("The startup error view lays out at its fixed width and draws")
@@ -69,6 +74,16 @@ struct ShellRenderingTests {
 
         #expect(size.width == 520)
         #expect(size.height > 100)
+    }
+
+    /// Puts `view` in an off-screen window, so the toolbar is drawn too, and writes the window's content as a PNG
+    /// for review (`make gallery`).
+    private static func writePNG(_ view: some View, to url: URL) throws {
+        let window = Self.window(view)
+        let content = try #require(window.contentView?.superview ?? window.contentView)
+        let bitmap = try #require(content.bitmapImageRepForCachingDisplay(in: content.bounds))
+        content.cacheDisplay(in: content.bounds, to: bitmap)
+        try #require(bitmap.representation(using: .png, properties: [:])).write(to: url)
     }
 
     /// Hosts `view`, lays it out at its fitting size, draws it into a bitmap and returns the size.

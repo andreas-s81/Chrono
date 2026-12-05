@@ -11,9 +11,9 @@ public struct StatusBadge: View {
         /// The text, shown uppercased by the label style.
         public var title: String {
             switch self {
-            case .recording: "Recording active"
-            case .paused: "Timer paused"
-            case .idle: "Idle"
+            case .recording: DesignStrings.recordingActive
+            case .paused: DesignStrings.timerPaused
+            case .idle: DesignStrings.idle
             }
         }
 
@@ -37,6 +37,9 @@ public struct StatusBadge: View {
         }
     }
 
+    /// The diameter of the state dot.
+    public static let dotDiameter: CGFloat = 8
+
     @Environment(\.chronoTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @SwiftUI.State private var isDimmed = false
@@ -55,7 +58,7 @@ public struct StatusBadge: View {
         HStack(spacing: Spacing.md) {
             Circle()
                 .fill(color)
-                .frame(width: 8, height: 8)
+                .frame(width: Self.dotDiameter, height: Self.dotDiameter)
                 .opacity(isDimmed ? Motion.pulseDotMinimumOpacity : 1)
                 .scaleEffect(isDimmed ? Motion.pulseDotMinimumScale : 1)
                 .animation(state.pulseAnimation(reduceMotion: reduceMotion), value: isDimmed)

@@ -19,7 +19,7 @@ enum Startup {
                 : try AppDatabase.onDisk(at: databaseURL())
             let stores = database.stores(time: time)
             let shell = RootViewModel(settings: stores.settings, defaults: userDefaults(configuration))
-            return .ready(AppDependencies(database: database, stores: stores, shell: shell))
+            return .ready(AppDependencies(database: database, stores: stores, time: time, shell: shell))
         } catch let PersistenceError.storageUnavailable(path, underlying) {
             return .failed(StartupFailure(path: path, underlying: underlying))
         } catch {
@@ -58,5 +58,7 @@ enum Startup {
 struct AppDependencies {
     let database: AppDatabase
     let stores: Stores
+    /// The one clock: the stores stamp rows with it, and views read "now" from it.
+    let time: any TimeSource
     let shell: RootViewModel
 }

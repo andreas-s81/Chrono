@@ -7,7 +7,7 @@ public struct ChronoProgressBar: View {
     /// What VoiceOver calls the bar, such as "Daily target".
     public let label: String
 
-    public init(fraction: Double, label: String = "Progress") {
+    public init(fraction: Double, label: String = DesignStrings.progress) {
         self.fraction = fraction
         self.label = label
     }
@@ -19,7 +19,7 @@ public struct ChronoProgressBar: View {
 
     /// The value VoiceOver reads, such as "68 percent".
     public var accessibilityValueText: String {
-        "\(Int((clampedFraction * 100).rounded())) percent"
+        DesignStrings.percent(Int((clampedFraction * 100).rounded()))
     }
 
     public var body: some View {
@@ -41,6 +41,9 @@ public struct ChronoProgressBar: View {
 
 /// A row of short capsules, `filled` of `total` in `accentPrimary` ("4 of 5 focus sessions").
 public struct SegmentedDashes: View {
+    /// The width of one dash.
+    public static let dashWidth: CGFloat = 20
+
     @Environment(\.chronoTheme) private var theme
     private let filled: Int
     private let total: Int
@@ -48,7 +51,7 @@ public struct SegmentedDashes: View {
     public let label: String
 
     /// Counts below zero become zero, and `filled` is clamped to `total`.
-    public init(filled: Int, total: Int, label: String = "Progress") {
+    public init(filled: Int, total: Int, label: String = DesignStrings.progress) {
         self.total = max(total, 0)
         self.filled = min(max(filled, 0), self.total)
         self.label = label
@@ -60,14 +63,14 @@ public struct SegmentedDashes: View {
     }
 
     /// The value VoiceOver reads, such as "4 of 5".
-    public var accessibilityValueText: String { "\(filled) of \(total)" }
+    public var accessibilityValueText: String { DesignStrings.count(filled, of: total) }
 
     public var body: some View {
         HStack(spacing: Spacing.sm) {
             ForEach(Array(segments.enumerated()), id: \.offset) { _, isFilled in
                 Capsule()
                     .fill(isFilled ? theme.colors.accentPrimary : theme.colors.surfaceHigh)
-                    .frame(width: 20, height: Spacing.sm)
+                    .frame(width: Self.dashWidth, height: Spacing.sm)
             }
         }
         .accessibilityElement(children: .ignore)

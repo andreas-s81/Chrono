@@ -24,5 +24,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private let logger = Logger(subsystem: "local.chrono.Chrono", category: "app")
+    private let logger = LogCategory.app.logger
 }

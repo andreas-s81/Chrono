@@ -90,6 +90,7 @@ struct ShellActionTests {
     func defaults() {
         let expected: [(ShellAction, String, String?)] = [
             (.newEntry, "New Log Entry…", "⌘N"),
+            (.newTag, "New Tag…", "⌘T"),
             (.toggleTimer, "Start Timer", nil),
             (.commitTimer, "Stop & Commit", "⌘⏎"),
             (.focusTagInput, "Add Tag…", "⌥T"),
@@ -101,5 +102,7 @@ struct ShellActionTests {
             #expect(action.shortcut.map(ShortcutText.keycap) == keycap, "\(action)")
         }
         #expect(ShellAction.toggleTimer.accessibilityHint == "Space")
+        #expect(ShellAction.openCommandPalette.keycap == "⌘K")
+        #expect(ShellAction.allCases.count == 6)
     }
 }

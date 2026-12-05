@@ -1,4 +1,3 @@
-import ChronoDesign
 import SwiftUI
 
 /// The shell's menu commands (spec "Menus and Commands"). They read the same `RootViewModel` as the window.
@@ -17,28 +16,24 @@ public struct ShellCommands: Commands {
     public var body: some Commands {
         // ⌘, opens Schedule & Workweek in the main window; there is no Settings window (resolved decision 1).
         CommandGroup(replacing: .appSettings) {
-            routeButton(.schedule, title: "Settings…")
+            routeButton(.schedule, title: ShellStrings.settingsMenu)
         }
-        // File › New Log Entry… replaces New Window: there is one main window.
+        // File › New Log Entry… replaces New Window: there is one main window. New Tag… follows it.
         CommandGroup(replacing: .newItem) {
             actionButton(.newEntry)
+            actionButton(.newTag)
         }
         // The View menu: every other route, above the system sidebar and full-screen items.
         CommandGroup(before: .sidebar) {
             ForEach(ShellRoute.menuRoutes) { route in
-                routeButton(route, title: route.title)
+                routeButton(route, title: route.screenTitle)
             }
             Divider()
             actionButton(.openCommandPalette)
-            Picker("Theme", selection: themeSelection) {
-                ForEach(ThemeID.allCases, id: \.self) { id in
-                    Text(id.menuTitle).tag(id)
-                }
-            }
-            .disabled(model == nil)
+            ThemeMenuPicker(model: model)
             Divider()
         }
-        CommandMenu("Timer") {
+        CommandMenu(ShellStrings.timer) {
             actionButton(.toggleTimer)
             actionButton(.commitTimer)
             Divider()
@@ -47,7 +42,7 @@ public struct ShellCommands: Commands {
         // Window › Chrono reopens or focuses the main window. SwiftUI lists no item for a single `Window` scene.
         // It stays enabled after a failed startup, because the window then shows why.
         CommandGroup(before: .windowList) {
-            Button(model?.title ?? "Chrono") { openWindow(id: Self.mainWindowID) }
+            Button(model?.title ?? ShellStrings.appName) { openWindow(id: Self.mainWindowID) }
         }
         // View › Show/Hide Sidebar (⌃⌘S), which SwiftUI leaves out unless asked.
         SidebarCommands()
@@ -55,33 +50,12 @@ public struct ShellCommands: Commands {
         CommandGroup(replacing: .help) {}
     }
 
-    /// The current theme, checked in View › Theme. Choosing one applies and saves it.
-    private var themeSelection: Binding<ThemeID> {
-        Binding(
-            get: { model?.theme.id ?? .obsidian },
-            set: { id in
-                guard let model else { return }
-                Task { await model.choose(id) }
-            }
-        )
-    }
-
-    /// A menu item for an action another module carries out. Disabled until that module registers a handler.
     private func actionButton(_ action: ShellAction) -> some View {
-        Button(model?.title(for: action) ?? action.title) { model?.perform(action) }
-            .keyboardShortcut(action.shortcut)
-            .disabled(!(model?.isEnabled(action) ?? false))
-            .accessibilityHint(action.accessibilityHint ?? "")
+        ActionMenuItem(model: model, action: action)
     }
 
     private func routeButton(_ route: ShellRoute, title: String) -> some View {
-        Button(title) {
-            guard let model else { return }
-            openWindow(id: Self.mainWindowID)  // shows a closed window, or brings an open one to the front
-            model.select(route)
-        }
-        .keyboardShortcut(route.shortcut)
-        .disabled(model == nil)
+        RouteMenuItem(model: model, route: route, title: title)
     }
 }
 

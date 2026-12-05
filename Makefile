@@ -52,15 +52,15 @@ coverage:
 
 .PHONY: gallery
 
-# Renders DesignGalleryView in both themes to build/gallery/ for visual review against screen.png.
+# Renders DesignGalleryView in both themes to build/gallery/ for visual review against the designs.
 gallery:
 	mkdir -p build/gallery
 	CHRONO_GALLERY_DIR="$(CURDIR)/build/gallery" swift test --package-path $(PACKAGE) \
-		--filter 'ChronoDesignTests.GalleryRenderingTests'
-	@echo "Wrote build/gallery/gallery-obsidian.png and build/gallery/gallery-tokyo-night.png"
+		--filter 'ChronoDesignTests.GalleryRenderingTests|ChronoFeaturesTests.ShellRenderingTests'
+	@echo "Wrote build/gallery/gallery-{obsidian,tokyo-night}.png and build/gallery/shell-{obsidian,tokyoNight}.png"
 
 # Constraint checks (CONSTRAINTS.md is the source of truth; these targets mirror it).
-# Rules added with CONSTRAINTS.md (boundaries B2, B3, B5-B8, the 95% coverage target) only warn until this
+# Rules added with CONSTRAINTS.md (boundaries B2, B3, B5-B20, the 95% coverage target) only warn until this
 # date and block after it. The floor and the pre-existing gates always block.
 export CONSTRAINTS_WARN_UNTIL := 2026-12-19
 

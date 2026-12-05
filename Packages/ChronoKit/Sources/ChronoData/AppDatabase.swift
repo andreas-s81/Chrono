@@ -94,5 +94,5 @@ public final class AppDatabase: Sendable {
         var description: String { "The database was created by a newer version of Chrono." }
     }
 
-    private static let logger = Logger(subsystem: "local.chrono.Chrono", category: "persistence")
+    private static let logger = LogCategory.persistence.logger
 }

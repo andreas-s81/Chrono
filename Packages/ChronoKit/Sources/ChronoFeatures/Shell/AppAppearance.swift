@@ -1,3 +1,4 @@
+import ChronoCore
 import ChronoDesign
 
 /// One-time appearance setup at launch, so the app target needs no direct dependency on `ChronoDesign`.
@@ -8,6 +9,6 @@ public enum AppAppearance {
     /// - Returns: how many of the 8 bundled fonts are available.
     @discardableResult
     public static func registerFonts() -> Int {
-        ChronoFonts.register()
+        ChronoFonts.register(logger: LogCategory.design.logger)
     }
 }

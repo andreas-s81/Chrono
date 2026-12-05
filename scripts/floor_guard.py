@@ -88,6 +88,7 @@ GUARDED = [
     (r"Makefile$", r"scripts/(check-boundaries|coverage)\.sh|scripts/floor_guard\.py", "flag"),
     (r"coverage\.sh$", r"COVERAGE_MIN:-(\d+(?:\.\d+)?)", "min"),
     (r"coverage\.sh$", r"RATCHET_MIN:-(\d+(?:\.\d+)?)", "min"),
+    (r"coverage\.sh$", r"VIEWMODEL_MIN:-(\d+(?:\.\d+)?)", "min"),
     (r"Makefile$", r"CONSTRAINTS_WARN_UNTIL\s*:?=\s*(\d{4}-\d{2}-\d{2})", "date"),
 ]
 SWIFT_FORMAT = re.compile(r"(^|/)\.swift-format$")
@@ -134,7 +135,9 @@ def collect(diff):
 
 # --- CONSTRAINTS.md rule comparison (as in the reference) --------------------------------------
 
-MIN_BEFORE = re.compile(r"(>=|>|≥|at least|minimum|\bmin\b|no less than|not fall|not drop)\s*$")
+MIN_BEFORE = re.compile(
+    r"(>=|>|≥|at least|minimum|\bmin\b|no less than|not fall|not drop|not (?:fall|drop) below)\s*$"
+)
 MAX_BEFORE = re.compile(r"(<=|<|≤|at most|maximum|\bmax\b|no more than|under|below|not grow|not exceed)\s*$")
 MIN_AFTER = re.compile(r"^\s*\S*\s*(?:\|\s*)?(or more|or higher|must not fall|must not drop)")
 MAX_AFTER = re.compile(r"^\s*\S*\s*(?:\|\s*)?(or less|or lower|must not grow|must not exceed)")
@@ -148,6 +151,76 @@ def rule_key(text):
         return cells[0] if cells else ""
     if re.match(r"^[-*] ", s):
         return s[2:].split(":")[0].strip()
+    return None
+
+
+# A row's own direction, for numbers that carry none: "must not fall" and "≥" make every such number a minimum.
+ROW_MIN = re.compile(r"must not (?:fall|drop)|at least|≥|>=|or more|or higher")
+ROW_MAX = re.compile(r"must not (?:grow|exceed)|must stay under|at most|≤|<=|or less|or lower")
+# A bound written in the Measured table's Direction column, such as "must stay under 5s" or "grows to ≤ 10".
+BOUND_MIN = re.compile(r"(?:not (?:fall|drop) below|at least|≥|>=)\s*(\d+(?:\.\d+)?)")
+BOUND_MAX = re.compile(r"(?:under|at most|≤|<=|not exceed)\s*(\d+(?:\.\d+)?)")
+NUMBER = re.compile(r"\d+(?:\.\d+)?")
+
+
+def row_direction(text):
+    is_min, is_max = bool(ROW_MIN.search(text)), bool(ROW_MAX.search(text))
+    return "min" if is_min and not is_max else "max" if is_max and not is_min else None
+
+
+def cells(text):
+    return [c.strip() for c in text.strip().strip("|").split("|")]
+
+
+def measured_keys():
+    """Rule keys of the rows in "Measured, not yet enforced": their Today column is a record, not a bar."""
+    try:
+        with open("CONSTRAINTS.md") as f:
+            text = f.read()
+    except FileNotFoundError:
+        return set()
+    section = re.search(r"^## Measured[^\n]*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+    rows = section[1].split("\n") if section else []
+    return {rule_key(r) for r in rows if r.startswith("|")} - {None, ""}
+
+
+def compare_measured(before, after):
+    """A Measured row: the Direction column's bound must not loosen, and Today must stay inside it, or, with no
+    bound, must not move against the column's direction. The reason column is history and is not compared."""
+    old, new = cells(before), cells(after)
+    if len(old) < 3 or len(new) < 3:
+        return "threshold-removed"
+    if directed_verdict(thresholds(old[2]), thresholds(new[2]), None):
+        return "threshold-loosened"
+    was, now = NUMBER.search(old[1]), NUMBER.search(new[1])
+    if not now:
+        return "threshold-removed" if was else None
+    today = float(now[0])
+    low, high = BOUND_MIN.search(new[2]), BOUND_MAX.search(new[2])
+    if low or high:
+        out = (low and today < float(low[1])) or (high and today > float(high[1]))
+        return "measured-out-of-bound" if out else None
+    trend = row_direction(new[2])
+    if was and trend and ((trend == "min" and today < float(was[0])) or (trend == "max" and today > float(was[0]))):
+        return "measured-regressed"
+    return None
+
+
+def directed_verdict(before, after, row):
+    """Compare two rows' numbers position by position within each direction. A number with no direction of its
+    own takes the row's; with neither, any change is reported."""
+    before = [(n, d or row) for n, d in before]
+    after = [(n, d or row) for n, d in after]
+    for direction in ("min", "max", None):
+        was = [n for n, d in before if d == direction]
+        now = [n for n, d in after if d == direction]
+        for i, b in enumerate(was):
+            if i >= len(now):
+                return "threshold-removed"
+            if now[i] == b:
+                continue
+            if (direction == "min" and now[i] < b) or (direction == "max" and now[i] > b) or direction is None:
+                return "threshold-loosened" if direction else "threshold-changed"
     return None
 
 
@@ -169,28 +242,65 @@ def thresholds(text):
 def compare_rules(added, removed, flag, at, at_base):
     removed_rules = [l for l in removed if CONSTRAINTS.search(l["file"]) and rule_key(l["text"]) is not None]
     added_rules = [l for l in added if CONSTRAINTS.search(l["file"]) and rule_key(l["text"]) is not None]
+    measured = measured_keys()
     for r in removed_rules:
         a = next((x for x in added_rules if rule_key(x["text"]) == rule_key(r["text"])), None)
         if a is None:
             if not EXCEPTION_ROW.match(r["text"].strip()):  # dropping an exception tightens: silent
                 flag("rule-removed", at_base(r))
             continue
-        before, after = thresholds(r["text"]), thresholds(a["text"])
-        verdict = None
-        for direction in ("min", "max", None):
-            was = [n for n, d in before if d == direction]
-            now = [n for n, d in after if d == direction]
-            for i, b in enumerate(was):
-                if verdict:
-                    break
-                if i >= len(now):
-                    verdict = "threshold-removed"
-                elif now[i] == b:
-                    continue
-                elif (direction == "min" and now[i] < b) or (direction == "max" and now[i] > b) or direction is None:
-                    verdict = "threshold-loosened" if direction else "threshold-changed"
+        if rule_key(r["text"]) in measured:
+            verdict = compare_measured(r["text"], a["text"])
+        else:
+            row = row_direction(a["text"])
+            verdict = directed_verdict(thresholds(r["text"]), thresholds(a["text"]), row)
         if verdict:
             flag(verdict, f"{at_base(r)} -> {at(a)}")
+
+
+# --- assertions per test ------------------------------------------------------------------------
+
+TEST_FUNC = re.compile(r"\bfunc\s+(\w+)\s*\(")
+
+
+def test_assertions(source):
+    """Assertion count per test in a Swift test file, keyed by name (and occurrence, for repeated names). A test
+    is an XCTest `func test…(` or a function whose attributes, after the previous closing brace, include
+    `@Test`. The body runs from the first `{` after the name to its matching `}`."""
+    counts, seen = {}, {}
+    for m in TEST_FUNC.finditer(source):
+        name = m[1]
+        window = source[max(0, m.start() - 600) : m.start()]
+        is_test = name.startswith("test") or "@Test" in window[window.rfind("}") + 1 :]
+        start = source.find("{", m.end())
+        if not is_test or start < 0:
+            continue
+        depth, end = 0, start
+        for end in range(start, len(source)):
+            depth += {"{": 1, "}": -1}.get(source[end], 0)
+            if depth == 0:
+                break
+        seen[name] = seen.get(name, 0) + 1
+        counts[f"{name}#{seen[name]}"] = len(ASSERTION.findall(source[start : end + 1]))
+    return counts
+
+
+def compare_test_assertions(base, files, flag):
+    """A test that is still there must keep its assertions. A test that was removed is the per-file test count's
+    business; a rewritten test under a new name starts fresh."""
+    for f in sorted(files):
+        old_source = git("show", f"{base}:{f}")
+        if old_source is None:
+            continue
+        try:
+            with open(f) as handle:
+                new_source = handle.read()
+        except FileNotFoundError:
+            continue
+        old, new = test_assertions(old_source), test_assertions(new_source)
+        for key, was in sorted(old.items()):
+            if key in new and new[key] < was:
+                flag("assertion-removed", f"{f} ({key.split('#')[0]}: {was - new[key]} fewer)")
 
 
 # --- Chrono-specific guards --------------------------------------------------------------------
@@ -290,17 +400,18 @@ def main():
         if SKIPS.search(text) or (TEST_FILE.search(file) and TRAIT_SKIPS.search(text)):
             flag("test-made-easier", at(l))
 
-    # 2b. Test files deleted; assertions or tests removed from test files that stayed. Counted per
-    # file, so a reformat or a rewritten assertion that moves lines is not a removal.
+    # 2b. Test files deleted; tests removed from test files that stayed (counted per file, so a moved test
+    # is not a removal); assertions removed from a test that stayed (counted per test, by name).
     for f in deleted:
         if TEST_FILE.search(f):
             flag("test-deleted", f"{f} (file deleted)")
-    for f in {l["file"] for l in removed if TEST_FILE.search(l["file"]) and l["file"] not in deleted}:
-        for rule, pattern in (("assertion-removed", ASSERTION), ("test-removed", TEST_DECL)):
-            lost = sum(len(pattern.findall(l["text"])) for l in removed if l["file"] == f)
-            gained = sum(len(pattern.findall(l["text"])) for l in added if l["file"] == f)
-            if lost > gained:
-                flag(rule, f"{f} ({lost - gained} fewer)")
+    touched = {l["file"] for l in removed if TEST_FILE.search(l["file"]) and l["file"] not in deleted}
+    for f in touched:
+        lost = sum(len(TEST_DECL.findall(l["text"])) for l in removed if l["file"] == f)
+        gained = sum(len(TEST_DECL.findall(l["text"])) for l in added if l["file"] == f)
+        if lost > gained:
+            flag("test-removed", f"{f} ({lost - gained} fewer)")
+    compare_test_assertions(merge_base, touched, flag)
 
     compare_rules(added, removed, flag, at, at_base)
     compare_guarded(added, removed, flag, at_base)

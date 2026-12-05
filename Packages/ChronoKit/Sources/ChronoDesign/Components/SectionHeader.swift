@@ -16,7 +16,7 @@ public struct SectionHeader: View {
 
     /// "5 entries", "1 entry", or `nil` without a count.
     public var countText: String? {
-        count.map { $0 == 1 ? "1 entry" : "\($0) entries" }
+        count.map(DesignStrings.entries)
     }
 
     /// What VoiceOver reads for the title and count.

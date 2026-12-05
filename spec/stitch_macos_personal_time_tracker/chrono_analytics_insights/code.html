@@ -1,0 +1,462 @@
+<!DOCTYPE html><html class="dark" lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"surface-variant":"#34343a","tertiary-container":"#ea7c33","outline-variant":"#594139","tertiary":"#ffb68d","surface-container-high":"#292a2f","on-surface":"#e3e2e9","on-background":"#e3e2e9","primary-fixed-dim":"#ffb59d","error-container":"#93000a","secondary-container":"#0456c5","primary-container":"#ff6b35","on-secondary-container":"#c5d4ff","surface-container":"#1e1f24","inverse-on-surface":"#2f3035","on-secondary-fixed":"#001945","primary":"#ffb59d","on-tertiary-fixed-variant":"#763300","inverse-primary":"#ab3500","tertiary-fixed":"#ffdbc9","outline":"#a98a80","inverse-surface":"#e3e2e9","on-primary-fixed-variant":"#832600","on-tertiary-fixed":"#331200","on-primary":"#5d1900","surface-container-lowest":"#0d0e13","on-secondary-fixed-variant":"#00429c","on-tertiary-container":"#552300","secondary":"#b0c6ff","surface-bright":"#38393e","tertiary-fixed-dim":"#ffb68d","on-error":"#690005","on-error-container":"#ffdad6","secondary-fixed-dim":"#b0c6ff","on-primary-container":"#5f1900","error":"#ffb4ab","background":"#121318","surface-dim":"#121318","secondary-fixed":"#d9e2ff","surface-tint":"#ffb59d","surface":"#121318","surface-container-low":"#1a1b20","surface-container-highest":"#34343a","on-secondary":"#002d6f","on-primary-fixed":"#390c00","on-tertiary":"#532200","on-surface-variant":"#e1bfb5","primary-fixed":"#ffdbd0"},borderRadius:{"DEFAULT":"1rem","lg":"2rem","xl":"3rem","full":"9999px"},spacing:{"space-sm":"0.5rem","margin":"1.25rem","space-lg":"1.25rem","space-xl":"2rem","space-xs":"0.25rem","space-md":"0.75rem","gutter":"1rem"},fontFamily:{"headline-md":["Hanken Grotesk"],"label-code":["JetBrains Mono"],"display-timer":["JetBrains Mono"],"headline-lg":["Hanken Grotesk"],"body-lg":["Hanken Grotesk"],"body-sm":["Hanken Grotesk"],"display-timer-mobile":["JetBrains Mono"],"headline-sm":["Hanken Grotesk"],"body-md":["Hanken Grotesk"],"label-badge":["Hanken Grotesk"]},fontSize:{"headline-md":["20px",{lineHeight:"26px",letterSpacing:"-0.015em",fontWeight:"600"}],"label-code":["12px",{lineHeight:"16px",letterSpacing:"0em",fontWeight:"500"}],"display-timer":["48px",{lineHeight:"56px",letterSpacing:"-0.04em",fontWeight:"600"}],"headline-lg":["28px",{lineHeight:"34px",letterSpacing:"-0.02em",fontWeight:"600"}],"body-lg":["15px",{lineHeight:"22px",letterSpacing:"-0.005em",fontWeight:"400"}],"body-sm":["11px",{lineHeight:"16px",fontWeight:"400"}],"display-timer-mobile":["32px",{lineHeight:"40px",letterSpacing:"-0.03em",fontWeight:"600"}],"headline-sm":["16px",{lineHeight:"22px",letterSpacing:"-0.01em",fontWeight:"600"}],"body-md":["13px",{lineHeight:"18px",fontWeight:"400"}],"label-badge":["10px",{lineHeight:"14px",letterSpacing:"0.06em",fontWeight:"700"}]}}}};</script></head><body class="bg-background font-body-md text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container min-h-screen"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low/90 backdrop-blur-2xl z-50 flex flex-col justify-between select-none"><div class="flex flex-col flex-1"><div class="h-14 px-margin flex items-center gap-space-sm"><span class="w-3 h-3 rounded-full bg-[#ff5f56] inline-block shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]"></span><span class="w-3 h-3 rounded-full bg-[#ffbd2e] inline-block shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]"></span><span class="w-3 h-3 rounded-full bg-[#27c93f] inline-block shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]"></span><div class="ml-space-md flex items-center gap-space-xs"><img alt="Chrono macOS App Icon" class="h-5 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrDKEiGhxqJmvFnRtE2TZa8V1zs7MEZsD7ufCRJ2OyuBAzKdVkJvrSxf4SkqnlSYeiAzW_J2Qf13o9BWzfSWtVxmXIQ_VHm_MDcaieq2Kvw5NURNvl8n8AQNmDJzNlvW9F5R928X5Om2UU-MrVTlo3slND_V2wgwfWS8W28cHUtlWmxNFH2DRWml7li4JLWWGLA_gm3rDxUPp4apHYWKdvWsLHG48Jot9SYDO0uwwn_m"><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight font-semibold">Chrono</span></div></div><div class="px-space-md mt-space-sm"><span class="px-space-sm text-on-surface-variant/60 font-label-badge text-label-badge uppercase tracking-wider">Workspace</span></div><nav class="flex flex-col gap-space-xs px-space-md mt-space-xs" data-active-classes="bg-surface-container-high text-primary font-semibold shadow-[0_1px_4px_rgba(0,0,0,0.2)]"><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="timer" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[18px]">schedule</span><span class="font-body-md text-body-md">Timer</span></div><span class="font-label-code text-label-code text-on-surface-variant/60 bg-surface-container-lowest px-space-xs py-0.5 rounded">⌘1</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="timeline" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[18px]">view_timeline</span><span class="font-body-md text-body-md">Timeline</span></div><span class="font-label-code text-label-code text-on-surface-variant/60 bg-surface-container-lowest px-space-xs py-0.5 rounded">⌘2</span></a><a aria-current="page" class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT transition-colors bg-surface-container-high text-primary font-semibold shadow-[0_1px_4px_rgba(0,0,0,0.2)]" data-path="analytics" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[18px]">insights</span><span class="font-body-md text-body-md">Analytics</span></div><span class="font-label-code text-label-code text-on-surface-variant/60 bg-surface-container-lowest px-space-xs py-0.5 rounded">⌘3</span></a></nav><div class="px-space-md mt-space-lg"><div class="flex items-center justify-between px-space-sm"><span class="text-on-surface-variant/60 font-label-badge text-label-badge uppercase tracking-wider">Projects &amp; Tags</span><button class="text-on-surface-variant/60 hover:text-on-surface" type="button"><span class="material-symbols-outlined text-[16px]">add</span></button></div><nav class="flex flex-col gap-space-xs mt-space-xs" data-active-classes="bg-surface-container-high text-primary font-semibold"><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="projects-and-tags" href="#"><div class="flex items-center gap-space-md"><span class="w-2 h-2 rounded-full bg-primary-container"></span><span class="font-body-md text-body-md truncate">Engineering</span></div><span class="font-label-code text-label-code text-on-surface-variant/50">18h</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="projects-and-tags" href="#"><div class="flex items-center gap-space-md"><span class="w-2 h-2 rounded-full bg-secondary-container"></span><span class="font-body-md text-body-md truncate">Interface Design</span></div><span class="font-label-code text-label-code text-on-surface-variant/50">12h</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="projects-and-tags" href="#"><div class="flex items-center gap-space-md"><span class="w-2 h-2 rounded-full bg-tertiary-container"></span><span class="font-body-md text-body-md truncate">Deep Focus</span></div><span class="font-label-code text-label-code text-on-surface-variant/50">6h</span></a></nav></div></div><div class="p-space-md m-space-md rounded-DEFAULT bg-surface-container/60 backdrop-blur-md flex items-center justify-between"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[18px] text-tertiary">bolt</span><div><div class="font-body-sm text-body-sm text-on-surface-variant">Focus Target</div><div class="font-label-code text-label-code text-on-surface font-semibold">6h 40m / 8h</div></div></div><span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span></div></aside><div class="pl-64 flex flex-col min-h-screen"><header class="fixed top-0 left-64 right-0 h-14 bg-surface/75 backdrop-blur-xl z-40 px-margin flex items-center justify-between select-none shadow-[0_1px_8px_rgba(0,0,0,0.15)]"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-xs text-on-surface-variant"><span class="material-symbols-outlined text-[18px]">calendar_today</span><span class="font-body-sm text-body-sm font-medium text-on-surface">Today, Oct 24</span></div><div class="flex items-center gap-space-sm px-space-md py-1 rounded-DEFAULT bg-surface-container-lowest/80 text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">search</span><span class="font-body-sm text-body-sm text-on-surface-variant/70">Quick search or command...</span><div class="flex items-center gap-0.5 ml-space-md bg-surface-container px-1.5 py-0.5 rounded text-on-surface-variant font-label-code text-[10px]"><span>⌘</span><span>K</span></div></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs bg-surface-container-low px-space-md py-1 rounded-full"><span class="w-2 h-2 rounded-full bg-secondary-container"></span><span class="font-label-code text-label-code text-on-surface">⌘Space</span><span class="font-body-sm text-body-sm text-on-surface-variant">quick start</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-14 w-full px-space-lg flex-1 bg-surface"><div class="flex flex-col w-full pb-margin">
+<!-- Dynamic Ambient Backing Glow -->
+<div class="relative w-full">
+<div class="absolute -top-10 left-1/4 w-96 h-48 bg-primary/10 rounded-full blur-3xl pointer-events-none -z-10"></div>
+<div class="absolute top-20 right-1/4 w-80 h-52 bg-secondary/10 rounded-full blur-3xl pointer-events-none -z-10"></div>
+<!-- Sub-Header / Utility Breadcrumb & Export Action Deck -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-md py-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="px-space-sm py-0.5 rounded bg-surface-container font-label-badge text-label-badge text-primary uppercase tracking-wider">Metrics</span>
+<span class="text-on-surface-variant font-label-code text-label-code">/</span>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Analytics &amp; Productivity Ledger</h1>
+
+</div>
+<!-- Action Strip: Window & Export -->
+<div class="flex items-center gap-space-sm self-start sm:self-auto">
+<div class="flex items-center bg-surface-container-low p-0.5 rounded-full shadow-inner">
+<button class="px-space-md py-1 rounded-full font-label-code text-label-code bg-surface-container-high text-primary font-medium shadow-sm transition-all" type="button">30D</button>
+<button class="px-space-md py-1 rounded-full font-label-code text-label-code text-on-surface-variant hover:text-on-surface transition-colors" type="button">90D</button>
+<button class="px-space-md py-1 rounded-full font-label-code text-label-code text-on-surface-variant hover:text-on-surface transition-colors" type="button">YTD</button>
+</div>
+<div class="relative inline-block text-left" id="exportMenuDropdown">
+<button class="flex items-center gap-space-xs bg-surface-container-high hover:bg-surface-variant text-on-surface px-space-md py-1.5 rounded-full shadow-sm transition-colors active:scale-95" id="exportButton" type="button">
+<span class="material-symbols-outlined text-[16px] text-tertiary">ios_share</span>
+<span class="font-body-md text-body-md font-medium">Export Report</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+<div class="hidden absolute right-0 mt-space-xs w-44 rounded-DEFAULT bg-surface-container-highest/95 backdrop-blur-2xl shadow-2xl py-1 z-30" id="exportMenu">
+<a class="flex items-center justify-between px-space-md py-1.5 text-on-surface hover:bg-surface-container transition-colors" href="#">
+<span class="font-body-md text-body-md">Export as CSV</span>
+<span class="font-label-code text-label-code text-on-surface-variant">⌘E</span>
+</a>
+<a class="flex items-center justify-between px-space-md py-1.5 text-on-surface hover:bg-surface-container transition-colors" href="#">
+<span class="font-body-md text-body-md">Export as PDF</span>
+<span class="font-label-code text-label-code text-on-surface-variant">⌥P</span>
+</a>
+<div class="h-px bg-surface-variant my-1"></div>
+<a class="flex items-center justify-between px-space-md py-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" href="#">
+<span class="font-body-sm text-body-sm">Copy Raw JSON</span>
+<span class="material-symbols-outlined text-[14px]">terminal</span>
+</a>
+</div>
+</div>
+</div>
+</div>
+<!-- Key Metrics Row (4 Bento HUD Tiles) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter mt-space-xs"><div class="p-space-md rounded-DEFAULT bg-surface-container-lowest/50 flex flex-col justify-between transition-all"><div class="flex items-center justify-between"><span class="font-label-badge text-label-badge text-on-surface-variant/70 uppercase tracking-wider">Total Tracked</span><span class="text-primary"><span class="material-symbols-outlined text-[16px]">timelapse</span></span></div><div class="my-space-sm"><div class="font-display-timer text-display-timer text-on-surface tracking-tighter leading-none">128<span class="font-body-lg text-body-lg text-on-surface-variant/60 font-normal ml-0.5">h</span> 40<span class="font-body-lg text-body-lg text-on-surface-variant/60 font-normal ml-0.5">m</span></div></div><div class="flex items-center justify-between text-on-surface-variant/80 font-body-sm text-body-sm"><span class="text-[#27c93f] flex items-center font-label-code font-medium"><span class="material-symbols-outlined text-[14px]">arrow_upward</span> +14.2%</span><span class="text-on-surface-variant/50">vs. prev. 30d</span></div></div><div class="p-space-md rounded-DEFAULT bg-surface-container-lowest/50 flex flex-col justify-between transition-all"><div class="flex items-center justify-between"><span class="font-label-badge text-label-badge text-on-surface-variant/70 uppercase tracking-wider">Daily Average</span><span class="text-secondary"><span class="material-symbols-outlined text-[16px]">speed</span></span></div><div class="my-space-sm"><div class="font-display-timer text-display-timer text-on-surface tracking-tighter leading-none">5.8<span class="font-body-lg text-body-lg text-on-surface-variant/60 font-normal ml-1">h/day</span></div></div><div class="flex items-center justify-between text-on-surface-variant/80 font-body-sm text-body-sm"><div class="w-24 bg-surface-container rounded-full h-1 overflow-hidden"><div class="bg-secondary h-full rounded-full" style="width: 72.5%;"></div></div><span class="font-label-code text-label-code text-on-surface-variant/60">Goal 8.0h</span></div></div><div class="p-space-md rounded-DEFAULT bg-surface-container-lowest/50 flex flex-col justify-between transition-all"><div class="flex items-center justify-between"><span class="font-label-badge text-label-badge text-on-surface-variant/70 uppercase tracking-wider">Peak Focus</span><span class="text-tertiary"><span class="material-symbols-outlined text-[16px]">flare</span></span></div><div class="my-space-sm"><div class="font-headline-lg text-headline-lg text-on-surface font-semibold tracking-tight">9:30 <span class="text-tertiary text-headline-sm font-normal">AM</span> – 12:00 <span class="text-tertiary text-headline-sm font-normal">PM</span></div></div><div class="flex items-center justify-between text-on-surface-variant/80 font-body-sm text-body-sm"><span class="font-label-code text-label-code text-tertiary">42% deep work</span><span class="text-on-surface-variant/50">Morning window</span></div></div><div class="p-space-md rounded-DEFAULT bg-surface-container-lowest/50 flex flex-col justify-between transition-all"><div class="flex items-center justify-between"><span class="font-label-badge text-label-badge text-on-surface-variant/70 uppercase tracking-wider">Consistency</span><span class="text-primary"><span class="material-symbols-outlined text-[16px]">workspace_premium</span></span></div><div class="my-space-sm flex items-baseline gap-space-sm"><span class="font-display-timer text-display-timer text-primary-fixed-dim tracking-tighter leading-none">94</span><span class="font-headline-md text-headline-md text-primary/70 font-medium">/ 100</span></div><div class="flex items-center justify-between text-on-surface-variant/80 font-body-sm text-body-sm"><span class="text-[#27c93f] font-label-code">Consistent streak</span><span class="font-label-code text-on-surface-variant/50">Top 2%</span></div></div></div>
+<!-- Main Dynamic Data Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter mt-space-lg">
+<!-- Primary Data Card: 30-Day Histogram Bar Chart (7 Cols) -->
+<div class="lg:col-span-7 rounded-DEFAULT p-space-lg flex flex-col justify-between shadow-sm bg-surface-container-lowest/40">
+<div class="flex items-start justify-between">
+<div>
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Daily Focus Trend</span>
+<span class="text-on-surface-variant/40">•</span>
+<span class="font-label-code text-label-code text-on-surface-variant">Last 30 Days</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Tracked continuous focus session blocks against reference baseline</p>
+</div>
+<div class="flex items-center gap-space-md">
+<div class="flex items-center gap-1.5 font-label-code text-[11px] text-on-surface-variant">
+<span class="w-2.5 h-2.5 rounded-sm bg-primary-container"></span> Focus
+            </div>
+<div class="flex items-center gap-1.5 font-label-code text-[11px] text-on-surface-variant">
+<span class="w-3 h-0.5 bg-secondary-fixed-dim"></span> Target (6.5h)
+            </div>
+</div>
+</div>
+<!-- SVG Interactive Bar Graph Canvas -->
+<div class="mt-space-lg relative w-full h-56 flex items-end">
+<!-- Benchmark Line (6.5h Target) -->
+<div class="absolute inset-x-0 top-[35%] border-b border-dashed border-secondary-fixed-dim/40 pointer-events-none z-10 flex justify-end">
+<span class="font-label-code text-[10px] text-secondary -mt-3.5 bg-surface-container-low px-1 rounded">Weekly Target (6.5h)</span>
+</div>
+<!-- Background Axis Grid Lines -->
+<div class="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-20">
+<div class="w-full h-px bg-on-surface-variant"></div>
+<div class="w-full h-px bg-on-surface-variant"></div>
+<div class="w-full h-px bg-on-surface-variant"></div>
+<div class="w-full h-px bg-on-surface-variant"></div>
+</div>
+<!-- Bars container: 30 days rendered programmatically with rich CSS scaling -->
+<div class="w-full h-full flex items-end justify-between gap-1 z-0 pt-4">
+<!-- Day 1-6 -->
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-variant group-hover:bg-primary rounded-t transition-all duration-300" style="height: 52%;" title="Oct 1: 5.2h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-variant group-hover:bg-primary rounded-t transition-all duration-300" style="height: 68%;" title="Oct 2: 6.8h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-primary-container/80 group-hover:bg-primary rounded-t transition-all duration-300" style="height: 84%;" title="Oct 3: 8.4h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-primary-container group-hover:bg-primary rounded-t transition-all duration-300" style="height: 92%;" title="Oct 4: 9.2h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-variant group-hover:bg-primary rounded-t transition-all duration-300" style="height: 40%;" title="Oct 5: 4.0h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-container group-hover:bg-primary rounded-t transition-all duration-300" style="height: 15%;" title="Oct 6 (Sat): 1.5h"></div>
+</div>
+<!-- Day 7-12 -->
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-container group-hover:bg-primary rounded-t transition-all duration-300" style="height: 10%;" title="Oct 7 (Sun): 1.0h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-variant group-hover:bg-primary rounded-t transition-all duration-300" style="height: 60%;" title="Oct 8: 6.0h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-primary-container/90 group-hover:bg-primary rounded-t transition-all duration-300" style="height: 75%;" title="Oct 9: 7.5h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-variant group-hover:bg-primary rounded-t transition-all duration-300" style="height: 58%;" title="Oct 10: 5.8h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-primary-container group-hover:bg-primary rounded-t transition-all duration-300" style="height: 88%;" title="Oct 11: 8.8h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-variant group-hover:bg-primary rounded-t transition-all duration-300" style="height: 62%;" title="Oct 12: 6.2h"></div>
+</div>
+<!-- Day 13-18 -->
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-container group-hover:bg-primary rounded-t transition-all duration-300" style="height: 20%;" title="Oct 13: 2.0h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-container group-hover:bg-primary rounded-t transition-all duration-300" style="height: 12%;" title="Oct 14: 1.2h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-primary-container/80 group-hover:bg-primary rounded-t transition-all duration-300" style="height: 72%;" title="Oct 15: 7.2h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-variant group-hover:bg-primary rounded-t transition-all duration-300" style="height: 54%;" title="Oct 16: 5.4h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-primary-container group-hover:bg-primary rounded-t transition-all duration-300" style="height: 94%;" title="Oct 17: 9.4h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-primary-container/70 group-hover:bg-primary rounded-t transition-all duration-300" style="height: 70%;" title="Oct 18: 7.0h"></div>
+</div>
+<!-- Day 19-24 -->
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-variant group-hover:bg-primary rounded-t transition-all duration-300" style="height: 48%;" title="Oct 19: 4.8h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-container group-hover:bg-primary rounded-t transition-all duration-300" style="height: 8%;" title="Oct 20: 0.8h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-variant group-hover:bg-primary rounded-t transition-all duration-300" style="height: 64%;" title="Oct 21: 6.4h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-primary-container group-hover:bg-primary rounded-t transition-all duration-300" style="height: 86%;" title="Oct 22: 8.6h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-primary-container group-hover:bg-primary rounded-t transition-all duration-300" style="height: 78%;" title="Oct 23: 7.8h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-primary-container group-hover:bg-primary rounded-t transition-all duration-300" style="height: 82%;" title="Oct 24: 8.2h"></div>
+</div>
+<!-- Day 25-30 -->
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-variant group-hover:bg-primary rounded-t transition-all duration-300" style="height: 56%;" title="Oct 25: 5.6h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-container group-hover:bg-primary rounded-t transition-all duration-300" style="height: 24%;" title="Oct 26: 2.4h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-surface-variant group-hover:bg-primary rounded-t transition-all duration-300" style="height: 60%;" title="Oct 27: 6.0h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-primary-container group-hover:bg-primary rounded-t transition-all duration-300" style="height: 90%;" title="Oct 28: 9.0h"></div>
+</div>
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full bg-primary-container group-hover:bg-primary rounded-t transition-all duration-300" style="height: 76%;" title="Oct 29: 7.6h"></div>
+</div>
+<!-- Today (Active pulsating highlight) -->
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer relative">
+<span class="absolute -top-6 w-1.5 h-1.5 rounded-full bg-primary animate-ping"></span>
+<div class="w-full bg-primary rounded-t transition-all shadow-[0_0_12px_rgba(255,107,53,0.5)]" style="height: 85%;" title="Today: 6h 40m recorded"></div>
+</div>
+</div>
+</div>
+<div class="flex justify-between items-center pt-space-sm mt-space-sm text-on-surface-variant font-label-code text-[11px]">
+<span>Sep 25</span>
+<span>Oct 05</span>
+<span>Oct 15</span>
+<span>Oct 24 (Today)</span>
+</div>
+</div>
+<!-- Secondary Data Card: Donut Category Distribution (5 Cols) -->
+<div class="lg:col-span-5 rounded-DEFAULT p-space-lg flex flex-col justify-between shadow-sm bg-surface-container-lowest/40">
+<div>
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Category Allocation</h2>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">donut_small</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Time distribution classified by operational modality</p>
+</div>
+<!-- Sleek Radial Ring Chart + Key -->
+<div class="flex items-center justify-center my-space-md gap-space-lg flex-wrap sm:flex-nowrap">
+<!-- Modern High-Precision SVG Donut -->
+<div class="relative w-36 h-36 flex-shrink-0 flex items-center justify-center">
+<svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
+<!-- Background Ring -->
+<circle class="text-surface-variant/40" cx="50" cy="50" fill="none" r="38" stroke="currentColor" stroke-width="12"></circle>
+<!-- Segment 1: Deep Work (55%) - #ff6b35 / primary-container -->
+<!-- Circumference = 2 * PI * 38 ≈ 238.76. 55% = 131.31, offset = 0 -->
+<circle class="transition-all hover:opacity-90" cx="50" cy="50" fill="none" r="38" stroke="#ff6b35" stroke-dasharray="131.3 238.8" stroke-dashoffset="0" stroke-linecap="round" stroke-width="12"></circle>
+<!-- Segment 2: Research (20%) - #0456c5 / secondary-container -->
+<!-- 20% = 47.75, offset = -131.31 -->
+<circle class="transition-all hover:opacity-90" cx="50" cy="50" fill="none" r="38" stroke="#0456c5" stroke-dasharray="47.7 238.8" stroke-dashoffset="-133.3" stroke-width="12"></circle>
+<!-- Segment 3: Writing (15%) - #ea7c33 / tertiary-container -->
+<!-- 15% = 35.81, offset = -(131.3 + 47.7) = -179.0 -->
+<circle class="transition-all hover:opacity-90" cx="50" cy="50" fill="none" r="38" stroke="#ea7c33" stroke-dasharray="35.8 238.8" stroke-dashoffset="-183.0" stroke-width="12"></circle>
+<!-- Segment 4: Planning (10%) - #a98a80 / outline -->
+<!-- 10% = 23.87, offset = -(179.0 + 35.8) = -214.8 -->
+<circle class="transition-all hover:opacity-90" cx="50" cy="50" fill="none" r="38" stroke="#a98a80" stroke-dasharray="23.8 238.8" stroke-dashoffset="-220.8" stroke-width="12"></circle>
+</svg>
+<div class="absolute flex flex-col items-center justify-center text-center">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">128h</span>
+<span class="font-label-badge text-label-badge text-on-surface-variant uppercase">Logged</span>
+</div>
+</div>
+<!-- Breakdown List -->
+<div class="flex flex-col gap-space-sm w-full">
+<div class="flex items-center justify-between p-space-xs rounded hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-xs min-w-0">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container shrink-0"></span>
+<span class="font-body-sm text-body-sm text-on-surface truncate">Deep Work</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-code text-label-code text-on-surface font-medium">70h 46m</span>
+<span class="font-label-badge text-label-badge text-primary w-8 text-right font-bold">55%</span>
+</div>
+</div>
+<div class="flex items-center justify-between p-space-xs rounded hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-xs min-w-0">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary-container shrink-0"></span>
+<span class="font-body-sm text-body-sm text-on-surface truncate">Research</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-code text-label-code text-on-surface font-medium">25h 44m</span>
+<span class="font-label-badge text-label-badge text-secondary w-8 text-right font-bold">20%</span>
+</div>
+</div>
+<div class="flex items-center justify-between p-space-xs rounded hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-xs min-w-0">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary-container shrink-0"></span>
+<span class="font-body-sm text-body-sm text-on-surface truncate">Technical Writing</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-code text-label-code text-on-surface font-medium">19h 18m</span>
+<span class="font-label-badge text-label-badge text-tertiary w-8 text-right font-bold">15%</span>
+</div>
+</div>
+<div class="flex items-center justify-between p-space-xs rounded hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-xs min-w-0">
+<span class="w-2.5 h-2.5 rounded-full bg-outline shrink-0"></span>
+<span class="font-body-sm text-body-sm text-on-surface truncate">Roadmap Planning</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-code text-label-code text-on-surface font-medium">12h 52m</span>
+<span class="font-label-badge text-label-badge text-on-surface-variant w-8 text-right font-bold">10%</span>
+</div>
+</div>
+</div>
+</div>
+<div class="pt-space-xs flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>Target compliance</span>
+<span class="font-label-code text-label-code text-[#27c93f]">High Density Modality</span>
+</div>
+</div>
+</div>
+<!-- Habit Streak Contribution Heatmap (GitHub Style 12 Weeks) -->
+<div class="mt-space-lg rounded-DEFAULT p-space-lg shadow-sm flex flex-col justify-between overflow-hidden bg-surface-container-lowest/40">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pb-space-sm">
+<div>
+<div class="flex items-center gap-space-xs">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">12-Week Habit Heatmap</h2>
+<span class="px-space-xs py-0.5 rounded bg-surface-container text-tertiary font-label-code text-[11px] font-medium">Current Streak: 22 Days</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Tracking frequency and density consistency across the current quarter</p>
+</div>
+<!-- Heatmap Intensity Scale Indicator -->
+<div class="flex items-center gap-1.5 self-start sm:self-auto font-label-code text-[11px] text-on-surface-variant">
+<span>0h</span>
+<span class="w-3 h-3 rounded-sm bg-surface-container"></span>
+<span class="w-3 h-3 rounded-sm bg-primary-container/30"></span>
+<span class="w-3 h-3 rounded-sm bg-primary-container/60"></span>
+<span class="w-3 h-3 rounded-sm bg-primary-container"></span>
+<span class="w-3 h-3 rounded-sm bg-primary"></span>
+<span>8h+</span>
+</div>
+</div>
+<!-- Calendar Matrix Grid: 7 days x 12 weeks -->
+<div class="overflow-x-auto pb-space-xs mt-space-md">
+<div class="min-w-[620px] flex gap-2">
+<!-- Day Labels (Mon, Wed, Fri) -->
+<div class="flex flex-col justify-between text-on-surface-variant/70 font-label-code text-[10px] py-0.5 select-none pr-1">
+<span>Mon</span>
+<span>Wed</span>
+<span>Fri</span>
+<span>Sun</span>
+</div>
+<!-- Heatmap Weeks (12 Columns) -->
+<div class="flex-1 grid grid-cols-12 gap-1.5">
+<!-- Week 1 -->
+<div class="flex flex-col gap-1.5">
+<span class="w-full aspect-square rounded-sm bg-primary-container/30 hover:ring-1 hover:ring-primary transition-all" title="Week 1 - Mon: 3.2h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container/60 hover:ring-1 hover:ring-primary transition-all" title="Week 1 - Tue: 5.4h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 1 - Wed: 7.1h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 1 - Thu: 7.8h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container/60 hover:ring-1 hover:ring-primary transition-all" title="Week 1 - Fri: 5.1h"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 1 - Sat: Rest"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 1 - Sun: Rest"></span>
+</div>
+<!-- Week 2 -->
+<div class="flex flex-col gap-1.5">
+<span class="w-full aspect-square rounded-sm bg-primary-container/60 hover:ring-1 hover:ring-primary transition-all" title="Week 2 - Mon: 5.8h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 2 - Tue: 8.0h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary hover:ring-1 hover:ring-primary transition-all" title="Week 2 - Wed: 9.2h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 2 - Thu: 7.5h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container/60 hover:ring-1 hover:ring-primary transition-all" title="Week 2 - Fri: 6.0h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container/30 hover:ring-1 hover:ring-primary transition-all" title="Week 2 - Sat: 2.1h"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 2 - Sun: Rest"></span>
+</div>
+<!-- Week 3 -->
+<div class="flex flex-col gap-1.5">
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 3 - Mon: 7.2h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary hover:ring-1 hover:ring-primary transition-all" title="Week 3 - Tue: 8.5h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container/60 hover:ring-1 hover:ring-primary transition-all" title="Week 3 - Wed: 5.6h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 3 - Thu: 7.0h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container/30 hover:ring-1 hover:ring-primary transition-all" title="Week 3 - Fri: 3.5h"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 3 - Sat: Rest"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 3 - Sun: Rest"></span>
+</div>
+<!-- Week 4 -->
+<div class="flex flex-col gap-1.5">
+<span class="w-full aspect-square rounded-sm bg-primary-container/60 hover:ring-1 hover:ring-primary transition-all" title="Week 4 - Mon: 6.2h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 4 - Tue: 7.4h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 4 - Wed: 8.1h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary hover:ring-1 hover:ring-primary transition-all" title="Week 4 - Thu: 9.0h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container/60 hover:ring-1 hover:ring-primary transition-all" title="Week 4 - Fri: 6.0h"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 4 - Sat: Rest"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 4 - Sun: Rest"></span>
+</div>
+<!-- Week 5 -->
+<div class="flex flex-col gap-1.5">
+<span class="w-full aspect-square rounded-sm bg-primary-container/30 hover:ring-1 hover:ring-primary transition-all" title="Week 5 - Mon: 2.8h"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 5 - Tue: Travel"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container/60 hover:ring-1 hover:ring-primary transition-all" title="Week 5 - Wed: 4.9h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 5 - Thu: 7.2h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 5 - Fri: 7.9h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container/30 hover:ring-1 hover:ring-primary transition-all" title="Week 5 - Sat: 3.0h"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 5 - Sun: Rest"></span>
+</div>
+<!-- Week 6 -->
+<div class="flex flex-col gap-1.5">
+<span class="w-full aspect-square rounded-sm bg-primary-container/60 hover:ring-1 hover:ring-primary transition-all" title="Week 6 - Mon: 5.5h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 6 - Tue: 8.3h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 6 - Wed: 7.7h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary hover:ring-1 hover:ring-primary transition-all" title="Week 6 - Thu: 8.9h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container/60 hover:ring-1 hover:ring-primary transition-all" title="Week 6 - Fri: 5.8h"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 6 - Sat: Rest"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 6 - Sun: Rest"></span>
+</div>
+<!-- Week 7 -->
+<div class="flex flex-col gap-1.5">
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 7 - Mon: 7.4h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 7 - Tue: 8.2h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 7 - Wed: 7.9h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container/60 hover:ring-1 hover:ring-primary transition-all" title="Week 7 - Thu: 6.4h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container/60 hover:ring-1 hover:ring-primary transition-all" title="Week 7 - Fri: 5.7h"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 7 - Sat: Rest"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 7 - Sun: Rest"></span>
+</div>
+<!-- Week 8 -->
+<div class="flex flex-col gap-1.5">
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 8 - Mon: 8.1h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary hover:ring-1 hover:ring-primary transition-all" title="Week 8 - Tue: 9.3h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary hover:ring-1 hover:ring-primary transition-all" title="Week 8 - Wed: 9.0h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 8 - Thu: 7.8h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 8 - Fri: 7.1h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container/30 hover:ring-1 hover:ring-primary transition-all" title="Week 8 - Sat: 3.2h"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 8 - Sun: Rest"></span>
+</div>
+<!-- Week 9 -->
+<div class="flex flex-col gap-1.5">
+<span class="w-full aspect-square rounded-sm bg-primary-container/60 hover:ring-1 hover:ring-primary transition-all" title="Week 9 - Mon: 6.0h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 9 - Tue: 8.4h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 9 - Wed: 8.0h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary hover:ring-1 hover:ring-primary transition-all" title="Week 9 - Thu: 9.6h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 9 - Fri: 7.5h"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 9 - Sat: Rest"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 9 - Sun: Rest"></span>
+</div>
+<!-- Week 10 -->
+<div class="flex flex-col gap-1.5">
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 10 - Mon: 8.5h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 10 - Tue: 8.2h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 10 - Wed: 7.6h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container/60 hover:ring-1 hover:ring-primary transition-all" title="Week 10 - Thu: 6.1h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 10 - Fri: 7.9h"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 10 - Sat: Rest"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 10 - Sun: Rest"></span>
+</div>
+<!-- Week 11 -->
+<div class="flex flex-col gap-1.5">
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 11 - Mon: 7.8h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary hover:ring-1 hover:ring-primary transition-all" title="Week 11 - Tue: 9.1h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary hover:ring-1 hover:ring-primary transition-all" title="Week 11 - Wed: 8.8h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 11 - Thu: 8.2h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 11 - Fri: 7.0h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container/30 hover:ring-1 hover:ring-primary transition-all" title="Week 11 - Sat: 2.5h"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container hover:ring-1 hover:ring-primary transition-all" title="Week 11 - Sun: Rest"></span>
+</div>
+<!-- Week 12 (Current) -->
+<div class="flex flex-col gap-1.5">
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 12 - Mon: 8.4h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary hover:ring-1 hover:ring-primary transition-all" title="Week 12 - Tue: 8.9h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary-container hover:ring-1 hover:ring-primary transition-all" title="Week 12 - Wed: 7.7h"></span>
+<span class="w-full aspect-square rounded-sm bg-primary hover:ring-1 hover:ring-primary transition-all shadow-[0_0_8px_rgba(255,107,53,0.4)]" title="Week 12 - Today: 6h 40m"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container-lowest/50" title="Upcoming"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container-lowest/50" title="Upcoming"></span>
+<span class="w-full aspect-square rounded-sm bg-surface-container-lowest/50" title="Upcoming"></span>
+</div>
+</div>
+</div>
+</div>
+<div class="flex justify-between items-center text-on-surface-variant font-label-code text-[11px] pt-space-md">
+<span>Aug 04</span>
+<span>Sep 01</span>
+<span>Oct 01</span>
+<span class="text-primary font-semibold">Today (Oct 24)</span>
+</div>
+</div>
+<!-- Micro Metadata Diagnostic Footer -->
+
+</div>
+</div>
+<script>
+  (function() {
+    const exportBtn = document.getElementById('exportButton');
+    const exportMenu = document.getElementById('exportMenu');
+
+    if (exportBtn && exportMenu) {
+      exportBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        exportMenu.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!exportMenu.contains(e.target)) {
+          exportMenu.classList.add('hidden');
+        }
+      });
+    }
+  })();
+</script></main></div>
+
+</body></html>

@@ -17,6 +17,7 @@ struct ChronoApp: App {
                 // Modules fill `ShellContent` here as they land (spec app-shell "Slots").
                 RootView(model: dependencies.shell, content: ShellContent())
                     .environment(\.stores, dependencies.stores)
+                    .environment(\.timeSource, dependencies.time)
             case .failed(let failure):
                 StartupErrorView(failure: failure)
             }
@@ -25,7 +26,7 @@ struct ChronoApp: App {
         // with no way back but the Window menu. The frame is still remembered (`NSWindow Frame main`).
         .defaultLaunchBehavior(.presented)
         .restorationBehavior(.disabled)
-        .defaultSize(width: 1280, height: 820)
+        .defaultSize(WindowLayout.defaultSize)
         .windowResizability(.contentMinSize)
         .commands { ShellCommands(model: appDelegate.startup.shell) }
     }

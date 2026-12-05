@@ -12,12 +12,9 @@ public struct StartupFailure: Sendable, Equatable {
         self.underlying = underlying
     }
 
-    public var headline: String { "Chrono can't open its database" }
+    public var headline: String { ShellStrings.startupHeadline }
 
-    public var explanation: String {
-        "The file at \(path) couldn't be opened. Chrono didn't change it. "
-            + "Quit, then make a copy of the file before trying anything else."
-    }
+    public var explanation: String { ShellStrings.startupExplanation(path) }
 
     public var details: String { underlying }
 }
@@ -35,7 +32,7 @@ public struct StartupErrorView: View {
     public var body: some View {
         let colors = theme.colors
         VStack(alignment: .leading, spacing: Spacing.xl) {
-            Label(failure.headline, systemImage: "exclamationmark.triangle.fill")
+            Label(failure.headline, systemImage: ShellSymbol.startupWarning)
                 .chronoFont(.sectionHeader)
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(colors.statusWarning, colors.textPrimary)
@@ -44,7 +41,7 @@ public struct StartupErrorView: View {
                 .foregroundStyle(colors.textSecondary)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
-            DisclosureGroup("Details") {
+            DisclosureGroup(ShellStrings.details) {
                 Text(failure.details)
                     .chronoFont(.monoCaption)
                     .foregroundStyle(colors.textSecondary)
@@ -55,16 +52,16 @@ public struct StartupErrorView: View {
             .foregroundStyle(colors.textSecondary)
             HStack {
                 Spacer()
-                Button("Quit Chrono") { NSApplication.shared.terminate(nil) }
+                Button(ShellStrings.quitChrono) { NSApplication.shared.terminate(nil) }
                     .buttonStyle(.chrono(.primary))
                     .keyboardShortcut(.defaultAction)
             }
         }
         .padding(Spacing.xxxl)
-        .frame(width: 520)
+        .frame(width: StartupErrorLayout.width)
         .background(colors.surfaceBase)
         .chronoTheme(theme)
-        .accessibilityIdentifier("startup.error")
+        .accessibilityIdentifier(ShellAccessibilityID.startupError)
     }
 }
 

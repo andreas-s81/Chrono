@@ -1,82 +1,80 @@
+import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-/// The main window's toolbar (spec "Toolbar"): the app name with the theme badge, New Log and the theme toggle.
+/// The main window's toolbar (spec "Toolbar"): today's date and the ⌘K search launcher on the leading side; the
+/// quick-start hint slot and the theme toggle on the trailing side.
 struct ShellToolbar: ToolbarContent {
     let model: RootViewModel
+    let quickStartHint: (() -> AnyView)?
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
-            HStack(spacing: Spacing.md) {
-                Text(model.title)
-                    .chronoFont(.bodyEmphasis)
-                    .foregroundStyle(model.theme.colors.textPrimary)
-                ThemeBadge(theme: model.theme)
+            TodayLabel()
+        }
+        ToolbarItem(placement: .navigation) {
+            ChronoSearchField.button(ShellStrings.searchPrompt, shortcut: ShellAction.openCommandPalette.keycap) {
+                model.perform(.openCommandPalette)
             }
-            .padding(.horizontal, Spacing.md)
+            .frame(width: ToolbarLayout.searchWidth)
+            .disabled(!model.isEnabled(.openCommandPalette))
+            .accessibilityIdentifier(ShellAccessibilityID.search)
+        }
+        if let quickStartHint {
+            ToolbarItem(placement: .primaryAction) {
+                quickStartHint()
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier(ShellAccessibilityID.quickStartHint)
+            }
         }
         ToolbarItem(placement: .primaryAction) {
-            // The ⌘N shortcut belongs to File › New Log Entry…; the button only shows it.
-            Button {
-                model.perform(.newEntry)
-            } label: {
-                HStack(spacing: Spacing.sm) {
-                    Label("New Log", systemImage: "plus")
-                    Keycap("⌘N")
-                }
-            }
-            .buttonStyle(.chrono(.primary))
-            .disabled(!model.isEnabled(.newEntry))
-            .accessibilityLabel("New Log")
-            .accessibilityHint("Command N")
-            .accessibilityIdentifier("toolbar.newEntry")
-        }
-        ToolbarItem(placement: .primaryAction) {
-            Button {
+            Button(ShellStrings.switchTheme, systemImage: ShellSymbol.themeToggle) {
                 Task { await model.toggleTheme() }
-            } label: {
-                Image(systemName: "circle.lefthalf.filled")
             }
-            .help("Switch theme")
-            .accessibilityLabel("Switch theme")
-            .accessibilityIdentifier("toolbar.themeToggle")
+            .buttonStyle(.chronoIcon())
+            .help(ShellStrings.switchTheme)
+            .accessibilityValue(model.theme.id.menuTitle)
+            .accessibilityIdentifier(ShellAccessibilityID.themeToggle)
         }
     }
 }
 
-/// A small pill naming the active theme, tinted with its accent.
-struct ThemeBadge: View {
-    let theme: ChronoTheme
+/// "Today, Oct 24", refreshed every minute so it turns over at midnight. The date comes from the injected clock
+/// and calendar; `TimelineView` only says when to look again.
+struct TodayLabel: View {
+    @Environment(\.chronoTheme) private var theme
+    @Environment(\.timeSource) private var time
+    @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
 
     var body: some View {
-        let accent = theme.colors.accentPrimary
-        Text(theme.id.badgeTitle)
-            .chronoFont(.micro)
-            .foregroundStyle(accent)
-            .padding(.horizontal, Spacing.md)
-            .padding(.vertical, Spacing.xxs)
-            .background(accent.tintFill, in: Capsule())
-            .overlay(Capsule().strokeBorder(accent.tintBorder, lineWidth: 1))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(theme.id.badgeTitle)
-            .accessibilityIdentifier("toolbar.themeBadge")
+        TimelineView(.everyMinute) { _ in
+            Label(TodayTitle.text(for: time.now, calendar: calendar, locale: locale), systemImage: ShellSymbol.date)
+                .chronoFont(.bodyEmphasis)
+                .foregroundStyle(theme.colors.textPrimary)
+                .labelStyle(.titleAndIcon)
+                .padding(.horizontal, Spacing.md)
+                .accessibilityIdentifier(ShellAccessibilityID.date)
+        }
+    }
+}
+
+/// The toolbar's date text.
+public enum TodayTitle {
+    /// "Today, Oct 24" for `date` in `calendar`'s time zone, month and day in `locale`'s format.
+    public static func text(for date: Date, calendar: Calendar, locale: Locale) -> String {
+        let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+            .month(.abbreviated).day()
+        return ShellStrings.today(date.formatted(style))
     }
 }
 
 extension ThemeID {
-    /// The toolbar badge's text.
-    public var badgeTitle: String {
-        switch self {
-        case .obsidian: "Obsidian"
-        case .tokyoNight: "Tokyo Night Storm"
-        }
-    }
-
-    /// The theme's full name, as View › Theme lists it.
+    /// The theme's full name, as View › Theme lists it and the theme toggle reads it.
     public var menuTitle: String {
         switch self {
-        case .obsidian: "Obsidian Chrono"
-        case .tokyoNight: "Tokyo Night Storm"
+        case .obsidian: ShellStrings.obsidianChrono
+        case .tokyoNight: ShellStrings.tokyoNightStorm
         }
     }
 }

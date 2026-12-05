@@ -23,7 +23,7 @@ public enum Motion {
     public static let standard = Spec(duration: 0.2, curve: .easeOut, repeatsForever: false)
 
     /// The recording dot's opacity at the bottom of its pulse.
-    public static let pulseDotMinimumOpacity = 0.4
+    public static let pulseDotMinimumOpacity = Opacity.pulseDotMinimum
     /// The recording dot's scale at the bottom of its pulse.
     public static let pulseDotMinimumScale = 0.85
 

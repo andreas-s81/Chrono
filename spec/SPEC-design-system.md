@@ -1,9 +1,9 @@
 # Spec: design-system — V1
 
-Status: implemented (2026-12-05)
+Status: revision 2 implemented (2026-12-05). Revision 1 was implemented on 2026-12-05.
 Module id: `design-system` (see `spec/capability-map.md`). Depends on: `foundation`.
-Inherits tech stack, commands, layout, code style, testing and boundaries from `spec/SPEC-foundation.md`. Only differences and additions are listed here.
-Visual source of truth: `spec/stitch_macos_personal_time_tracker/screen.png`, `code.html`, and section 3 of `chrono_full_app_documentation_package.txt`.
+Inherits tech stack, commands, layout, code style, testing, boundaries and Non-Functional Requirements from `spec/SPEC-foundation.md`. Only differences and additions are listed here.
+Visual source of truth, all in `spec/stitch_macos_personal_time_tracker/`: the token matrix in section 3 of `chrono_full_app_documentation_package.txt`; the walkthrough prototype `chrono_interactive_walkthrough_demo/` (`code.html`, `screen.png`; revision 1 was reviewed against it); the per-screen designs (`chrono_active_tracker_today/`, `chrono_active_tracker_today_tokyo_night/` and the other screen folders) for revision 2; the app icon in `chrono_app_icon/`.
 
 ## Objective
 
@@ -16,7 +16,7 @@ Switching between them recolours the whole app at runtime with no relaunch.
 Done looks like this:
 - `ChronoDesign` provides the theme tokens, typography, spacing scale, fonts and the shared components listed below;
 - a gallery view shows all of them in both themes;
-- a reviewer can compare the gallery against `screen.png`.
+- a reviewer can compare the gallery against the walkthrough prototype and the per-screen designs.
 
 **In scope:** the tokens and themes, typography and bundled fonts, spacing, radius and elevation scales, motion, shared components used by two or more modules, the gallery, and theme switching through the SwiftUI environment.
 
@@ -155,9 +155,34 @@ Each component is used by at least two modules, takes its styling only from the 
 | `ChronoSegmentedControl` | `15m · 30m · 60m`, `7D · 30D · 90D · YTD` | timeline, analytics | `ChronoSegmentedControl(selection:, options:)` |
 | `SectionHeader` | "TODAY'S TIMELINE LOG  5 entries" | tracker, analytics, tags | `SectionHeader(title:, count:, trailing:)` |
 | `EmptyState` | Placeholder views | all screens | `EmptyState(symbol:, title:, message:)` |
-| `ChronoTextField` | "Current focus item" input | tracker, timeline, tags | `ChronoTextField(_:, text:)`, with the accent focus ring |
+| `ChronoTextField` | "Current focus item" input | tracker, timeline, tags | `ChronoTextField(_:, text:)`, with the accent focus ring; revision 2: recessed well |
+| `ProgressRing` *(rev. 2)* | "Daily Target 90 %" ring with "6h" centre; popover "Today's Focus" | tracker, menu-bar, schedule | `ProgressRing(fraction:, centerLabel:, diameter: .regular \| .compact)`; a fraction over 1 shows a full ring with an overflow arc in `accentSecondary` |
+| `ChronoSearchField` *(rev. 2)* | Toolbar "Quick search or command… ⌘K"; "Filter tags…" | app-shell, tags, command-palette | `ChronoSearchField(_:, text:)` for real input, `ChronoSearchField.button(_:, shortcut:, action:)` for the toolbar's launcher look |
+| `ShortcutHint` *(rev. 2)* | "Space Toggle timer", "⌥Space quick start" | tracker, menu-bar, app-shell | `ShortcutHint(keys:, label:)` = `Keycap` + `caption` label; VoiceOver reads "Toggle timer, Space" |
+| `ChronoIconButtonStyle` *(rev. 2)* | Sidebar `+`, row edit / more, popover trash, open-window and gear buttons | app-shell, tracker, menu-bar, tags, timeline | `.buttonStyle(.chronoIcon(size: .regular \| .compact))`; a label is required by the API (`Button(_:systemImage:action:)`), the icon is shown |
+| `ChronoAppIcon` *(rev. 2)* | Sidebar header logo | app-shell, menu-bar | `ChronoAppIcon(size:)`, the app icon as an image asset in `ChronoDesign` |
 
 **Gallery:** `ChronoDesign/Gallery/DesignGalleryView` shows every token swatch, typography style and component state in both themes. It has `#Preview`s for each theme, and a test renders it to PNG (see Testing).
+
+## Revision 2 (2026-12-05)
+
+The per-screen designs, the theme `DESIGN.md` notes and the app icon arrived after revision 1 was built. Revision 2 adds what they need and keeps every revision 1 token.
+
+### Adopted
+
+1. **`Opacity` scale** (foundation MN1), replacing the literal opacities in components: `disabled 0.4`, `hover 0.6`, `tintFill 0.2`, `tintBorder 0.35`, `glowRest 0.25`, `glowPeak 0.55`, `pulseDotMinimum 0.4`, `keycapHighlight 0.1`. `.tintFill` / `.tintBorder` read from it.
+2. **Pill-shaped buttons.** Every per-screen design shows the timer and primary actions (Pause, Log Entry, Create Tag, the popover's Pause and Stop) as full-radius pills. `ChronoButtonStyle` gains `shape: .pill | .rounded`; `.pill` is the default for `.primary` and `.secondary`, `.rounded` (radius `lg`) stays for dense rows and sheets.
+3. **Recessed inputs.** Text and search fields sit in a well: `surfaceBase` fill, 1 pt `borderSubtle`, accent focus ring (`DESIGN.md` "Input Fields", matching the screens).
+4. **Keycaps with a top highlight:** `surfaceBase` fill, 1 pt top edge in `textPrimary` at `Opacity.keycapHighlight` (`DESIGN.md` "Keyboard Shortcut Badges"). The uppercase `label` style stays (resolved decision 4).
+5. **Five new components**: `ProgressRing`, `ChronoSearchField`, `ShortcutHint`, `ChronoIconButtonStyle` and `ChronoAppIcon` (table above).
+6. **App icon** from `chrono_app_icon/screen.png`: the 1024 px render includes a backdrop around the squircle, so the squircle is cut out (transparent corners) and exported at every macOS size (16–1024 pt, @1x and @2x) into `App/Resources/Assets.xcassets/AppIcon.appiconset`. The same artwork, at 64 px, is the `ChronoAppIcon` image in `ChronoDesign`. Source, crop and sizes are recorded in `App/Resources/ICON-SOURCE.md`.
+
+### Not adopted
+
+- **The `DESIGN.md` colour sets** (Material-style `primary`/`surface-container-*` values, Tokyo canvas `#1a1b26`, Obsidian `#141517`): they disagree with the token matrix and with the screens rendered from it. Tokens stay as in the tables above (capability-map interpretation 15).
+- **Tokyo Night's orange `active-timer` (`#ff9e64`)**: the Tokyo Night tracker screen draws the live timer in `accentPrimary` blue, as the token matrix does.
+- **The `DESIGN.md` type scale** (`display-timer` 48 px, `body-md` 13 px, …): the screens use the revision 1 scale; Typography is unchanged.
+- **Glassmorphism and backdrop blur**: the Never rule on vibrancy materials stands. Surfaces stay flat tokens.
 
 ## Accessibility
 
@@ -177,11 +202,13 @@ Each component is used by at least two modules, takes its styling only from the 
 |---|---|---|
 | Unit | `Tests/ChronoDesignTests/TokenTests` | Every token in both themes equals the hex in this spec, table-driven from one fixture. |
 | Unit | `Tests/ChronoDesignTests/ContrastTests` | WCAG contrast ratios for the pairs in Accessibility, computed from the tokens. |
+| Unit | `Tests/ChronoDesignTests/ScaleTests` *(rev. 2)* | The `Opacity` scale values equal this spec; no component file under `Components/` contains an `.opacity(` numeric literal (source scan, MN1). |
+| Unit | `Tests/ChronoDesignTests/ProgressRingTests` *(rev. 2)* | Fraction clamping and the overflow arc for 0, 0.9, 1 and 1.25; the accessibility value reads as a percentage. |
 | Unit | `Tests/ChronoDesignTests/ColorHexTests` | `Color(hex:)` with valid, lowercase, 8-digit and invalid input. |
 | Unit | `Tests/ChronoDesignTests/FontTests` | After `ChronoFonts.register()`, all 8 PostScript names resolve through `NSFont(name:size:)`. Registering twice is harmless. |
 | Rendering | `Tests/ChronoDesignTests/GalleryRenderingTests` | `DesignGalleryView` renders in both themes without failing, through `NSHostingView` at scale 2 (`ImageRenderer` draws AppKit-backed controls such as `TextField` as a placeholder). With `CHRONO_GALLERY_DIR` set, it writes `gallery-obsidian.png` and `gallery-tokyo-night.png` there. |
 
-New command: `make gallery` renders both PNGs to `build/gallery/` for visual review against `screen.png`.
+New command: `make gallery` renders both PNGs to `build/gallery/` for visual review against the designs.
 
 `ChronoDesignTests` is a new test target. `ChronoDesign` gains a `resources: [.copy("Resources/Fonts")]` entry for the fonts, one folder per family (`HankenGrotesk/`, `JetBrainsMono/`). `.copy` keeps the folders; `.process` would flatten them, and the two `OFL.txt` files would clash.
 
@@ -205,11 +232,14 @@ New command: `make gallery` renders both PNGs to `build/gallery/` for visual rev
 1. `TokenTests` pass: every token in both themes matches the tables above, including the ‡ adjustments.
 2. `ContrastTests` pass for every pair listed under Accessibility.
 3. `FontTests` pass. `Resources/Fonts/` holds 8 font files, 2 `OFL.txt` files and a `SOURCES.md` whose SHA-256 sums match the files.
-4. `make gallery` writes two PNGs. They show every token, every typography style and all 13 components, including each component's states:
+4. `make gallery` writes two PNGs. They show every token, every typography style and all 18 components (13 from revision 1, 5 from revision 2), including each component's states:
    - `StatusBadge`: recording, paused, idle;
    - `ChronoButtonStyle`: primary, secondary, destructive, and glowing;
-   - `ChronoProgressBar`: 0%, 68%, 100%.
-5. Visual review: you compare `gallery-obsidian.png` against `screen.png` and judge colours, fonts, radii and pill and keycap styles to match, apart from differences we agreed on.
+   - `ChronoProgressBar`: 0%, 68%, 100%;
+   - `ProgressRing`: 0%, 90%, 100%, and over 100%;
+   - `ChronoButtonStyle` revision 2: pill and rounded shapes;
+   - `ChronoIconButtonStyle`: normal, hover, disabled.
+5. Visual review: you compare `gallery-obsidian.png` against the walkthrough prototype (revision 1) and the per-screen designs (revision 2) and judge colours, fonts, radii and pill and keycap styles to match, apart from differences we agreed on.
 6. Runtime switching: a view model test (`ThemeSwitchingTests`) shows that changing the injected `ThemeID` changes the resolved `ChronoTheme`. In the app (with `app-shell`), switching needs no relaunch.
 7. With Reduce Motion on, `StatusBadge` and the glowing button style don't animate (covered by a unit test of the motion helper that reads the setting).
 8. No feature code outside `ChronoDesign` contains a hex colour literal. `make lint` gains a check for `#[0-9a-fA-F]{6}` and `Color(red:` under `Sources/ChronoFeatures`.
@@ -228,8 +258,9 @@ New command: `make gallery` renders both PNGs to `build/gallery/` for visual rev
 1. **`textMuted` lightened** to the minimum that passes WCAG AA on every surface: Obsidian `#8e8f9c`, Tokyo `#868eb3`.
 2. **Primary buttons use dark text** (`onAccent` = the theme's `surfaceBase`) instead of the prototype's white.
 3. **Status colours and Tokyo `surfaceDim`** confirmed as proposed.
-4. **Accepted differences from `screen.png`** (visual review, criterion 5, 2026-12-05):
+4. **Accepted differences from the walkthrough prototype** (visual review, criterion 5, 2026-12-05):
    - Cards use `surfaceContainer`, one step lighter than the prototype's `surfaceLow`. Progress tracks and empty dashes use `surfaceHigh` so they stay visible on it.
    - Keycaps use the uppercase `label` style (`⌥SPACE`); the prototype doesn't uppercase them.
    - Tag pills use `monoCaption` (12 pt) in both sizes; `.compact` only tightens the padding. The prototype uses 10–11 px.
    - With Reduce Motion on, every motion resolves to no animation, including the 0.2 s `standard` hover and selection fade, not only the pulses.
+5. **One app icon: Obsidian only** (2026-12-05). The Tokyo Night restyle (`restyle_this_native_macos_app_icon_…/`) is not shipped and the Dock icon doesn't follow the theme, so no AppKit icon switching is needed.

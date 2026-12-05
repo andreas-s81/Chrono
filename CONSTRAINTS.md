@@ -17,12 +17,12 @@ violation and 2 means the guard could not run. A finding names the rule and the 
 
 - No new suppressions: `swift-format-ignore`, `swiftlint:disable`, `nonisolated(unsafe)`, `@preconcurrency`, suppressed warnings or `unsafeFlags`. Reason: each one switches off a check this file relies on.
 - No unfinished work: `TODO`, `FIXME`, `fatalError()` or `fatalError("not implemented")`, an empty `catch {}`. Reason: the spec forbids silent failure, and a stub passes a type check.
-- No test made easier: `.disabled(` or `.enabled(if: false)` in a test file (in app code `.disabled(` is the SwiftUI modifier), `XCTSkip`, `withKnownIssue`, `-skip-testing`, a deleted test file, fewer `@Test` or fewer `#expect`/`#require`/`XCTAssert` in a test file. Reason: spec Boundaries, "Never skip, disable or weaken a test to get to green".
+- No test made easier: `.disabled(` or `.enabled(if: false)` in a test file (in app code `.disabled(` is the SwiftUI modifier), `XCTSkip`, `withKnownIssue`, `-skip-testing`, a deleted test file, fewer `@Test` in a test file, or fewer `#expect`/`#require`/`XCTAssert` in a test that is still there (matched by name; a test rewritten under a new name starts fresh). Reason: spec Boundaries, "Never skip, disable or weaken a test to get to green".
 - No weakened compiler or formatter settings: warnings as errors, Swift 6 mode, `SWIFT_STRICT_CONCURRENCY: complete`, the hardened runtime in Release, `swift format --strict`, a `.swift-format` rule switched off or a longer `lineLength`. Reason: the compiler is the bar's external check.
 - No lowered coverage numbers in `scripts/coverage.sh` and no later warn-until date in the `Makefile`. Reason: those are this file's thresholds, enforced in code.
 - No entitlements change without a human: any diff to `*.entitlements` is reported. Reason: spec "Ask first" on entitlements and sandbox settings.
 - No secrets in source: private keys, cloud and VCS tokens, quoted `api_key`/`password`/`token` values. Reason: the repo has no secrets by design (no network, no accounts).
-- No weakened rule in this file: a removed rule, a loosened number or a new exception is reported.
+- No weakened rule in this file: a removed rule, a loosened number or a new exception is reported. A number moves the wrong way only against its direction: its own ("≥ 80%", "at most 40") or else its row's ("must not fall", "must not grow"); a number with neither is reported on any change. In "Measured, not yet enforced" the reason column is history and isn't compared, and Today is checked against the bound in its Direction column, or with no bound against its previous value in that direction. Raising a number never needs an exception.
 
 ## Enforced with numbers
 
@@ -42,8 +42,21 @@ script directly instead of through `make` and every rule blocks.
 | B6 Unchecked Sendable | `@unchecked Sendable` has a `//` comment on its line or within 2 lines above | Spec: it needs a comment explaining why it is safe | `make lint` | after 2026-12-19 | check-fast |
 | B7 `try?` | `try?` has a `//` comment on its line or within 2 lines above | Spec: allowed only for best-effort reads, with a comment. A silent `try?` on a write loses data | `make lint` | after 2026-12-19 | check-fast |
 | B8 Local-only | No `static let/var shared`, `URLSession` or `import Network` | Spec Never: no singletons, no network calls or telemetry | `make lint` | after 2026-12-19 | check-fast |
+| B9 Crash operators | No postfix `!` force unwrap, `try!` or `as!` in `App/` or `Sources/` (strings and comments ignored) | Spec NFR CC5: a crash is not error handling; use `guard`, a typed error or a default | `make lint` | after 2026-12-19 | check-fast |
+| B10 Layout numbers | No number other than 0 or 1 in `.padding`, `.frame`, `.opacity`, `.cornerRadius`, `.animation` or `.font(.system(size:))` in `ChronoFeatures` or `App/`, outside `#Preview` blocks (NFR MN7 allows sample values there) | Spec NFR MN1: sizes come from `ChronoDesign` tokens or a named `Layout` constant, so the design changes in one place | `make lint` | after 2026-12-19 | check-fast |
+| B11 Time units | No `3600` or `86400` literals (with or without `_`) | Spec NFR MN3: time maths uses `Duration` and the injected `Calendar`; a day is not always 86,400 s | `make lint` | after 2026-12-19 | check-fast |
+| B12 Identifiers | No string literal passed to `accessibilityIdentifier(`, `Image(systemName:`, `systemImage:`, `Logger(subsystem:`, `forKey:` or `UserDefaults(suiteName:`, outside `#Preview` blocks and `ChronoDesign/Gallery/` (NFR MN7 sample data) | Spec NFR MN4: identifiers are typed constants declared once, so tests and code can't drift apart | `make lint` | after 2026-12-19 | check-fast |
+| B13 Formatting | No `String(format:` | Spec NFR MN6: format styles respect the locale; printf strings don't | `make lint` | after 2026-12-19 | check-fast |
+| B14 View models | No `import SwiftUI` or `AppKit` in a `*ViewModel.swift` file | Spec NFR AR2: view models test without rendering | `make lint` | after 2026-12-19 | check-fast |
+| B15 Observation | No `ObservableObject`, `@Published`, `@StateObject`, `@EnvironmentObject` or `import Combine` | Spec NFR AR4: one state model, Observation | `make lint` | after 2026-12-19 | check-fast |
+| B16 Ticking | No `Timer.publish` or `Timer.scheduledTimer` | Spec NFR AR7: clocks tick through `TimelineView`, which stops when nothing is visible (energy, QA2) | `make lint` | after 2026-12-19 | check-fast |
+| B17 Type erasure | `AnyView` only in `ChronoFeatures/Shell/` and `App/` | Spec NFR AR8: the shell's slots are the one type-erased boundary | `make lint` | after 2026-12-19 | check-fast |
+| B18 Global state | No stored `static var` (computed ones pass) | Spec NFR AR11: no global mutable state | `make lint` | after 2026-12-19 | check-fast |
+| B19 File size | A Swift file in `App/` or `Sources/` is at most 400 lines | Spec NFR CC2: one responsibility per file | `make lint` | after 2026-12-19 | check-fast |
+| B20 Function size | A function or computed property is at most 40 lines, a `body` at most 50 (declaration to closing brace) | Spec NFR CC2: small units read and test one thing | `make lint` | after 2026-12-19 | check-fast |
 | Unit tests | All Swift Testing suites pass | Spec: `make lint test` green before every commit | `make test-unit` | always | check-task |
 | Coverage gate | `ChronoCore` and `ChronoData` line coverage ≥ 80% | Spec gate since the persistence module | `make coverage` (`COVERAGE_MIN`) | always | check-task |
+| Coverage view models | Each `*ViewModel.swift` file in `Sources/` ≥ 90% line coverage | Spec NFR QA8: view models hold the screen logic and test without rendering, so that is where unit tests must reach. A view's line coverage says little, so the feature target as a whole is only measured | `make coverage` (`VIEWMODEL_MIN`) | after 2026-12-19 | check-task |
 | Coverage target | `ChronoCore` and `ChronoData` line coverage ≥ 95% | A round target chosen on 2026-12-05. Today 97.5% and 99.2%, so it allows a bit of slack and still catches a real drop | `make coverage` (`RATCHET_MIN`) | after 2026-12-19 | check-task |
 | UI smoke | All XCUITest flows pass | Spec: ≤ 10 flows proving launch, navigation and the core loop | `make test-ui` | always | check-task |
 | Release build | Release configuration compiles with the hardened runtime | Spec Never: no disabling the hardened runtime in Release; Debug doesn't exercise it | `make release` | always | check-full |
@@ -52,7 +65,7 @@ script directly instead of through `make` and every rule blocks.
 
 | Stage | Command | Contains | Budget |
 |-------|---------|----------|--------|
-| After each edit | `make check-fast` | floor guard, `swift format lint --strict`, boundaries B1-B8 | seconds (0.7s on 2026-12-05) |
+| After each edit | `make check-fast` | floor guard, `swift format lint --strict`, boundaries B1-B8 | seconds (0.7s on 2026-12-05); boundaries B9-B20 run here too since 2026-12-05 |
 | When a task is done | `make check-task` | check-fast, unit tests, coverage, UI smoke tests | no limit (decided 2026-12-05; about 20s warm today) |
 | Before commit or merge | `make check-full` | check-task, Release build | no limit |
 
@@ -62,19 +75,19 @@ launch the app through the XCUITest runner, and macOS may ask for Accessibility 
 
 ## Measured, not yet enforced
 
-| Metric | Today (2026-12-05, after app-shell) | Direction | Why not enforced |
+| Metric | Today (2026-12-05, after revision 2) | Direction | Why not enforced |
 |--------|-------------------|-----------|------------------|
-| `ChronoCore` line coverage | 97.5% (464/476) | must not fall below 95% | enforced through the target above; listed here so the actual value is on record |
+| `ChronoCore` line coverage | 97.5% (465/477) | must not fall below 95% | enforced through the target above; listed here so the actual value is on record |
 | `ChronoData` line coverage | 99.2% (733/739) | must not fall below 95% | same |
-| `ChronoFeatures` line coverage | 83.1% (706/850) | must not fall below this | Spec sets no number for views. Fell from 99.2% with app-shell: `ShellCommands` (menu commands) runs only inside the app and is covered by UI flows 2–4, not unit tests. Every other shell file is at 95–100% |
-| `ChronoDesign` line coverage | 94.8% (1382/1458) | must not fall | Spec sets no number; the views are covered by drawing the gallery in both themes |
+| `ChronoFeatures` line coverage | 87.3% (748/857) | — (view-model files are gated instead: "Coverage view models") | A view's line coverage says little about whether it is right (decided 2026-12-05). Fell from 99.2% with app-shell: `ShellCommands` (menu commands) runs only inside the app and is covered by UI flows 2–4, not unit tests |
+| `ChronoDesign` line coverage | 94.8% (1667/1758) | must not fall | Spec sets no number; the views are covered by drawing the gallery in both themes |
 | `ChronoSystem` line coverage | no executable lines | — | module not built yet |
-| Unit test count | 246 tests in 39 suites | must not fall | counted across all 4 test targets; the floor guard catches removals per file |
+| Unit test count | 284 tests in 47 suites | must not fall | counted across all 4 test targets; the floor guard catches removals per file |
 | check-fast wall time | 1s | must stay under 5s | anything slower leaves the edit loop |
 | UI smoke flows | 4 (launch, navigation, theme, window close and reopen) | grows to ≤ 10 | spec caps the flow count; the floor guard catches removals |
-| check-full wall time | 58s warm | — | recorded for comparison; no budget (decided 2026-12-05) |
+| check-full wall time | 66s warm | — | recorded for comparison; no budget (decided 2026-12-05) |
 
-`make coverage` prints all of these. Update this table when a number moves and stays moved.
+`make coverage` prints all of these. Update this table when a number moves and stays moved. Today is a record, not a bar: `make floor` reports it only when it leaves its Direction column's bound or, with no bound, moves against that direction.
 
 ## Not adopted (decided 2026-12-05)
 

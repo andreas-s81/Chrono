@@ -17,31 +17,35 @@ public struct RootView: View {
     public var body: some View {
         let colors = model.theme.colors
         NavigationSplitView {
-            SidebarView(selectedRoute: model.selectedRoute, content: content) { model.select($0) }
-                .navigationSplitViewColumnWidth(min: 200, ideal: 224, max: 280)
+            SidebarView(
+                selectedRoute: model.selectedRoute, content: content, canAddTag: model.isEnabled(.newTag),
+                select: { model.select($0) }, addTag: { model.perform(.newTag) }
+            )
+            .navigationSplitViewColumnWidth(
+                min: SidebarLayout.minWidth, ideal: SidebarLayout.idealWidth, max: SidebarLayout.maxWidth)
         } detail: {
             RouteScreen(route: model.selectedRoute, screen: content.screens[model.selectedRoute])
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(colors.surfaceBase)
         }
         .frame(minWidth: Self.minimumSize.width, minHeight: Self.minimumSize.height)
-        .toolbar { ShellToolbar(model: model) }
-        // The toolbar shows its own "Chrono" in the design's font. The window keeps its title for the Window menu,
+        .toolbar { ShellToolbar(model: model, quickStartHint: content.quickStartHint) }
+        // The sidebar header shows "Chrono" in the design's font. The window keeps its title for the Window menu,
         // accessibility and the UI tests.
         .toolbar(removing: .title)
-        .toolbarBackground(colors.surfaceLow, for: .windowToolbar)
+        .toolbarBackground(colors.surfaceBase, for: .windowToolbar)
         .toolbarBackground(.visible, for: .windowToolbar)
-        .alert("Chrono couldn't save the theme", isPresented: saveErrorIsPresented) {
-            Button("OK", role: .cancel) {}
+        .alert(ShellStrings.themeSaveFailedTitle, isPresented: saveErrorIsPresented) {
+            Button(ShellStrings.ok, role: .cancel) {}
         } message: {
-            Text("The theme applies until you quit. \(model.saveError ?? "")")
+            Text(ShellStrings.themeSaveFailedMessage(model.saveError ?? ""))
         }
         .chronoTheme(model.theme)
         .task { await model.load() }
     }
 
     /// The window can't be made smaller than this (spec "Window Behaviour").
-    public static let minimumSize = CGSize(width: 900, height: 600)
+    public static let minimumSize = WindowLayout.minimumSize
 
     private var saveErrorIsPresented: Binding<Bool> {
         Binding(
@@ -63,7 +67,7 @@ struct RouteScreen: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(route.screenIdentifier)
         } else {
-            EmptyState(symbol: route.symbol, title: route.title, message: "Not built yet.")
+            EmptyState(symbol: route.symbol, title: route.screenTitle, message: ShellStrings.notBuiltYet)
                 .accessibilityIdentifier(route.screenIdentifier)
         }
     }
@@ -74,7 +78,7 @@ struct RouteScreen: View {
     RootView(
         model: RootViewModel(
             settings: InMemoryStores().settings,
-            defaults: UserDefaults(suiteName: "local.chrono.preview") ?? .standard)
+            defaults: UserDefaults(suiteName: DefaultsKey.previewSuite) ?? .standard)
     )
     .task { AppAppearance.registerFonts() }
 }

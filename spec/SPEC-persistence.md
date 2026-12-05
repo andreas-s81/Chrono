@@ -1,8 +1,8 @@
 # Spec: persistence — V1
 
-Status: implemented (2026-12-05)
+Status: implemented (2026-12-05). Revised 2026-12-05: notes on the later migrations the per-screen designs need; schema v1 is unchanged.
 Module id: `persistence` (see `spec/capability-map.md`). Depends on: `foundation`.
-Inherits tech stack, commands, layout, code style, testing and boundaries from `spec/SPEC-foundation.md`. Only differences and additions are listed here.
+Inherits tech stack, commands, layout, code style, testing, boundaries and Non-Functional Requirements from `spec/SPEC-foundation.md`. Only differences and additions are listed here.
 
 ## Objective
 
@@ -98,6 +98,17 @@ CREATE TABLE setting (                                    -- key/value; values a
 - Later modules add their own migrations, for example tag budgets in `tags`. They register them in the single migrator in `ChronoData/Migrations/`.
 - `eraseDatabaseOnSchemaChange` is **never** set, in any configuration.
 
+**Later migrations the 2026-12-05 designs need.** The shapes are proposals; each is decided in the owning module's spec, added as the next `"vN"`, and tested against a fixture of the previous version. Listed here so nobody adds the same column twice:
+
+| Module | Change | Source |
+|---|---|---|
+| `tags` | `tag`: `shortCode` (2–4 uppercase letters, optional, unique ignoring case), `summary` (description, ≤ 200 characters), `kind` (free text such as Personal, Ops, Health), `weeklyTargetSeconds` (optional) | `chrono_tags_lightweight_projects/` |
+| `schedule` | Settings rows only (per-day hours, distribution, core window, break rhythm, lunch rule, idle threshold, holiday calendar and region); a `targetOverride` table (`day`, `targetSeconds`) for the timeline's daily-breakdown adjust | `chrono_schedule_workweek_settings/`, `chrono_weekly_timeline/` |
+| `schedule` / `timer-core` | An `interruption` table (`id`, `kind`: break or idle, `startedAt`, `endedAt`, optional `entryId`) so exports can "Include Break & Idle Logs" | `chrono_backup_export_data/` |
+| `data-portability` | None: snapshot history is read from the backup folder, settings go in `setting` | `chrono_backup_export_data/` |
+
+The money columns the tags screen shows (hourly rate) are never added (resolved decision 2).
+
 ## Store Protocols (`ChronoCore/Stores`)
 
 ```swift
@@ -154,7 +165,7 @@ Observation streams emit the current value immediately, then again after each co
 - **Termination:** `AppDelegate.applicationWillTerminate` runs `PRAGMA wal_checkpoint(TRUNCATE)`. A failure is logged and never blocks quitting.
 - **Failure at launch:** if opening or migrating fails (a corrupt file, or a newer schema than this build knows), Chrono shows a blocking alert with the file path and a Quit button. It **never** deletes, overwrites or recreates the file. Restoring from a snapshot comes later, with `data-portability`.
 - **Fakes:** `ChronoCore/Fakes/InMemory*Store` are actor-based implementations of the four protocols, used by previews and view-model tests.
-- **Preview fixtures:** `PreviewFixtures` reproduces the design's sample day: three tags (`deepwork`, `interface`, `engineering`), three finished entries plus one running session, so previews look like `screen.png`.
+- **Preview fixtures:** `PreviewFixtures` reproduces the design's sample day: three tags (`deepwork`, `interface`, `engineering`), three finished entries plus one running session, so previews look like the design (`chrono_interactive_walkthrough_demo/screen.png`).
 
 ## Code Style (additions)
 
@@ -253,4 +264,4 @@ The **coverage gate** applies from this module on: `make coverage` exits non-zer
 ## Resolved Decisions
 
 1. **Tag names:** one name with no spaces (Unicode letters, digits, `-`, `_`), shown as `#name` in pills and plain in the sidebar.
-2. **No money anywhere in Chrono** (decided 2026-12-05): no hourly rates, currency or estimated yield, now or later. The per-entry **billable flag** and the tag's `isDefaultBillable` stay, so the time-based billable ratio still works.
+2. **No money anywhere in Chrono** (decided 2026-12-05, reaffirmed against the 2026-12-05 tags screen's `$120/h`): no hourly rates, currency or estimated yield, now or later. The per-entry **billable flag** and the tag's `isDefaultBillable` stay, so the time-based billable ratio still works.

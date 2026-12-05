@@ -29,6 +29,26 @@ public enum Radius {
     public static let full: CGFloat = 1000
 }
 
+/// Opacities in 0...1 (spec revision 2, "Adopted" 1). Components read these instead of literal opacities.
+public enum Opacity {
+    /// A disabled control fades to this.
+    public static let disabled = 0.4
+    /// A hovered row's `surfaceHigh` fill.
+    public static let hover = 0.6
+    /// The fill of tinted badges and pills.
+    public static let tintFill = 0.2
+    /// The border of tinted badges and pills.
+    public static let tintBorder = 0.35
+    /// The glowing button's accent shadow at rest.
+    public static let glowRest = 0.25
+    /// The glowing button's accent shadow at the top of its pulse.
+    public static let glowPeak = 0.55
+    /// The recording dot at the bottom of its pulse.
+    public static let pulseDotMinimum = 0.4
+    /// The 1 pt highlight along a keycap's top edge.
+    public static let keycapHighlight = 0.1
+}
+
 /// A drop shadow: a colour with its alpha, and a blur radius in points.
 public struct Shadow: Sendable, Equatable {
     public let color: RGBA
@@ -37,16 +57,26 @@ public struct Shadow: Sendable, Equatable {
 
 /// Surfaces are separated by colour and a 1 pt border, not by shadows. These are the only two shadows.
 public enum Elevation {
-    /// The active primary button's glow: the accent at 25% and 16 pt at rest (`intensity` 0), up to 55%
-    /// and 28 pt at the top of the pulse (`intensity` 1). Intensity is clamped to 0...1.
+    /// The glow's blur radius at rest.
+    public static let glowRestRadius: CGFloat = 16
+    /// The glow's blur radius at the top of its pulse.
+    public static let glowPeakRadius: CGFloat = 28
+
+    /// The active primary button's glow: the accent at `Opacity.glowRest` and `glowRestRadius` at rest
+    /// (`intensity` 0), up to `Opacity.glowPeak` and `glowPeakRadius` at the top of the pulse (`intensity` 1).
+    /// Intensity is clamped to 0...1.
     public static func glow(theme: ChronoTheme, intensity: Double) -> Shadow {
         let amount = min(max(intensity, 0), 1)
         let accent = theme.colors.rgba.accentPrimary
+        let alpha = Opacity.glowRest + (Opacity.glowPeak - Opacity.glowRest) * amount
         return Shadow(
-            color: RGBA(red: accent.red, green: accent.green, blue: accent.blue, alpha: 0.25 + 0.30 * amount),
-            radius: 16 + 12 * amount
+            color: RGBA(red: accent.red, green: accent.green, blue: accent.blue, alpha: alpha),
+            radius: glowRestRadius + (glowPeakRadius - glowRestRadius) * amount
         )
     }
+
+    /// No shadow, for a button that doesn't glow.
+    public static let none = Shadow(color: RGBA(red: 0, green: 0, blue: 0, alpha: 0), radius: 0)
 
     /// The menu bar popover: black at 50%, 24 pt.
     public static let popover = Shadow(color: RGBA(red: 0, green: 0, blue: 0, alpha: 0.5), radius: 24)

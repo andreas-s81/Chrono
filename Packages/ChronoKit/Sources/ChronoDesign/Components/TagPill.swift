@@ -45,7 +45,7 @@ public struct TagPill: View {
     public var displayText: String { "#\(name)" }
 
     /// What VoiceOver reads, so the colour is never the only signal.
-    public var accessibilityText: String { "Tag \(name)" }
+    public var accessibilityText: String { DesignStrings.tag(name) }
 
     /// The tag colour, or the theme's `accentTertiary` when it is missing or invalid.
     public func resolvedColor(in theme: ChronoTheme) -> RGBA {

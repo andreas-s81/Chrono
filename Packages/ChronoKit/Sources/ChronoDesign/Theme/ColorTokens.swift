@@ -46,9 +46,9 @@ public struct ColorTokens: Sendable, Equatable {
 }
 
 extension Color {
-    /// The colour at 20% opacity: the fill of tinted badges and pills.
-    public var tintFill: Color { opacity(0.2) }
+    /// The colour at `Opacity.tintFill`: the fill of tinted badges and pills.
+    public var tintFill: Color { opacity(Opacity.tintFill) }
 
-    /// The colour at 35% opacity: the border of tinted badges and pills.
-    public var tintBorder: Color { opacity(0.35) }
+    /// The colour at `Opacity.tintBorder`: the border of tinted badges and pills.
+    public var tintBorder: Color { opacity(Opacity.tintBorder) }
 }

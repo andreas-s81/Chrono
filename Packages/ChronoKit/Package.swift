@@ -7,6 +7,7 @@ let strictSettings: [SwiftSetting] = [
 
 let package = Package(
     name: "ChronoKit",
+    defaultLocalization: "en",
     platforms: [.macOS("27.0")],
     products: [
         .library(name: "ChronoCore", targets: ["ChronoCore"]),
@@ -27,17 +28,22 @@ let package = Package(
             dependencies: ["ChronoCore", .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: strictSettings
         ),
-        // macOS adapters (EventKit, notifications, hotkey, status item) behind ChronoCore protocols.
+        // macOS adapters (EventKit, notifications, hotkey, idle time) behind ChronoCore protocols.
         .target(name: "ChronoSystem", dependencies: ["ChronoCore"], swiftSettings: strictSettings),
         // Theme tokens, typography, shared components. Fonts are copied as a folder: `.process` would flatten
         // it, and the two families' `OFL.txt` files would clash.
         .target(
             name: "ChronoDesign",
-            resources: [.copy("Resources/Fonts")],
+            resources: [
+                .copy("Resources/Fonts"), .process("Resources/Localizable.xcstrings"), .process("Resources/Images"),
+            ],
             swiftSettings: strictSettings
         ),
         // SwiftUI screens and view models. Must not import GRDB, EventKit or Carbon.
-        .target(name: "ChronoFeatures", dependencies: ["ChronoCore", "ChronoDesign"], swiftSettings: strictSettings),
+        .target(
+            name: "ChronoFeatures", dependencies: ["ChronoCore", "ChronoDesign"],
+            resources: [.process("Resources/Localizable.xcstrings")], swiftSettings: strictSettings
+        ),
 
         .testTarget(name: "ChronoCoreTests", dependencies: ["ChronoCore"], swiftSettings: strictSettings),
         .testTarget(

@@ -7,16 +7,17 @@ final class ShellWindowTests: XCTestCase {
     }
 
     @MainActor
-    func testThemeToggleSwitchesTheBadge() {
+    func testThemeToggleSwitchesTheTheme() {
         let app = AppLaunch.launch()
-        let badge = app.element("toolbar.themeBadge")
-        XCTAssertTrue(badge.waitForExistence(timeout: 10))
-        XCTAssertEqual(badge.label, "Obsidian")
+        let toggle = app.element("toolbar.themeToggle")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        XCTAssertEqual(toggle.value as? String, "Obsidian Chrono")
 
-        app.element("toolbar.themeToggle").click()
+        toggle.click()
 
-        let switched = expectation(for: NSPredicate(format: "label == %@", "Tokyo Night Storm"), evaluatedWith: badge)
+        let switched = expectation(for: NSPredicate(format: "value == %@", "Tokyo Night Storm"), evaluatedWith: toggle)
         wait(for: [switched], timeout: 5)
+        XCTAssertFalse(app.element("toolbar.themeBadge").exists, "revision 2 has no theme badge")
     }
 
     @MainActor

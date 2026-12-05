@@ -24,7 +24,7 @@ struct GalleryRenderingTests {
         #expect(DesignGalleryView.styles.count == 10)
     }
 
-    @Test("The gallery lists all 13 components")
+    @Test("The gallery lists all 18 components: 13 from revision 1, then the 5 from revision 2")
     func listsEveryComponent() {
         let names = DesignGalleryView.components.map(\.name)
 
@@ -32,8 +32,10 @@ struct GalleryRenderingTests {
             names == [
                 "ChronoCard", "StatTile", "SectionHeader", "EmptyState", "ChronoProgressBar", "SegmentedDashes",
                 "TagPill", "ColorDot", "Keycap", "StatusBadge", "ChronoButtonStyle", "ChronoSegmentedControl",
-                "ChronoTextField",
+                "ChronoTextField", "ProgressRing", "ChronoSearchField", "ShortcutHint", "ChronoIconButtonStyle",
+                "ChronoAppIcon",
             ])
+        #expect(names.count == 18)
     }
 
     @Test("The gallery shows every state criterion 4 asks for")
@@ -44,6 +46,9 @@ struct GalleryRenderingTests {
         #expect(
             Set(states["ChronoButtonStyle"] ?? []).isSuperset(of: ["primary", "secondary", "destructive", "glowing"]))
         #expect(states["ChronoProgressBar"] == ["0%", "68%", "100%"])
+        #expect(Set(states["ProgressRing"] ?? []).isSuperset(of: ["0%", "90%", "100%", "over 100%"]))
+        #expect(Set(states["ChronoButtonStyle"] ?? []).isSuperset(of: ["pill", "rounded"]))
+        #expect(states["ChronoIconButtonStyle"] == ["normal", "compact", "disabled"])
     }
 
     @Test("Every component shows at least one state")

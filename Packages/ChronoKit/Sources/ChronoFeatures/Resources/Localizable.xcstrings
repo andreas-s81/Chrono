@@ -1,0 +1,113 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Add Tag…": {
+      "extractionState": "manual"
+    },
+    "Analytics": {
+      "extractionState": "manual"
+    },
+    "Backup & Export": {
+      "extractionState": "manual"
+    },
+    "Chrono": {
+      "extractionState": "manual"
+    },
+    "Chrono can't open its database": {
+      "extractionState": "manual"
+    },
+    "Chrono couldn't save the theme": {
+      "extractionState": "manual"
+    },
+    "Command Palette…": {
+      "extractionState": "manual"
+    },
+    "Details": {
+      "extractionState": "manual"
+    },
+    "Live Tracker": {
+      "extractionState": "manual"
+    },
+    "New Log Entry…": {
+      "extractionState": "manual"
+    },
+    "New Tag": {
+      "extractionState": "manual"
+    },
+    "New Tag…": {
+      "extractionState": "manual",
+      "generatesSymbol": false
+    },
+    "Not built yet.": {
+      "extractionState": "manual"
+    },
+    "OK": {
+      "extractionState": "manual"
+    },
+    "Obsidian Chrono": {
+      "extractionState": "manual"
+    },
+    "Preferences": {
+      "extractionState": "manual"
+    },
+    "Projects & Tags": {
+      "extractionState": "manual"
+    },
+    "Quick search or command…": {
+      "extractionState": "manual"
+    },
+    "Quit Chrono": {
+      "extractionState": "manual"
+    },
+    "Schedule & Workweek": {
+      "extractionState": "manual"
+    },
+    "Settings": {
+      "extractionState": "manual"
+    },
+    "Settings…": {
+      "extractionState": "manual",
+      "generatesSymbol": false
+    },
+    "Space": {
+      "extractionState": "manual"
+    },
+    "Start Timer": {
+      "extractionState": "manual"
+    },
+    "Stop & Commit": {
+      "extractionState": "manual"
+    },
+    "Switch theme": {
+      "extractionState": "manual"
+    },
+    "The file at %@ couldn't be opened. Chrono didn't change it. Quit, then make a copy of the file before trying anything else.": {
+      "extractionState": "manual"
+    },
+    "The theme applies until you quit. %@": {
+      "extractionState": "manual"
+    },
+    "Theme": {
+      "extractionState": "manual"
+    },
+    "Timeline": {
+      "extractionState": "manual"
+    },
+    "Timer": {
+      "extractionState": "manual"
+    },
+    "Today, %@": {
+      "extractionState": "manual"
+    },
+    "Tokyo Night Storm": {
+      "extractionState": "manual"
+    },
+    "Weekly Timeline": {
+      "extractionState": "manual"
+    },
+    "Workspace": {
+      "extractionState": "manual"
+    }
+  },
+  "version": "1.0"
+}

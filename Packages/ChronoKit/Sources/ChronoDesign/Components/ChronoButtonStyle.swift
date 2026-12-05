@@ -2,6 +2,9 @@ import SwiftUI
 
 /// Chrono's button look: `.buttonStyle(.chrono(.primary, glowing: isRecording))`.
 ///
+/// Primary and secondary buttons are pills, as in every per-screen design (spec revision 2, "Adopted" 2);
+/// destructive buttons and dense rows use the rounded shape.
+///
 /// Hover brightens the fill, pressing shrinks the button slightly, and a disabled button fades. A glowing
 /// button pulses its accent shadow; with Reduce Motion on, the glow stays static.
 public struct ChronoButtonStyle: ButtonStyle {
@@ -12,6 +15,30 @@ public struct ChronoButtonStyle: ButtonStyle {
         case secondary
         /// `statusDanger` fill, for deleting or discarding.
         case destructive
+    }
+
+    /// The outline of the button.
+    public enum Shape: Sendable, CaseIterable {
+        /// Full radius: the timer controls and the main actions.
+        case pill
+        /// `Radius.lg`: dense rows, sheets and destructive actions.
+        case rounded
+
+        /// The corner radius this shape resolves to.
+        public var cornerRadius: CGFloat {
+            switch self {
+            case .pill: Radius.full
+            case .rounded: Radius.lg
+            }
+        }
+    }
+
+    /// How a pressed or hovered button reacts.
+    enum Feedback {
+        /// Brightness added while hovered, and removed while pressed.
+        static let brightness = 0.06
+        /// The scale while pressed.
+        static let pressedScale = 0.97
     }
 
     /// The exact colours a variant draws with.
@@ -29,10 +56,21 @@ public struct ChronoButtonStyle: ButtonStyle {
 
     public let variant: Variant
     public let glowing: Bool
+    public let shape: Shape
 
-    public init(_ variant: Variant, glowing: Bool = false) {
+    /// - Parameter shape: defaults to `defaultShape(for:)`.
+    public init(_ variant: Variant, glowing: Bool = false, shape: Shape? = nil) {
         self.variant = variant
         self.glowing = glowing
+        self.shape = shape ?? Self.defaultShape(for: variant)
+    }
+
+    /// Pills for primary and secondary buttons, rounded for destructive ones.
+    public static func defaultShape(for variant: Variant) -> Shape {
+        switch variant {
+        case .primary, .secondary: .pill
+        case .destructive: .rounded
+        }
     }
 
     public static func resolvedColors(for variant: Variant, theme: ChronoTheme) -> Colors {
@@ -50,14 +88,16 @@ public struct ChronoButtonStyle: ButtonStyle {
     }
 
     public func makeBody(configuration: Configuration) -> some View {
-        ChronoButton(configuration: configuration, variant: variant, glowing: glowing)
+        ChronoButton(configuration: configuration, variant: variant, glowing: glowing, shape: shape)
     }
 }
 
 extension ButtonStyle where Self == ChronoButtonStyle {
-    /// `.buttonStyle(.chrono(.primary, glowing: true))`.
-    public static func chrono(_ variant: ChronoButtonStyle.Variant, glowing: Bool = false) -> ChronoButtonStyle {
-        ChronoButtonStyle(variant, glowing: glowing)
+    /// `.buttonStyle(.chrono(.primary, glowing: true))`, or `.chrono(.secondary, shape: .rounded)`.
+    public static func chrono(
+        _ variant: ChronoButtonStyle.Variant, glowing: Bool = false, shape: ChronoButtonStyle.Shape? = nil
+    ) -> ChronoButtonStyle {
+        ChronoButtonStyle(variant, glowing: glowing, shape: shape)
     }
 }
 
@@ -65,6 +105,7 @@ private struct ChronoButton: View {
     let configuration: ButtonStyleConfiguration
     let variant: ChronoButtonStyle.Variant
     let glowing: Bool
+    let shape: ChronoButtonStyle.Shape
 
     @Environment(\.chronoTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -75,26 +116,25 @@ private struct ChronoButton: View {
     var body: some View {
         let colors = ChronoButtonStyle.resolvedColors(for: variant, theme: theme)
         let glowAnimation = ChronoButtonStyle.glowAnimation(glowing: glowing, reduceMotion: reduceMotion)
-        let shape = RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
+        let outline = RoundedRectangle(cornerRadius: shape.cornerRadius, style: .continuous)
+        let feedback = ChronoButtonStyle.Feedback.self
         configuration.label
             .chronoFont(.bodyEmphasis)
             .foregroundStyle(Color(colors.text))
             .padding(.horizontal, Spacing.xl)
             .padding(.vertical, Spacing.md)
-            .background(Color(colors.fill), in: shape)
+            .background(Color(colors.fill), in: outline)
             .overlay {
-                if let border = colors.border { shape.strokeBorder(Color(border), lineWidth: 1) }
+                if let border = colors.border { outline.strokeBorder(Color(border), lineWidth: 1) }
             }
-            .brightness(configuration.isPressed ? -0.06 : isHovered && isEnabled ? 0.06 : 0)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .chronoShadow(
-                glowing
-                    ? Elevation.glow(theme: theme, intensity: isGlowPeak ? 1 : 0)
-                    : Shadow(color: RGBA(red: 0, green: 0, blue: 0, alpha: 0), radius: 0)
+            .brightness(
+                configuration.isPressed ? -feedback.brightness : isHovered && isEnabled ? feedback.brightness : 0
             )
+            .scaleEffect(configuration.isPressed ? feedback.pressedScale : 1)
+            .chronoShadow(glowing ? Elevation.glow(theme: theme, intensity: isGlowPeak ? 1 : 0) : Elevation.none)
             .animation(glowAnimation, value: isGlowPeak)
-            .opacity(isEnabled ? 1 : 0.4)
-            .contentShape(shape)
+            .opacity(isEnabled ? 1 : Opacity.disabled)
+            .contentShape(outline)
             .onHover { hovering in
                 withAnimation(Motion.animation(Motion.standard, reduceMotion: reduceMotion)) { isHovered = hovering }
             }
@@ -110,6 +150,7 @@ private struct ChronoButton: View {
             Button("Start") {}.buttonStyle(.chrono(.primary))
             Button("Stop & Commit ⌘⏎") {}.buttonStyle(.chrono(.secondary))
             Button("Delete") {}.buttonStyle(.chrono(.destructive))
+            Button("Rounded") {}.buttonStyle(.chrono(.secondary, shape: .rounded))
             Button("Disabled") {}.buttonStyle(.chrono(.primary)).disabled(true)
         }
     }
