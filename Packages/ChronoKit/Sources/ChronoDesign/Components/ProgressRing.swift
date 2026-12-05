@@ -82,9 +82,7 @@ public struct ProgressRing: View {
             }
         }
         .frame(width: diameter.points, height: diameter.points)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityValue(accessibilityValueText)
+        .progressAccessibility(label, value: accessibilityValueText, fraction: mainFraction)
     }
 
     private func arc(_ amount: Double, color: Color, stroke: StrokeStyle) -> some View {

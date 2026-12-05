@@ -57,7 +57,10 @@ public struct InMemoryTagStore: TagStore {
     }
 
     private static func ensureUnique(_ tag: Tag, in state: InMemorySnapshot) throws(PersistenceError) {
-        let collision = state.tags.values.contains { $0.id != tag.id && TagRules.namesCollide($0.name, tag.name) }
-        if collision { throw .duplicateTagName(tag.name) }
+        let others = state.tags.values.filter { $0.id != tag.id }
+        if others.contains(where: { TagRules.namesCollide($0.name, tag.name) }) { throw .duplicateTagName(tag.name) }
+        if let code = tag.shortCode, others.contains(where: { TagRules.shortCodesCollide($0.shortCode, code) }) {
+            throw .duplicateShortCode(code)
+        }
     }
 }

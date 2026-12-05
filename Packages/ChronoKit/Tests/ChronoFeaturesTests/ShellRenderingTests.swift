@@ -18,7 +18,7 @@ struct ShellRenderingTests {
             await model.choose(theme)
             model.select(route)
 
-            let size = Self.draw(RootView(model: model).frame(width: 900, height: 600))
+            let size = Offscreen.draw(RootView(model: model).frame(width: 900, height: 600))
 
             #expect(size.width == 900, "\(route.rawValue)")
             #expect(size.height == 600, "\(route.rawValue)")
@@ -40,11 +40,12 @@ struct ShellRenderingTests {
             model.select(route)
 
             let view = RootView(model: model, content: content).frame(width: 1280, height: 820)
-            let size = Self.draw(view)
+            let size = Offscreen.draw(view)
 
             #expect(size == CGSize(width: 1280, height: 820), "\(route.rawValue)")
             if route == .tracker, let directory = ProcessInfo.processInfo.environment["CHRONO_GALLERY_DIR"] {
-                try Self.writePNG(view, to: URL(filePath: directory).appending(path: "shell-\(theme.rawValue).png"))
+                try Offscreen.writePNG(
+                    view, to: URL(filePath: directory).appending(path: "shell-\(theme.rawValue).png"))
             }
         }
     }
@@ -58,7 +59,7 @@ struct ShellRenderingTests {
         var content = ShellContent()
         content.quickStartHint = { AnyView(Text("⌥Space quick start")) }
 
-        let window = Self.window(RootView(model: model, content: content).frame(width: 900, height: 600))
+        let window = Offscreen.window(RootView(model: model, content: content).frame(width: 900, height: 600))
 
         let toolbar = try #require(window.toolbar)
         #expect(!toolbar.items.isEmpty)
@@ -70,46 +71,9 @@ struct ShellRenderingTests {
     func startupErrorViewDraws() {
         let failure = StartupFailure(path: "/tmp/chrono.sqlite", underlying: "SQLite error 26: file is not a database")
 
-        let size = Self.draw(StartupErrorView(failure: failure))
+        let size = Offscreen.draw(StartupErrorView(failure: failure))
 
         #expect(size.width == 520)
         #expect(size.height > 100)
-    }
-
-    /// Puts `view` in an off-screen window, so the toolbar is drawn too, and writes the window's content as a PNG
-    /// for review (`make gallery`).
-    private static func writePNG(_ view: some View, to url: URL) throws {
-        let window = Self.window(view)
-        let content = try #require(window.contentView?.superview ?? window.contentView)
-        let bitmap = try #require(content.bitmapImageRepForCachingDisplay(in: content.bounds))
-        content.cacheDisplay(in: content.bounds, to: bitmap)
-        try #require(bitmap.representation(using: .png, properties: [:])).write(to: url)
-    }
-
-    /// Hosts `view`, lays it out at its fitting size, draws it into a bitmap and returns the size.
-    private static func draw(_ view: some View) -> CGSize {
-        AppAppearance.registerFonts()
-        let host = NSHostingView(rootView: view)
-        let size = host.fittingSize
-        host.frame = CGRect(origin: .zero, size: size)
-        host.layoutSubtreeIfNeeded()
-        if let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
-            host.cacheDisplay(in: host.bounds, to: bitmap)
-        }
-        return size
-    }
-
-    /// Puts `view` in an off-screen window titled "Chrono", as the app's `Window` scene does, so toolbar content
-    /// is built, then lays it out and draws it. The window is never shown.
-    private static func window(_ view: some View) -> NSWindow {
-        AppAppearance.registerFonts()
-        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-        window.title = "Chrono"
-        window.isReleasedWhenClosed = false
-        window.layoutIfNeeded()
-        if let content = window.contentView, let bitmap = content.bitmapImageRepForCachingDisplay(in: content.bounds) {
-            content.cacheDisplay(in: content.bounds, to: bitmap)
-        }
-        return window
     }
 }

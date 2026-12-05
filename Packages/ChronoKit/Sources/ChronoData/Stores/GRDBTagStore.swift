@@ -83,12 +83,15 @@ public struct GRDBTagStore: TagStore {
     }
 
     /// Unicode-aware uniqueness, checked inside the write transaction. SQLite's `COLLATE NOCASE` only folds
-    /// ASCII, so it would let `Büro` and `büro` coexist.
+    /// ASCII, so it would let `Büro` and `büro` coexist. Short codes are ASCII; the unique index backs this up.
     private static func ensureUnique(_ tag: Tag, _ db: Database) throws {
         let others = try Row.fetchAll(
-            db, sql: "SELECT id, name FROM tag WHERE id != ?", arguments: [tag.id.databaseKey])
+            db, sql: "SELECT id, name, shortCode FROM tag WHERE id != ?", arguments: [tag.id.databaseKey])
         if others.contains(where: { TagRules.namesCollide($0["name"], tag.name) }) {
             throw ChronoCore.PersistenceError.duplicateTagName(tag.name)
+        }
+        if let code = tag.shortCode, others.contains(where: { TagRules.shortCodesCollide($0["shortCode"], code) }) {
+            throw ChronoCore.PersistenceError.duplicateShortCode(code)
         }
     }
 }
@@ -106,6 +109,10 @@ struct TagRecord: Codable, FetchableRecord, PersistableRecord {
     var sortOrder: Int
     var isArchived: Bool
     var createdAt: Date
+    var shortCode: String?
+    var summary: String?
+    var kind: String?
+    var weeklyTargetSeconds: Int64?
 
     init(_ tag: Tag, createdAt: Date) {
         id = tag.id
@@ -114,19 +121,21 @@ struct TagRecord: Codable, FetchableRecord, PersistableRecord {
         sortOrder = tag.sortOrder
         isArchived = tag.isArchived
         self.createdAt = createdAt
+        shortCode = tag.shortCode
+        summary = tag.summary
+        kind = tag.kind
+        weeklyTargetSeconds = tag.weeklyTarget?.components.seconds
     }
 
     /// Copies every editable field; `id` and `createdAt` stay.
     mutating func apply(_ tag: Tag) {
-        name = tag.name
-        colorHex = tag.colorHex
-        sortOrder = tag.sortOrder
-        isArchived = tag.isArchived
+        self = TagRecord(tag, createdAt: createdAt)
     }
 
     var tag: Tag {
         Tag(
-            id: id, name: name, colorHex: colorHex,
-            sortOrder: sortOrder, isArchived: isArchived)
+            id: id, name: name, colorHex: colorHex, sortOrder: sortOrder, isArchived: isArchived,
+            shortCode: shortCode, summary: summary, kind: kind,
+            weeklyTarget: weeklyTargetSeconds.map { .seconds($0) })
     }
 }

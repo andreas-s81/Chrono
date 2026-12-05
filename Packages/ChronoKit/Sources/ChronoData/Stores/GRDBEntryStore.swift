@@ -63,29 +63,17 @@ public struct GRDBEntryStore: EntryStore {
         }
     }
 
-    public func totalActiveDuration(byTagIn interval: DateInterval?) async throws -> [Tag.ID: Duration] {
+    public func totals(startingIn interval: DateInterval?) async throws -> EntryTotalsReport {
         try await translatingErrors(path: writer.path) {
-            try await writer.read { db in
-                var sql = """
-                    SELECT t.tagId, SUM(e.activeSeconds) AS total
-                    FROM timeEntryTag t JOIN timeEntry e ON e.id = t.entryId
-                    """
-                var arguments: StatementArguments = []
-                if let interval {
-                    sql += " WHERE e.startedAt < ? AND e.endedAt > ?"
-                    arguments = [interval.end, interval.start]
-                }
-                sql += " GROUP BY t.tagId"
-                var totals: [Tag.ID: Duration] = [:]
-                let rows = try Row.fetchCursor(db, sql: sql, arguments: arguments)
-                while let row = try rows.next() {
-                    let tagID: UUID = row["tagId"]
-                    let seconds: Int64 = row["total"]
-                    totals[tagID] = .seconds(seconds)
-                }
-                return totals
-            }
+            try await writer.read { db in try Self.fetchTotals(db, startingIn: interval) }
         }
+    }
+
+    public func observeTotals(startingIn interval: DateInterval?) -> AsyncThrowingStream<EntryTotalsReport, any Error> {
+        ValueObservation
+            .tracking { db in try Self.fetchTotals(db, startingIn: interval) }
+            .removeDuplicates()
+            .stream(in: writer)
     }
 
     public func observeEntries(overlapping interval: DateInterval) -> AsyncThrowingStream<[TimeEntry], any Error> {
@@ -128,6 +116,35 @@ public struct GRDBEntryStore: EntryStore {
     }
 
     // MARK: - Private
+
+    /// Both aggregates in one read, so the overall and per-tag totals always agree (spec tags D4: by start).
+    private static func fetchTotals(_ db: Database, startingIn interval: DateInterval?) throws -> EntryTotalsReport {
+        let filter = interval == nil ? "" : "WHERE e.startedAt >= ? AND e.startedAt < ?"
+        let arguments: StatementArguments = interval.map { [$0.start, $0.end] } ?? []
+        let overallRow = try Row.fetchOne(
+            db, sql: "SELECT count(*) AS n, coalesce(sum(e.activeSeconds), 0) AS s FROM timeEntry e \(filter)",
+            arguments: arguments)
+        var byTag: [Tag.ID: EntryTotals] = [:]
+        let rows = try Row.fetchCursor(
+            db,
+            sql: """
+                SELECT t.tagId, count(*) AS n, coalesce(sum(e.activeSeconds), 0) AS s
+                FROM timeEntryTag t JOIN timeEntry e ON e.id = t.entryId
+                \(filter)
+                GROUP BY t.tagId
+                """,
+            arguments: arguments)
+        while let row = try rows.next() {
+            byTag[row["tagId"]] = totals(of: row)
+        }
+        return EntryTotalsReport(overall: overallRow.map(totals) ?? .none, byTag: byTag)
+    }
+
+    /// Reads a `(n, s)` aggregate row: an entry count and whole seconds (0 when there are no rows).
+    private static func totals(of row: Row) -> EntryTotals {
+        let seconds: Int64 = row["s"]
+        return EntryTotals(entryCount: row["n"], activeDuration: .seconds(seconds))
+    }
 
     private static func fetchTagIDs(_ db: Database, entryIDs: [TimeEntry.ID]) throws -> [TimeEntry.ID: [Tag.ID]] {
         let placeholders = Array(repeating: "?", count: entryIDs.count).joined(separator: ", ")

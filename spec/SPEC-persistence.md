@@ -1,6 +1,6 @@
 # Spec: persistence — V1
 
-Status: implemented (2026-12-05). Revised 2026-12-05: notes on the later migrations the per-screen designs need; schema v1 is unchanged.
+Status: implemented (2026-12-05). Revised 2026-12-05: notes on the later migrations the per-screen designs need; schema v1 is unchanged. Updated by `tags`: migration `"v3"` and the totals API (`SPEC-tags.md`).
 Module id: `persistence` (see `spec/capability-map.md`). Depends on: `foundation`.
 Inherits tech stack, commands, layout, code style, testing, boundaries and Non-Functional Requirements from `spec/SPEC-foundation.md`. Only differences and additions are listed here.
 
@@ -97,6 +97,7 @@ CREATE TABLE setting (                                    -- key/value; values a
 `activeSeconds <= span` can't be a portable column `CHECK` on dates stored as text. It is enforced in `ChronoCore` validation and covered by a test.
 
 **Migration rules:**
+- *Migration `"v3"`* (`SPEC-tags.md`, "Schema v3") adds `tag.shortCode`, `summary`, `kind` and `weeklyTargetSeconds`, with a unique index on `shortCode` ignoring case; `Tag` carries them as optional fields.
 - Migrations are append-only and named `"v1"`, `"v2"`, …, and a migration is never edited after it has run on real data (foundation boundary).
 - Later modules add their own migrations, for example tag budgets in `tags`. They register them in the single migrator in `ChronoData/Migrations/`.
 - `eraseDatabaseOnSchemaChange` is **never** set, in any configuration.
@@ -121,7 +122,9 @@ public protocol EntryStore: Sendable {
     func insert(_ entry: TimeEntry) async throws
     func update(_ entry: TimeEntry) async throws                                    // bumps updatedAt
     func delete(id: TimeEntry.ID) async throws
-    func totalActiveDuration(byTagIn interval: DateInterval?) async throws -> [Tag.ID: Duration]  // nil = all time
+    // Replaced by `tags` (SPEC-tags.md D4): counts and active time of the entries that START in the interval.
+    func totals(startingIn interval: DateInterval?) async throws -> EntryTotalsReport              // nil = all time
+    func observeTotals(startingIn interval: DateInterval?) -> AsyncThrowingStream<EntryTotalsReport, any Error>
     func observeEntries(overlapping interval: DateInterval) -> AsyncThrowingStream<[TimeEntry], any Error>
 }
 
@@ -252,7 +255,7 @@ The **coverage gate** applies from this module on: `make coverage` exits non-zer
 9. `observeEntries` and `observeTags` emit the initial value, then emit again within 1 s of a committed insert or update.
 10. Performance (Debug, this Mac), with 10,000 entries over 2 years and 10 tags:
     - a one-year `entries(overlapping:)` call returns in under 150 ms;
-    - `totalActiveDuration(byTagIn: nil)` returns in under 50 ms;
+    - `totals(startingIn: nil)` returns in under 50 ms;
     - inserting all 10,000 in one transaction takes under 3 s.
 11. After quitting the app, `chrono.sqlite-wal` is 0 bytes or missing.
 12. Opening a file filled with garbage bytes throws `.storageUnavailable`, and the file's bytes are unchanged (checked by SHA-256 before and after).

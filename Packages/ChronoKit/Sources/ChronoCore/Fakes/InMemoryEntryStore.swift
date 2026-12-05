@@ -35,13 +35,12 @@ public struct InMemoryEntryStore: EntryStore {
         }
     }
 
-    public func totalActiveDuration(byTagIn interval: DateInterval?) async throws -> [Tag.ID: Duration] {
-        var totals: [Tag.ID: Duration] = [:]
-        for entry in await backend.snapshot.entries.values
-        where interval.map({ EntryRules.overlaps(entry, $0) }) ?? true {
-            for tagID in entry.tagIDs { totals[tagID, default: .zero] += entry.activeDuration }
-        }
-        return totals
+    public func totals(startingIn interval: DateInterval?) async throws -> EntryTotalsReport {
+        EntryTotalsReport(entries: await backend.snapshot.entries.values, startingIn: interval)
+    }
+
+    public func observeTotals(startingIn interval: DateInterval?) -> AsyncThrowingStream<EntryTotalsReport, any Error> {
+        backend.observe { EntryTotalsReport(entries: $0.entries.values, startingIn: interval) }
     }
 
     public func observeEntries(overlapping interval: DateInterval) -> AsyncThrowingStream<[TimeEntry], any Error> {

@@ -158,18 +158,60 @@ struct EntryStoreTotalsAndObservationTests {
         ]
         for entry in entries { try await stores.entries.insert(entry) }
 
-        let allTime = try await stores.entries.totalActiveDuration(byTagIn: nil)
-        #expect(allTime == [deep.id: .seconds(4_800), ui.id: .seconds(2_400)])
+        let allTime = try await stores.entries.totals(startingIn: nil)
+        #expect(allTime.byTag.mapValues(\.activeDuration) == [deep.id: .seconds(4_800), ui.id: .seconds(2_400)])
+        #expect(allTime.byTag.mapValues(\.entryCount) == [deep.id: 2, ui.id: 2])
+        #expect(allTime.overall == EntryTotals(entryCount: 4, activeDuration: .seconds(6_300)))
 
-        let firstDay = try await stores.entries.totalActiveDuration(byTagIn: interval(from: 0, length: 86_400))
-        #expect(firstDay == [deep.id: .seconds(4_800), ui.id: .seconds(1_800)])
+        let firstDay = try await stores.entries.totals(startingIn: interval(from: 0, length: 86_400))
+        #expect(firstDay.byTag.mapValues(\.activeDuration) == [deep.id: .seconds(4_800), ui.id: .seconds(1_800)])
+        #expect(firstDay.overall == EntryTotals(entryCount: 2, activeDuration: .seconds(4_800)))
+    }
+
+    @Test("An entry counts toward the interval it starts in, not one it only overlaps", arguments: StoreKind.allCases)
+    func totalsCountByStart(kind: StoreKind) async throws {
+        let stores = try kind.makeStores()
+        let tags = try await stores.makeTags("deepwork")
+        // 23:00 on day 0 to 01:00 on day 1 (spec tags D4).
+        try await stores.entries.insert(makeEntry("late", at: 82_800, length: 7_200, tags: tags))
+
+        let dayZero = try await stores.entries.totals(startingIn: interval(from: 0, length: 86_400))
+        let dayOne = try await stores.entries.totals(startingIn: interval(from: 86_400, length: 86_400))
+        #expect(dayZero.overall == EntryTotals(entryCount: 1, activeDuration: .seconds(7_200)))
+        #expect(dayZero.byTag[tags[0].id]?.entryCount == 1)
+        #expect(dayOne.overall == EntryTotals(entryCount: 0, activeDuration: .zero))
+        #expect(dayOne.byTag.isEmpty)
+
+        let fromStart = try await stores.entries.totals(startingIn: interval(from: 82_800, length: 1))
+        #expect(fromStart.overall.entryCount == 1)  // the start is inclusive, the end exclusive
+        let endingAtStart = try await stores.entries.totals(startingIn: interval(from: 0, length: 82_800))
+        #expect(endingAtStart.overall.entryCount == 0)
+    }
+
+    @Test("Totals observation emits at once, then after an insert, update and delete", arguments: StoreKind.allCases)
+    func totalsObservation(kind: StoreKind) async throws {
+        let stores = try kind.makeStores()
+        let tags = try await stores.makeTags("deepwork")
+        var updates = stores.entries.observeTotals(startingIn: nil).makeAsyncIterator()
+        #expect(try await nextValue(of: &updates)?.overall.entryCount == 0)
+
+        var entry = makeEntry(tags: tags)
+        try await stores.entries.insert(entry)
+        #expect(try await nextValue(of: &updates)?.byTag[tags[0].id]?.activeDuration == .seconds(3_600))
+
+        entry.activeDuration = .seconds(1_800)
+        try await stores.entries.update(entry)
+        #expect(try await nextValue(of: &updates)?.overall.activeDuration == .seconds(1_800))
+
+        try await stores.entries.delete(id: entry.id)
+        #expect(try await nextValue(of: &updates)?.overall == EntryTotals(entryCount: 0, activeDuration: .zero))
     }
 
     @Test("No entries means empty totals", arguments: StoreKind.allCases)
     func emptyTotals(kind: StoreKind) async throws {
         let stores = try kind.makeStores()
         try await stores.makeTags("lonely")
-        #expect(try await stores.entries.totalActiveDuration(byTagIn: nil).isEmpty)
+        #expect(try await stores.entries.totals(startingIn: nil).byTag.isEmpty)
     }
 
     @Test("Observation emits current entries, then after inserts and updates", arguments: StoreKind.allCases)

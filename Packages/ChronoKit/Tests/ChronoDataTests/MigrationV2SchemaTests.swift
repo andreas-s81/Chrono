@@ -3,12 +3,13 @@ import Testing
 
 @testable import ChronoData
 
-/// Every column after "v2" as `name TYPE[ NOT NULL][ DEFAULT x][ PK]`, from spec/SPEC-persistence.md (v1) changed by
-/// spec/SPEC-timer-core.md "Schema v2".
+/// Every column of the latest schema as `name TYPE[ NOT NULL][ DEFAULT x][ PK]`, from spec/SPEC-persistence.md (v1)
+/// changed by spec/SPEC-timer-core.md "Schema v2" and spec/SPEC-tags.md "Schema v3".
 private let expectedColumns: [String: [String]] = [
     "tag": [
         "id TEXT NOT NULL PK", "name TEXT NOT NULL", "colorHex TEXT NOT NULL", "sortOrder INTEGER NOT NULL",
-        "isArchived BOOLEAN NOT NULL DEFAULT 0", "createdAt DATETIME NOT NULL",
+        "isArchived BOOLEAN NOT NULL DEFAULT 0", "createdAt DATETIME NOT NULL", "shortCode TEXT", "summary TEXT",
+        "kind TEXT", "weeklyTargetSeconds INTEGER",
     ],
     "timeEntry": [
         "id TEXT NOT NULL PK", "title TEXT NOT NULL", "startedAt DATETIME NOT NULL", "endedAt DATETIME NOT NULL",
@@ -33,7 +34,7 @@ private let expectedColumns: [String: [String]] = [
 
 private let expectedIndexes: Set<String> = [
     "timeEntry_startedAt", "timeEntry_endedAt", "timeEntryTag_tagId", "timeEntryPause_start",
-    "activeSessionPause_start",
+    "activeSessionPause_start", "tag_shortCode",
 ]
 
 private let expectedForeignKeys: Set<String> = [

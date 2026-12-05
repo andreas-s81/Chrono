@@ -56,6 +56,7 @@ let package = Package(
             swiftSettings: strictSettings
         ),
         .testTarget(name: "ChronoDesignTests", dependencies: ["ChronoDesign"], swiftSettings: strictSettings),
+        .testTarget(name: "ChronoSystemTests", dependencies: ["ChronoSystem"], swiftSettings: strictSettings),
     ],
     swiftLanguageModes: [.v6]
 )

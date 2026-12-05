@@ -74,6 +74,7 @@ public struct StatusBadge: View {
         .onChange(of: pulses) { _, newValue in isDimmed = newValue }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
+        .accessibilityAddTraits(.isStaticText)
     }
 }
 

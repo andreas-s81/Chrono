@@ -8,7 +8,7 @@ import Testing
 /// Migration "v2" (spec/SPEC-timer-core.md "Schema v2"), run on v1 data built in the test.
 @Suite("Migration v2")
 struct MigrationV2Tests {
-    /// A database at v1 holding one tag and one entry with billable values, migrated to v2 afterwards.
+    /// A database at v1 holding one tag and one entry with billable values, migrated to v2 (not further) afterwards.
     private func migratedFromV1() throws -> DatabaseQueue {
         let queue = try DatabaseQueue()
         try Migrations.migrator.migrate(queue, upTo: "v1")
@@ -24,7 +24,7 @@ struct MigrationV2Tests {
                     INSERT INTO timeEntryTag (entryId, tagId, position) VALUES ('E1', 'T1', 0);
                     """)
         }
-        try Migrations.migrator.migrate(queue)
+        try Migrations.migrator.migrate(queue, upTo: "v2")  // these tests check v2 itself; v3 has its own
         return queue
     }
 

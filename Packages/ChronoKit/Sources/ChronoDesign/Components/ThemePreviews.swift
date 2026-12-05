@@ -1,14 +1,15 @@
 import SwiftUI
 
-/// Shows `content` once per theme, each on its own `surfaceBase` canvas, for `#Preview`s and the gallery.
-struct ThemePreviews<Content: View>: View {
+/// Shows `content` once per theme, each on its own `surfaceBase` canvas, for `#Preview`s (NFR AR10) and the
+/// gallery. Public so feature previews show both themes the same way.
+public struct ThemePreviews<Content: View>: View {
     private let content: () -> Content
 
-    init(@ViewBuilder content: @escaping () -> Content) {
+    public init(@ViewBuilder content: @escaping () -> Content) {
         self.content = content
     }
 
-    var body: some View {
+    public var body: some View {
         HStack(spacing: 0) {
             ForEach(ThemeID.allCases, id: \.self) { id in
                 let theme = ChronoTheme.theme(for: id)

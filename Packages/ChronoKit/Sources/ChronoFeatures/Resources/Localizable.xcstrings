@@ -1,113 +1,420 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "Add Tag…": {
-      "extractionState": "manual"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "#%@ already exists" : {
+      "extractionState" : "manual"
     },
-    "Analytics": {
-      "extractionState": "manual"
+    "%@ / %@ · %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
     },
-    "Backup & Export": {
-      "extractionState": "manual"
+    "%@ hrs/wk" : {
+      "extractionState" : "manual"
     },
-    "Chrono": {
-      "extractionState": "manual"
+    "%@ is already used by #%@" : {
+      "extractionState" : "manual"
     },
-    "Chrono can't open its database": {
-      "extractionState": "manual"
+    "%@, %@ this week" : {
+      "extractionState" : "manual"
     },
-    "Chrono couldn't save the theme": {
-      "extractionState": "manual"
+    "%lld Active Buckets" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Active Bucket"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Active Buckets"
+                }
+              }
+            }
+          }
+        }
+      }
     },
-    "Command Palette…": {
-      "extractionState": "manual"
+    "%lld entries" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entry"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entries"
+                }
+              }
+            }
+          }
+        }
+      }
     },
-    "Details": {
-      "extractionState": "manual"
+    "%lld entries will lose this tag. The entries stay in your log." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entry will lose this tag. The entry stays in your log."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entries will lose this tag. The entries stay in your log."
+                }
+              }
+            }
+          }
+        }
+      }
     },
-    "Live Tracker": {
-      "extractionState": "manual"
+    "2–4 letters or digits, starting with a letter." : {
+      "extractionState" : "manual"
     },
-    "New Log Entry…": {
-      "extractionState": "manual"
+    "Actions for #%@" : {
+      "extractionState" : "manual"
     },
-    "New Tag": {
-      "extractionState": "manual"
+    "Add Tag…" : {
+      "extractionState" : "manual"
     },
-    "New Tag…": {
-      "extractionState": "manual",
-      "generatesSymbol": false
+    "All-Time" : {
+      "extractionState" : "manual"
     },
-    "Not built yet.": {
-      "extractionState": "manual"
+    "All-Time Logged" : {
+      "extractionState" : "manual"
     },
-    "OK": {
-      "extractionState": "manual"
+    "Amber" : {
+      "extractionState" : "manual"
     },
-    "Obsidian Chrono": {
-      "extractionState": "manual"
+    "Analytics" : {
+      "extractionState" : "manual"
     },
-    "Preferences": {
-      "extractionState": "manual"
+    "Archive" : {
+      "extractionState" : "manual"
     },
-    "Projects & Tags": {
-      "extractionState": "manual"
+    "At most %lld characters." : {
+      "extractionState" : "manual"
     },
-    "Quick search or command…": {
-      "extractionState": "manual"
+    "Backup & Export" : {
+      "extractionState" : "manual"
     },
-    "Quit Chrono": {
-      "extractionState": "manual"
+    "Between 0.5 and 100 hours, in half hours." : {
+      "extractionState" : "manual"
     },
-    "Schedule & Workweek": {
-      "extractionState": "manual"
+    "Blue" : {
+      "extractionState" : "manual"
     },
-    "Settings": {
-      "extractionState": "manual"
+    "Cancel" : {
+      "extractionState" : "manual"
     },
-    "Settings…": {
-      "extractionState": "manual",
-      "generatesSymbol": false
+    "Chrono" : {
+      "extractionState" : "manual"
     },
-    "Space": {
-      "extractionState": "manual"
+    "Chrono can't open its database" : {
+      "extractionState" : "manual"
     },
-    "Start Timer": {
-      "extractionState": "manual"
+    "Chrono couldn't change the tag. %@" : {
+      "extractionState" : "manual"
     },
-    "Stop & Commit": {
-      "extractionState": "manual"
+    "Chrono couldn't load your tags. %@" : {
+      "extractionState" : "manual"
     },
-    "Switch theme": {
-      "extractionState": "manual"
+    "Chrono couldn't save the tag. %@" : {
+      "extractionState" : "manual"
     },
-    "The file at %@ couldn't be opened. Chrono didn't change it. Quit, then make a copy of the file before trying anything else.": {
-      "extractionState": "manual"
+    "Chrono couldn't save the theme" : {
+      "extractionState" : "manual"
     },
-    "The theme applies until you quit. %@": {
-      "extractionState": "manual"
+    "Clear Filter" : {
+      "extractionState" : "manual"
     },
-    "Theme": {
-      "extractionState": "manual"
+    "Color Accent" : {
+      "extractionState" : "manual"
     },
-    "Timeline": {
-      "extractionState": "manual"
+    "Colour" : {
+      "extractionState" : "manual"
     },
-    "Timer": {
-      "extractionState": "manual"
+    "Command Palette…" : {
+      "extractionState" : "manual"
     },
-    "Today, %@": {
-      "extractionState": "manual"
+    "Couldn't change the tag" : {
+      "extractionState" : "manual"
     },
-    "Tokyo Night Storm": {
-      "extractionState": "manual"
+    "Couldn't load tags" : {
+      "extractionState" : "manual"
     },
-    "Weekly Timeline": {
-      "extractionState": "manual"
+    "Couldn't save the tag" : {
+      "extractionState" : "manual"
     },
-    "Workspace": {
-      "extractionState": "manual"
+    "Create Lightweight Tag" : {
+      "extractionState" : "manual"
+    },
+    "Create Tag" : {
+      "extractionState" : "manual"
+    },
+    "Create your first tag to group your entries." : {
+      "extractionState" : "manual"
+    },
+    "Decrease target" : {
+      "extractionState" : "manual"
+    },
+    "Delete #%@?" : {
+      "extractionState" : "manual"
+    },
+    "Delete Tag" : {
+      "extractionState" : "manual"
+    },
+    "Delete…" : {
+      "extractionState" : "manual"
+    },
+    "Description" : {
+      "extractionState" : "manual"
+    },
+    "Details" : {
+      "extractionState" : "manual"
+    },
+    "Edit Tag" : {
+      "extractionState" : "manual"
+    },
+    "Edit…" : {
+      "extractionState" : "manual"
+    },
+    "Filter tags" : {
+      "extractionState" : "manual"
+    },
+    "Filter tags…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "Grid" : {
+      "extractionState" : "manual"
+    },
+    "Increase target" : {
+      "extractionState" : "manual"
+    },
+    "Live Tracker" : {
+      "extractionState" : "manual"
+    },
+    "Manage categories and weekly allocation goals." : {
+      "extractionState" : "manual"
+    },
+    "Move Down" : {
+      "extractionState" : "manual"
+    },
+    "Move Up" : {
+      "extractionState" : "manual"
+    },
+    "New Log Entry…" : {
+      "extractionState" : "manual"
+    },
+    "New Project Bucket" : {
+      "extractionState" : "manual"
+    },
+    "New Tag" : {
+      "extractionState" : "manual"
+    },
+    "New Tag…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "No tags match “%@”." : {
+      "extractionState" : "manual"
+    },
+    "No tags yet" : {
+      "extractionState" : "manual"
+    },
+    "No target" : {
+      "extractionState" : "manual"
+    },
+    "No weekly target" : {
+      "extractionState" : "manual"
+    },
+    "None" : {
+      "extractionState" : "manual"
+    },
+    "Not built yet." : {
+      "extractionState" : "manual"
+    },
+    "OK" : {
+      "extractionState" : "manual"
+    },
+    "Obsidian Chrono" : {
+      "extractionState" : "manual"
+    },
+    "Optional" : {
+      "extractionState" : "manual"
+    },
+    "Orange" : {
+      "extractionState" : "manual"
+    },
+    "Periwinkle" : {
+      "extractionState" : "manual"
+    },
+    "Personal Taxonomy" : {
+      "extractionState" : "manual"
+    },
+    "Preferences" : {
+      "extractionState" : "manual"
+    },
+    "Projects & Tags" : {
+      "extractionState" : "manual"
+    },
+    "Purple" : {
+      "extractionState" : "manual"
+    },
+    "Quick search or command…" : {
+      "extractionState" : "manual"
+    },
+    "Quit Chrono" : {
+      "extractionState" : "manual"
+    },
+    "Recording" : {
+      "extractionState" : "manual"
+    },
+    "Recording #%@" : {
+      "extractionState" : "manual"
+    },
+    "Rose" : {
+      "extractionState" : "manual"
+    },
+    "Save Tag" : {
+      "extractionState" : "manual"
+    },
+    "Schedule & Workweek" : {
+      "extractionState" : "manual"
+    },
+    "Settings" : {
+      "extractionState" : "manual"
+    },
+    "Settings…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "Short Code" : {
+      "extractionState" : "manual"
+    },
+    "Show Archived" : {
+      "extractionState" : "manual"
+    },
+    "Sky Blue" : {
+      "extractionState" : "manual"
+    },
+    "Space" : {
+      "extractionState" : "manual"
+    },
+    "Start" : {
+      "extractionState" : "manual"
+    },
+    "Start #%@" : {
+      "extractionState" : "manual"
+    },
+    "Start Timer" : {
+      "extractionState" : "manual"
+    },
+    "Stop & Commit" : {
+      "extractionState" : "manual"
+    },
+    "Switch theme" : {
+      "extractionState" : "manual"
+    },
+    "Table" : {
+      "extractionState" : "manual"
+    },
+    "Tag Name" : {
+      "extractionState" : "manual"
+    },
+    "Tag cards" : {
+      "extractionState" : "manual"
+    },
+    "Target Weekly Hours" : {
+      "extractionState" : "manual"
+    },
+    "Target: %@h / week" : {
+      "extractionState" : "manual"
+    },
+    "Teal" : {
+      "extractionState" : "manual"
+    },
+    "The file at %@ couldn't be opened. Chrono didn't change it. Quit, then make a copy of the file before trying anything else." : {
+      "extractionState" : "manual"
+    },
+    "The theme applies until you quit. %@" : {
+      "extractionState" : "manual"
+    },
+    "Theme" : {
+      "extractionState" : "manual"
+    },
+    "This Week" : {
+      "extractionState" : "manual"
+    },
+    "Timeline" : {
+      "extractionState" : "manual"
+    },
+    "Timer" : {
+      "extractionState" : "manual"
+    },
+    "Today, %@" : {
+      "extractionState" : "manual"
+    },
+    "Tokyo Night Storm" : {
+      "extractionState" : "manual"
+    },
+    "Type" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "Unarchive" : {
+      "extractionState" : "manual"
+    },
+    "Use letters, digits, - and _ only." : {
+      "extractionState" : "manual"
+    },
+    "View" : {
+      "extractionState" : "manual"
+    },
+    "Weekly Progress" : {
+      "extractionState" : "manual"
+    },
+    "Weekly Target" : {
+      "extractionState" : "manual"
+    },
+    "Weekly Target Cap" : {
+      "extractionState" : "manual"
+    },
+    "Weekly Timeline" : {
+      "extractionState" : "manual"
+    },
+    "Workspace" : {
+      "extractionState" : "manual"
+    },
+    "of %@" : {
+      "extractionState" : "manual"
+    },
+    "untitled" : {
+      "extractionState" : "manual"
+    },
+    "—" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

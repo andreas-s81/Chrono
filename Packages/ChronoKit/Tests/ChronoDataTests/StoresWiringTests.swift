@@ -14,7 +14,9 @@ struct StoresWiringTests {
 
         try await stores.activeSession.commit(makeEntry(tags: [tag]))
 
-        #expect(try await stores.entries.totalActiveDuration(byTagIn: nil) == [tag.id: .seconds(3_600)])
+        #expect(
+            try await stores.entries.totals(startingIn: nil).byTag
+                == [tag.id: EntryTotals(entryCount: 1, activeDuration: .seconds(3_600))])
         #expect(try await stores.settings.value(String.self, for: SettingKey("theme")) == "obsidian")
     }
 

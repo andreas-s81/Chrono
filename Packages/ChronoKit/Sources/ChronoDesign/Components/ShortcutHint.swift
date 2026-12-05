@@ -28,6 +28,7 @@ public struct ShortcutHint: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
+        .accessibilityAddTraits(.isStaticText)
     }
 }
 

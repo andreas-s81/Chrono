@@ -149,4 +149,57 @@ struct TagStoreContractTests {
         try await store.insert(added)
         #expect(try await nextValue(of: &iterator) == [existing, added])
     }
+
+    @Test("Short code, description, type and weekly target round-trip, normalized", arguments: StoreKind.allCases)
+    func newFieldsRoundTrip(kind: StoreKind) async throws {
+        let store = try kind.makeStores().tags
+        var writing = tag("writing")
+        writing.shortCode = "wrt"
+        writing.summary = " Essays "
+        writing.kind = "Ops"
+        writing.weeklyTarget = .hours(4)
+        try await store.insert(writing)
+
+        let stored = try #require(try await store.tags(includeArchived: false).first)
+        #expect(stored.shortCode == "WRT")
+        #expect(stored.summary == "Essays")
+        #expect(stored.kind == "Ops")
+        #expect(stored.weeklyTarget == .hours(4))
+
+        var cleared = stored
+        cleared.shortCode = nil
+        cleared.summary = nil
+        cleared.kind = nil
+        cleared.weeklyTarget = nil
+        try await store.update(cleared)
+        #expect(try await store.tags(includeArchived: false) == [cleared])
+    }
+
+    @Test("Short codes are unique ignoring case, archived tags included", arguments: StoreKind.allCases)
+    func shortCodesAreUnique(kind: StoreKind) async throws {
+        let store = try kind.makeStores().tags
+        var writing = tag("writing", archived: true)
+        writing.shortCode = "WRT"
+        try await store.insert(writing)
+
+        var other = tag("wrestling", sortOrder: 1)
+        other.shortCode = "Wrt"
+        await #expect(throws: PersistenceError.duplicateShortCode("WRT")) { try await store.insert(other) }
+
+        other.shortCode = nil
+        try await store.insert(other)
+        other.shortCode = "wrt"
+        await #expect(throws: PersistenceError.duplicateShortCode("WRT")) { try await store.update(other) }
+
+        writing.colorHex = "#4ea8de"
+        try await store.update(writing)  // a tag never collides with itself
+    }
+
+    @Test("Tags without a short code never collide", arguments: StoreKind.allCases)
+    func missingCodesNeverCollide(kind: StoreKind) async throws {
+        let store = try kind.makeStores().tags
+        try await store.insert(tag("one"))
+        try await store.insert(tag("two", sortOrder: 1))
+        #expect(try await store.tags(includeArchived: false).count == 2)
+    }
 }

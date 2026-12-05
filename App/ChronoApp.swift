@@ -14,8 +14,7 @@ struct ChronoApp: App {
         Window("Chrono", id: ShellCommands.mainWindowID) {
             switch appDelegate.startup {
             case .ready(let dependencies):
-                // Modules fill `ShellContent` here as they land (spec app-shell "Slots").
-                RootView(model: dependencies.shell, content: ShellContent())
+                RootView(model: dependencies.shell, content: ShellWiring.content(for: dependencies))
                     .environment(\.stores, dependencies.stores)
                     .environment(\.timeSource, dependencies.time)
             case .failed(let failure):

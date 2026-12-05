@@ -12,9 +12,11 @@ public protocol EntryStore: Sendable {
     func update(_ entry: TimeEntry) async throws
     /// Throws `.notFound`.
     func delete(id: TimeEntry.ID) async throws
-    /// Total active time per tag over entries overlapping `interval` (all time when `nil`), counting each
-    /// entry's full active time. Tags without entries are absent. Per-day splitting belongs to `analytics`.
-    func totalActiveDuration(byTagIn interval: DateInterval?) async throws -> [Tag.ID: Duration]
+    /// Counts and active time of the entries that START in `interval` (all time when `nil`), overall and per tag
+    /// (spec tags D4). Each entry counts in full; per-day splitting belongs to `analytics`.
+    func totals(startingIn interval: DateInterval?) async throws -> EntryTotalsReport
+    /// Emits `totals(startingIn:)` immediately, then after every change that affects it.
+    func observeTotals(startingIn interval: DateInterval?) -> AsyncThrowingStream<EntryTotalsReport, any Error>
     /// Emits the entries overlapping `interval` immediately, then after every change that affects them.
     func observeEntries(overlapping interval: DateInterval) -> AsyncThrowingStream<[TimeEntry], any Error>
 }
@@ -23,6 +25,11 @@ public protocol EntryStore: Sendable {
 public enum EntryRules {
     public static func overlaps(_ entry: TimeEntry, _ interval: DateInterval) -> Bool {
         entry.startedAt < interval.end && entry.endedAt > interval.start
+    }
+
+    /// Whether `entry` starts in `interval`: from its start (inclusive) to its end (exclusive), spec tags D4.
+    public static func startsIn(_ entry: TimeEntry, _ interval: DateInterval) -> Bool {
+        entry.startedAt >= interval.start && entry.startedAt < interval.end
     }
 
     /// Store order: `startedAt`, then id (as uppercase text, the way it is stored).

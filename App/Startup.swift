@@ -1,6 +1,7 @@
 import ChronoCore
 import ChronoData
 import ChronoFeatures
+import ChronoSystem
 import Foundation
 
 /// Outcome of opening the database at launch.
@@ -18,8 +19,20 @@ enum Startup {
                 ? try AppDatabase.inMemory()
                 : try AppDatabase.onDisk(at: databaseURL())
             let stores = database.stores(time: time)
-            let shell = RootViewModel(settings: stores.settings, defaults: userDefaults(configuration))
-            return .ready(AppDependencies(database: database, stores: stores, time: time, shell: shell))
+            let defaults = userDefaults(configuration)
+            let shell = RootViewModel(settings: stores.settings, defaults: defaults)
+            let days = SystemDayChangeSource()
+            // One timer for the whole app: every screen that starts or stops a session goes through it.
+            let timer = TimerService(activeSession: stores.activeSession, time: time)
+            let tags = TagsDependencies(
+                screen: TagsScreenViewModel(
+                    stores: stores, timer: timer, days: days, time: time, calendar: .autoupdatingCurrent,
+                    defaults: defaults),
+                sidebar: TagsSidebarViewModel(stores: stores, days: days, time: time, calendar: .autoupdatingCurrent))
+            ShellWiring.registerActions(shell: shell, tags: tags)
+            return .ready(
+                AppDependencies(
+                    database: database, stores: stores, time: time, shell: shell, timer: timer, tags: tags))
         } catch let PersistenceError.storageUnavailable(path, underlying) {
             return .failed(StartupFailure(path: path, underlying: underlying))
         } catch {
@@ -61,4 +74,13 @@ struct AppDependencies {
     /// The one clock: the stores stamp rows with it, and views read "now" from it.
     let time: any TimeSource
     let shell: RootViewModel
+    let timer: TimerService
+    let tags: TagsDependencies
+}
+
+/// The tags module's view models. One instance each, so their state survives the views being redrawn.
+struct TagsDependencies {
+    let screen: TagsScreenViewModel
+    /// The PROJECTS & TAGS list in the sidebar.
+    let sidebar: TagsSidebarViewModel
 }

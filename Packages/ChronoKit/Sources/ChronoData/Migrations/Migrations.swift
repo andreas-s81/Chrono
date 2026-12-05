@@ -7,6 +7,7 @@ enum Migrations {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("v1") { db in try db.execute(sql: v1) }
         migrator.registerMigration("v2") { db in try MigrationV2.migrate(db) }
+        migrator.registerMigration("v3") { db in try MigrationV3.migrate(db) }
         return migrator
     }
 

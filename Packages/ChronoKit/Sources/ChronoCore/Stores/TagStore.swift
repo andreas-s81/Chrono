@@ -2,9 +2,9 @@
 public protocol TagStore: Sendable {
     /// All tags sorted by `sortOrder`, archived ones only when `includeArchived` is true.
     func tags(includeArchived: Bool) async throws -> [Tag]
-    /// Throws `.duplicateTagName` or `.invalidTag`.
+    /// Throws `.duplicateTagName`, `.duplicateShortCode` or `.invalidTag`.
     func insert(_ tag: Tag) async throws
-    /// Throws `.notFound`, `.duplicateTagName` or `.invalidTag`.
+    /// Throws `.notFound`, `.duplicateTagName`, `.duplicateShortCode` or `.invalidTag`.
     func update(_ tag: Tag) async throws
     /// Removes the tag everywhere it is used; entries keep existing. Throws `.notFound`.
     func delete(id: Tag.ID) async throws
@@ -20,6 +20,12 @@ public enum TagRules {
     /// Case-insensitive name comparison that also folds non-ASCII letters (`Büro` == `büro`).
     public static func namesCollide(_ lhs: String, _ rhs: String) -> Bool {
         lhs.lowercased() == rhs.lowercased()
+    }
+
+    /// Case-insensitive short-code comparison. Codes are ASCII uppercase once validated (spec tags D1).
+    public static func shortCodesCollide(_ lhs: String?, _ rhs: String?) -> Bool {
+        guard let lhs, let rhs else { return false }
+        return lhs.uppercased() == rhs.uppercased()
     }
 
     /// The tags in display order: `sortOrder`, then name for ties.

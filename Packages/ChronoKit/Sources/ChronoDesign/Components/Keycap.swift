@@ -49,6 +49,7 @@ public struct Keycap: View {
             .overlay(cap.strokeBorder(theme.colors.borderSubtle, lineWidth: 1))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText)
+            .accessibilityAddTraits(.isStaticText)
     }
 }
 

@@ -64,3 +64,24 @@ struct PreviewFixturesTests {
         #expect(try await stores.activeSession.load() == day.session)
     }
 }
+
+@Suite("PreviewFixtures.TagCatalog")
+struct TagCatalogFixtureTests {
+    @Test("The five design tags load into the fakes with their targets, codes and types")
+    func loads() async throws {
+        let stores = InMemoryStores()
+        try await PreviewFixtures.TagCatalog().load(into: stores.stores)
+        let tags = try await stores.tags.tags(includeArchived: false)
+        #expect(tags.map(\.name) == ["deep-work", "learning", "writing", "admin", "fitness"])
+        #expect(tags.compactMap(\.weeklyTarget).reduce(.zero, +) == .hours(37))
+        #expect(tags.map(\.shortCode) == ["DW", "LRN", "WRT", "ADM", "FIT"])
+    }
+
+    @Test("All-time totals match the design, 536h 45m over ten entries")
+    func allTime() async throws {
+        let stores = InMemoryStores()
+        try await PreviewFixtures.TagCatalog().load(into: stores.stores)
+        let totals = try await stores.entries.totals(startingIn: nil)
+        #expect(totals.overall == EntryTotals(entryCount: 10, activeDuration: .minutes(32_205)))
+    }
+}

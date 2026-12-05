@@ -33,9 +33,18 @@ public struct ChronoProgressBar: View {
                 }
             }
             .frame(height: Spacing.sm)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(label)
-            .accessibilityValue(accessibilityValueText)
+            .progressAccessibility(label, value: accessibilityValueText, fraction: clampedFraction)
+    }
+}
+
+extension View {
+    /// Presents a drawn gauge to VoiceOver as a progress indicator, so it has a role as well as a name and value.
+    func progressAccessibility(_ label: String, value: String, fraction: Double) -> some View {
+        accessibilityRepresentation {
+            ProgressView(value: fraction) { Text(label) }
+                .accessibilityLabel(label)
+                .accessibilityValue(value)
+        }
     }
 }
 
@@ -73,9 +82,7 @@ public struct SegmentedDashes: View {
                     .frame(width: Self.dashWidth, height: Spacing.sm)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityValue(accessibilityValueText)
+        .progressAccessibility(label, value: accessibilityValueText, fraction: Double(filled) / Double(max(total, 1)))
     }
 }
 

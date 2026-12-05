@@ -54,44 +54,44 @@ T9–T12 depend on T8 but not on each other; they are done in order because they
 ## Task List
 
 ### Phase 0: Constraint change (own commit)
-- [ ] Task 0: Retired-tests rows for the overlap-counting assertions (D4)
+- [x] Task 0: Retired-tests rows for the overlap-counting assertions (D4) — not needed, no assertion depended on overlap counting
 
 ### Phase 1: Data and rules
-- [ ] Task 1: `Tag` gains short code, summary, kind and weekly target, with validation
-- [ ] Task 2: Migration `"v3"` and both tag stores
-- [ ] Task 3: `totals(startingIn:)` and `observeTotals` replace `totalActiveDuration`
-- [ ] Task 4: Tag rules, formats and `LogCategory.tags`
-- [ ] Task 5: `DayChangeSource` with fake and system adapter
+- [x] Task 1: `Tag` gains short code, summary, kind and weekly target, with validation
+- [x] Task 2: Migration `"v3"` and both tag stores
+- [x] Task 3: `totals(startingIn:)` and `observeTotals` replace `totalActiveDuration`
+- [x] Task 4: Tag rules, formats and `LogCategory.tags`
+- [x] Task 5: `DayChangeSource` with fake and system adapter
 
 ### Checkpoint A: Data and rules
-- [ ] `make check-task` green; `ChronoCore`/`ChronoData` coverage ≥ 95%
-- [ ] `make run` on the real store migrates to `"v3"` and the app still opens
+- [x] `make check-task` green; `ChronoCore`/`ChronoData` coverage ≥ 95%
+- [x] `make run` on the real store migrates to `"v3"` and the app still opens
 
 ### Phase 2: First visible slices
-- [ ] Task 6: Sidebar projects list
-- [ ] Task 7: Projects & Tags screen, read-only
-- [ ] Task 8: Create / edit sheet and its three entry points
+- [x] Task 6: Sidebar projects list
+- [x] Task 7: Projects & Tags screen, read-only
+- [x] Task 8: Create / edit sheet and its three entry points
 
 ### Checkpoint B: Create and see tags
-- [ ] Create a tag with ⌘T, see it as a card and in the sidebar; edit it
-- [ ] Review with you before Phase 3
+- [x] Create a tag with ⌘T, see it as a card and in the sidebar; edit it
+- [x] Review with you before Phase 3
 
 ### Phase 3: Managing tags
-- [ ] Task 9: Archive, unarchive, delete
-- [ ] Task 10: Filter, table view, view-mode memory
-- [ ] Task 11: Reorder
-- [ ] Task 12: Start, and the sidebar's context menu and focus
+- [x] Task 9: Archive, unarchive, delete
+- [x] Task 10: Filter, table view, view-mode memory
+- [x] Task 11: Reorder
+- [x] Task 12: Start, and the sidebar's context menu and focus
 
 ### Checkpoint C: Feature complete
-- [ ] Spec success criteria 2–9 hold in `make run`
+- [x] Spec success criteria 2–9 hold in `make run`
 
 ### Phase 4: Proof and close-out
-- [ ] Task 13: Rendering tests, UI smoke flow, accessibility audit
-- [ ] Task 14: Performance, spec and constraints updates, archive
+- [x] Task 13: Rendering tests, UI smoke flow, accessibility audit
+- [x] Task 14: Performance, spec and constraints updates, archive
 
 ### Checkpoint: Complete
-- [ ] All 11 success criteria in `SPEC-tags.md` met; `make check-full` green
-- [ ] Ready for your review
+- [x] All 11 success criteria in `SPEC-tags.md` met; `make check-full` green
+- [x] Ready for your review
 
 ## Risks and Mitigations
 

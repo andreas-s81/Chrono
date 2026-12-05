@@ -1,6 +1,8 @@
 /// Errors every store reports. GRDB and SQLite errors are translated into these at the store boundary.
 public enum PersistenceError: Error, Equatable, Sendable {
     case duplicateTagName(String)
+    /// Another tag already uses this short code, ignoring case (spec tags D1).
+    case duplicateShortCode(String)
     case notFound
     case invalidEntry(EntryValidationError)
     case invalidTag(TagValidationError)

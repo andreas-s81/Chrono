@@ -63,6 +63,7 @@ public struct TagPill: View {
             .background(color.tintFill, in: RoundedRectangle(cornerRadius: size.radius, style: .continuous))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText)
+            .accessibilityAddTraits(.isStaticText)
     }
 }
 

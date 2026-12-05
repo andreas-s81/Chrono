@@ -1,6 +1,6 @@
 # Spec: tags — V1
 
-Status: approved (2026-12-05).
+Status: approved (2026-12-05); implemented. Deviations found while building are in "Implementation notes".
 Module id: `tags` (see `spec/capability-map.md`). Depends on: `persistence`, `app-shell` (and `timer-core`'s `TimerService` for "Start", which `persistence` already sits under).
 Inherits tech stack, commands, layout, code style, testing, boundaries and Non-Functional Requirements from `spec/SPEC-foundation.md`. Only differences and additions are listed here.
 
@@ -209,6 +209,16 @@ public struct TagProgress: Sendable, Equatable {
 - **Warning when tag targets exceed the schedule's weekly target:** `tags` doesn't depend on `schedule`. Revisit after both ship.
 - **Reordering in the sidebar or the table by drag:** grid drag and Move Up/Down cover it.
 - **Hierarchical tags or tag groups by type:** `kind` is a label only.
+
+## Implementation notes (written autonomously, for your review)
+
+- **Reordering is off while a filter is typed:** Move Up/Down and drag would otherwise move a card past neighbours you can't see.
+- **Drag payload:** the dragged item is the tag's id as plain text (`String` is `Transferable`), so no custom type needs declaring in the app's Info.plist.
+- **The sheet reads the tags before opening.** ⌘T from another screen arrived before the screen had loaded any, which gave the wrong default colour and no type suggestions.
+- **Accessibility audit exemptions** (`AppUITests/AccessibilityAudit.swift`): unnamed AppKit wrapper groups, "action missing" on a system menu button, parent/child findings naming no element, and contrast while a sheet dims the window. Everything else fails.
+- **Found by the audit and fixed:** sidebar rows had lost their press action (VoiceOver could not activate them), gauges and tiles had no accessibility role, and one muted label was below contrast.
+- **Criterion 10's "cards within 100 ms of ⌘4"** is measured as the data the screen needs arriving from SQLite (10 ms); the drawing itself was not instrumented.
+- **Criterion 6's drag by mouse** is not covered by a test; the model behind it is.
 
 ## Open Questions
 

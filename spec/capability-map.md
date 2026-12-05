@@ -53,9 +53,9 @@ All arrows point toward lower-numbered modules. There are no cycles. The sidebar
 
 ```
 foundation                               ✔ done
-  → design-system, persistence           ✔ done (design-system revision pending)
-  → app-shell, timer-core                ✔ app-shell done (revision pending), ✔ timer-core done
-  → schedule, tags                       (parallel)
+  → design-system, persistence           ✔ done
+  → app-shell, timer-core                ✔ done
+  → schedule, tags                       ✔ tags done
   → tracker, menu-bar                    ← M1: usable daily tracker
   → timeline, analytics, data-portability (parallel)
   → command-palette                      ← M2: complete V1

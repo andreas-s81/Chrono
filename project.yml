@@ -42,7 +42,7 @@ targets:
       - App
     dependencies:
       - package: ChronoKit
-        products: [ChronoCore, ChronoData, ChronoFeatures]
+        products: [ChronoCore, ChronoData, ChronoFeatures, ChronoSystem]
     settings:
       base:
         PRODUCT_NAME: Chrono

@@ -43,6 +43,7 @@ public struct StatTile<Footer: View>: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText)
+            .accessibilityAddTraits(.isStaticText)
         }
     }
 }

@@ -163,10 +163,10 @@ struct SidebarRow: View {
         .onHover { hovering in
             withAnimation(Motion.animation(Motion.standard, reduceMotion: reduceMotion)) { isHovered = hovering }
         }
-        .accessibilityElement(children: .ignore)
+        // No `accessibilityElement(children: .ignore)`: it would drop the button's press action.
         .accessibilityLabel(route.screenTitle)
         .accessibilityHint(route.accessibilityHint ?? "")
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier(ShellAccessibilityID.sidebarRow(route))
     }
 
