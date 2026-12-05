@@ -1,4 +1,5 @@
 import AppKit
+import ChronoDesign
 import SwiftUI
 
 /// Why Chrono couldn't start: the database at `path` couldn't be opened or migrated.
@@ -22,34 +23,47 @@ public struct StartupFailure: Sendable, Equatable {
 }
 
 /// Shown instead of the workspace when the database can't be opened. Never offers to reset or delete data.
+/// It always uses the default theme: with no database, the saved theme choice can't be read.
 public struct StartupErrorView: View {
     private let failure: StartupFailure
+    private let theme = ChronoTheme.obsidian
 
     public init(failure: StartupFailure) {
         self.failure = failure
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        let colors = theme.colors
+        VStack(alignment: .leading, spacing: Spacing.xl) {
             Label(failure.headline, systemImage: "exclamationmark.triangle.fill")
-                .font(.title2.weight(.semibold))
+                .chronoFont(.sectionHeader)
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(colors.statusWarning, colors.textPrimary)
             Text(failure.explanation)
+                .chronoFont(.body)
+                .foregroundStyle(colors.textSecondary)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
             DisclosureGroup("Details") {
                 Text(failure.details)
-                    .font(.callout.monospaced())
+                    .chronoFont(.monoCaption)
+                    .foregroundStyle(colors.textSecondary)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .chronoFont(.body)
+            .foregroundStyle(colors.textSecondary)
             HStack {
                 Spacer()
                 Button("Quit Chrono") { NSApplication.shared.terminate(nil) }
+                    .buttonStyle(.chrono(.primary))
                     .keyboardShortcut(.defaultAction)
             }
         }
-        .padding(24)
+        .padding(Spacing.xxxl)
         .frame(width: 520)
+        .background(colors.surfaceBase)
+        .chronoTheme(theme)
         .accessibilityIdentifier("startup.error")
     }
 }

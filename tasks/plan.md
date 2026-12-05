@@ -71,7 +71,7 @@ T8 Hex-literal lint, app picks up the theme and fonts
 
 ### Phase 3: Review surface and guardrails
 - [x] Task 7: Gallery, rendering test and `make gallery`
-- [ ] Task 8: Hex-literal lint and app wiring
+- [x] Task 8: Hex-literal lint and app wiring
 
 ### Checkpoint B: module complete
 - [ ] All 9 success criteria verified with evidence

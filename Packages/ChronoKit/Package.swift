@@ -45,7 +45,9 @@ let package = Package(
             dependencies: ["ChronoData", .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: strictSettings
         ),
-        .testTarget(name: "ChronoFeaturesTests", dependencies: ["ChronoFeatures"], swiftSettings: strictSettings),
+        .testTarget(
+            name: "ChronoFeaturesTests", dependencies: ["ChronoFeatures", "ChronoDesign"], swiftSettings: strictSettings
+        ),
         .testTarget(name: "ChronoDesignTests", dependencies: ["ChronoDesign"], swiftSettings: strictSettings),
     ],
     swiftLanguageModes: [.v6]

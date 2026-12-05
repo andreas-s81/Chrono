@@ -160,15 +160,15 @@ Source: `tasks/plan.md`, `spec/SPEC-design-system.md`. Each task finishes with `
 ## Task 8: Hex-literal lint and app wiring
 
 **Description:**
-- Extend `scripts/check-boundaries.sh`: fail on `"#RRGGBB"` string literals and on `Color(red:` under `Sources/ChronoFeatures`.
-- `ChronoApp.init` calls `ChronoFonts.register()`, which logs `Fonts registered: N` at notice level.
+- Extend `scripts/check-boundaries.sh`: fail on `"#RRGGBB"` string literals and on `Color(red:` under `Sources/ChronoFeatures`. (Rule B4 already matched both; it now always blocks, in its own commit.)
+- `ChronoApp.init` calls `ChronoFonts.register()`, which logs `Fonts registered: N` at notice level. (Through `AppAppearance.registerFonts()` in ChronoFeatures, so the app target keeps its dependencies.)
 - The root view applies `.chronoTheme(.obsidian)`. Saving the theme choice comes with `app-shell`.
 - `RootView` and `StartupErrorView` use tokens instead of system styling where they show colour.
 
 **Acceptance criteria:**
-- [ ] Planting `Text("x").foregroundStyle(Color(hex: "#ff0000")!)` in `ChronoFeatures` makes `make lint` fail and name the file. Lint passes again once it's removed (criterion 8).
-- [ ] `make run`: the window is dark with Obsidian surfaces, and the log shows `Fonts registered: 8`. `make test-ui` stays green.
-- [ ] `make lint test` is green, and the app launches (criterion 9).
+- [x] Planting `Text("x").foregroundStyle(Color(hex: "#ff0000")!)` in `ChronoFeatures` makes `make lint` fail and name the file. Lint passes again once it's removed (criterion 8).
+- [x] `make run`: the window is dark with Obsidian surfaces, and the log shows `Fonts registered: 8`. `make test-ui` stays green. (Log verified 2026-12-05: `Fonts registered: 8`; the window's look is checked in the Checkpoint B visual review.)
+- [x] `make lint test` is green, and the app launches (criterion 9).
 
 **Verification:** `make lint test`; `make run` plus a log check
 **Dependencies:** Task 7

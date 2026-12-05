@@ -6,6 +6,10 @@ import SwiftUI
 struct ChronoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
+    init() {
+        AppAppearance.registerFonts()  // before the first window draws; logs "Fonts registered: N"
+    }
+
     var body: some Scene {
         Window("Chrono", id: "main") {
             switch appDelegate.startup {
