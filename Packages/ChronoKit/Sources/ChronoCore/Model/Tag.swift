@@ -9,7 +9,6 @@ public struct Tag: Identifiable, Sendable, Equatable, Codable {
     public var id: UUID
     public var name: String
     public var colorHex: String
-    public var isDefaultBillable: Bool
     public var sortOrder: Int
     public var isArchived: Bool
 
@@ -17,14 +16,12 @@ public struct Tag: Identifiable, Sendable, Equatable, Codable {
         id: UUID = UUID(),
         name: String,
         colorHex: String,
-        isDefaultBillable: Bool = true,
         sortOrder: Int,
         isArchived: Bool = false
     ) {
         self.id = id
         self.name = name
         self.colorHex = colorHex
-        self.isDefaultBillable = isDefaultBillable
         self.sortOrder = sortOrder
         self.isArchived = isArchived
     }

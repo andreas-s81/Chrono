@@ -81,13 +81,16 @@ private let expectedForeignKeys: Set<String> = [
 
 @Suite("Migration v1")
 struct MigrationTests {
-    private func migratedDatabase() throws -> AppDatabase {
-        try AppDatabase.inMemory()
+    /// v1 only: later migrations change these tables, and their own tests check the result.
+    private func migratedDatabase() throws -> DatabaseQueue {
+        let queue = try DatabaseQueue()
+        try Migrations.migrator.migrate(queue, upTo: "v1")
+        return queue
     }
 
     @Test("Creates exactly the spec's tables")
     func createsExactlyTheSpecTables() throws {
-        let tables = try migratedDatabase().writer.read { db in
+        let tables = try migratedDatabase().read { db in
             try String.fetchSet(
                 db,
                 sql: """
@@ -100,7 +103,7 @@ struct MigrationTests {
 
     @Test("Columns match the spec", arguments: expectedColumns.keys.sorted())
     func columnsMatchTheSpec(table: String) throws {
-        let columns = try migratedDatabase().writer.read { db in
+        let columns = try migratedDatabase().read { db in
             try Row.fetchAll(db, sql: "PRAGMA table_info(\(table))").map { row in
                 Column(
                     row["name"], row["type"], notNull: row["notnull"] == 1,
@@ -112,7 +115,7 @@ struct MigrationTests {
 
     @Test("Indexes match the spec")
     func indexesMatchTheSpec() throws {
-        let indexes = try migratedDatabase().writer.read { db in
+        let indexes = try migratedDatabase().read { db in
             try String.fetchSet(
                 db, sql: "SELECT name FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL")
         }
@@ -121,7 +124,7 @@ struct MigrationTests {
 
     @Test("Foreign keys match the spec")
     func foreignKeysMatchTheSpec() throws {
-        let keys = try migratedDatabase().writer.read { db in
+        let keys = try migratedDatabase().read { db in
             var keys: Set<String> = []
             for table in expectedColumns.keys {
                 for row in try Row.fetchAll(db, sql: "PRAGMA foreign_key_list(\(table))") {
@@ -140,7 +143,7 @@ struct MigrationTests {
     @Test("Foreign keys are enforced and the schema has no violations")
     func foreignKeysAreEnforced() throws {
         let database = try migratedDatabase()
-        let (enabled, violations) = try database.writer.read { db in
+        let (enabled, violations) = try database.read { db in
             (
                 try Bool.fetchOne(db, sql: "PRAGMA foreign_keys"),
                 try Row.fetchAll(db, sql: "PRAGMA foreign_key_check")
@@ -154,7 +157,7 @@ struct MigrationTests {
     func onlyOneActiveSessionRow() throws {
         let database = try migratedDatabase()
         #expect(throws: DatabaseError.self) {
-            try database.writer.write { db in
+            try database.write { db in
                 try db.execute(
                     sql: """
                         INSERT INTO activeSession (id, title, firstStartedAt, accumulatedSeconds, isBillable)
@@ -169,7 +172,7 @@ struct MigrationTests {
         let database = try migratedDatabase()
         for name in ["deep work", "#deepwork", ""] {
             #expect(throws: DatabaseError.self) {
-                try database.writer.write { db in
+                try database.write { db in
                     try db.execute(
                         sql: """
                             INSERT INTO tag (id, name, colorHex, sortOrder, createdAt)

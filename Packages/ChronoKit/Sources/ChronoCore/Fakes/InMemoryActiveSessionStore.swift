@@ -28,6 +28,19 @@ public struct InMemoryActiveSessionStore: ActiveSessionStore {
         }
     }
 
+    public func commit(_ entry: TimeEntry, thenStart next: ActiveSession) async throws {
+        let entry = try EntryRules.validate(entry)
+        let next = try ActiveSessionRules.validate(next)
+        try await backend.mutate { (state) throws(PersistenceError) in
+            guard state.session != nil else { throw .notFound }
+            let known = Set(state.tags.keys)
+            try EntryRules.ensureKnown(entry.tagIDs, known: known)
+            try EntryRules.ensureKnown(next.tagIDs, known: known)
+            state.entries[entry.id] = entry
+            state.session = next
+        }
+    }
+
     public func observe() -> AsyncThrowingStream<ActiveSession?, any Error> {
         backend.observe { $0.session }
     }

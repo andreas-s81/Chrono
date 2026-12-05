@@ -24,25 +24,28 @@ Done looks like this:
 
 | Type | Fields | Notes |
 |---|---|---|
-| `TimeEntry` | `id: UUID`, `title: String`, `startedAt: Date`, `endedAt: Date`, `activeDuration: Duration`, `isBillable: Bool`, `notes: String?`, `tagIDs: [Tag.ID]` | Always finished. `activeDuration` excludes paused time (map interpretation 1). `tagIDs` is **ordered**. The first tag is the entry's primary tag, whose colour marks the entry in lists and the timeline. |
-| `Tag` | `id: UUID`, `name: String`, `colorHex: String`, `isDefaultBillable: Bool`, `sortOrder: Int`, `isArchived: Bool` | UUID identity with a unique, case-insensitive name (interpretation 2). The name is stored without `#`. |
-| `ActiveSession` | `title: String`, `firstStartedAt: Date`, `accumulated: Duration`, `resumedAt: Date?`, `isBillable: Bool`, `notes: String?`, `tagIDs: [Tag.ID]` | At most one exists. `resumedAt == nil` means paused. Only wall-clock timestamps are stored, so the state survives reboot (interpretation 4). |
+| `TimeEntry` | `id: UUID`, `title: String`, `startedAt: Date`, `endedAt: Date`, `activeDuration: Duration`, `notes: String?`, `tagIDs: [Tag.ID]`, `pauses: [Pause]` | Always finished. `activeDuration` excludes paused time (map interpretation 1). `pauses` are sorted, inside the span and don't overlap (v2, `SPEC-timer-core.md` D10). `tagIDs` is **ordered**. The first tag is the entry's primary tag, whose colour marks the entry in lists and the timeline. |
+| `Tag` | `id: UUID`, `name: String`, `colorHex: String`, `sortOrder: Int`, `isArchived: Bool` | UUID identity with a unique, case-insensitive name (interpretation 2). The name is stored without `#`. |
+| `ActiveSession` | `title: String`, `firstStartedAt: Date`, `pauses: [Pause]`, `pausedSince: Date?`, `notes: String?`, `tagIDs: [Tag.ID]` | At most one exists. `pausedSince == nil` means running; `pauses` holds the finished pauses. Only wall-clock timestamps are stored, so the state survives reboot (interpretation 4). Active time is computed, never stored (v2, `SPEC-timer-core.md` D6). |
+| `Pause` | `id: UUID`, `startedAt: Date`, `endedAt: Date`, `kind: PauseKind` (`manual`, `idle`) | `endedAt > startedAt`. Added in v2 (`SPEC-timer-core.md`). |
 
 Validation, enforced in `ChronoCore` and backed up by SQL `CHECK`s:
 - `endedAt >= startedAt`
-- `0 <= activeDuration <= endedAt − startedAt`
+- `0 <= activeDuration <= endedAt − startedAt − Σ pauses` (v2)
 - `title` is trimmed and at most 500 characters. An empty title is allowed and shown as "Untitled".
 - Tag `name` is trimmed, 1–40 characters, and unique ignoring case. It contains only Unicode letters, digits, `-` and `_`, so no spaces and no `#` (resolved decision 1). Pills show it as `#name`, the sidebar as plain `name`.
 - `colorHex` matches `#RRGGBB`.
 
 ### Schema v1 (GRDB `DatabaseMigrator`, migration `"v1"`)
 
+*Superseded in part by migration `"v2"`* (`SPEC-timer-core.md`, "Schema v2"): the billable columns are dropped, `activeSession` is rebuilt with `pausedSince` in place of `accumulatedSeconds` and `resumedAt`, and the `activeSessionPause` and `timeEntryPause` tables are added. v1 below is kept as it ran, because migrations are append-only.
+
 ```sql
 CREATE TABLE tag (
   id                TEXT PRIMARY KEY NOT NULL,              -- UUID string
   name              TEXT NOT NULL UNIQUE COLLATE NOCASE CHECK (length(name) BETWEEN 1 AND 40 AND name NOT GLOB '*[ #]*'),
   colorHex          TEXT NOT NULL CHECK (colorHex GLOB '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]'),
-  isDefaultBillable BOOLEAN NOT NULL DEFAULT 1,
+  isDefaultBillable BOOLEAN NOT NULL DEFAULT 1,           -- dropped in v2 (billable removed)
   sortOrder         INTEGER NOT NULL,
   isArchived        BOOLEAN NOT NULL DEFAULT 0,
   createdAt         DATETIME NOT NULL
@@ -54,7 +57,7 @@ CREATE TABLE timeEntry (
   startedAt     DATETIME NOT NULL,
   endedAt       DATETIME NOT NULL CHECK (endedAt >= startedAt),
   activeSeconds INTEGER NOT NULL CHECK (activeSeconds >= 0),
-  isBillable    BOOLEAN NOT NULL,
+  isBillable    BOOLEAN NOT NULL,                         -- dropped in v2 (billable removed)
   notes         TEXT,
   createdAt     DATETIME NOT NULL,
   updatedAt     DATETIME NOT NULL
@@ -76,7 +79,7 @@ CREATE TABLE activeSession (                              -- singleton: one runn
   firstStartedAt     DATETIME NOT NULL,
   accumulatedSeconds INTEGER NOT NULL CHECK (accumulatedSeconds >= 0),
   resumedAt          DATETIME,                            -- NULL = paused
-  isBillable         BOOLEAN NOT NULL,
+  isBillable         BOOLEAN NOT NULL,                    -- dropped in v2 (billable removed)
   notes              TEXT
 );
 
@@ -104,7 +107,7 @@ CREATE TABLE setting (                                    -- key/value; values a
 |---|---|---|
 | `tags` | `tag`: `shortCode` (2–4 uppercase letters, optional, unique ignoring case), `summary` (description, ≤ 200 characters), `kind` (free text such as Personal, Ops, Health), `weeklyTargetSeconds` (optional) | `chrono_tags_lightweight_projects/` |
 | `schedule` | Settings rows only (per-day hours, distribution, core window, break rhythm, lunch rule, idle threshold, holiday calendar and region); a `targetOverride` table (`day`, `targetSeconds`) for the timeline's daily-breakdown adjust | `chrono_schedule_workweek_settings/`, `chrono_weekly_timeline/` |
-| `schedule` / `timer-core` | An `interruption` table (`id`, `kind`: break or idle, `startedAt`, `endedAt`, optional `entryId`) so exports can "Include Break & Idle Logs" | `chrono_backup_export_data/` |
+| `timer-core` | *Decided 2026-12-05, replaces the proposed `interruption` table:* `activeSessionPause` and `timeEntryPause` (`startedAt`, `endedAt`, `kind`: manual or idle), the `activeSession` rebuild, and dropping the billable columns, all in `"v2"` (see `SPEC-timer-core.md`). Exports read pauses for "Include Break & Idle Logs"; `schedule` decides whether breaks need more | `chrono_backup_export_data/` |
 | `data-portability` | None: snapshot history is read from the backup folder, settings go in `setting` | `chrono_backup_export_data/` |
 
 The money columns the tags screen shows (hourly rate) are never added (resolved decision 2).
@@ -137,6 +140,8 @@ public protocol ActiveSessionStore: Sendable {
     func discard() async throws
     /// Inserts `entry` and deletes the active session in ONE transaction.
     func commit(_ entry: TimeEntry) async throws
+    /// Inserts `entry` and replaces the session with `next` in ONE transaction (v2, timer-core D2).
+    func commit(_ entry: TimeEntry, thenStart next: ActiveSession) async throws
     func observe() -> AsyncThrowingStream<ActiveSession?, any Error>
 }
 
@@ -178,7 +183,6 @@ struct TimeEntryRecord: Codable, FetchableRecord, PersistableRecord {
     var startedAt: Date
     var endedAt: Date
     var activeSeconds: Int64
-    var isBillable: Bool
     var notes: String?
     var createdAt: Date
     var updatedAt: Date
@@ -258,10 +262,10 @@ The **coverage gate** applies from this module on: `make coverage` exits non-zer
 
 - **Soft delete and undo history:** snapshots from `data-portability` cover recovery; undo is a UI concern for `tracker` and `timeline`.
 - **Encryption (SQLCipher):** FileVault only (interpretation 6).
-- **Storing pause segments:** V1 keeps only `activeSeconds`. Segments would be needed for a "pauses inside the block" timeline view, which isn't in the designs.
+- ~~**Storing pause segments**~~: moved into V1 on 2026-12-05 by `timer-core` (decision D10).
 - **Sync, iCloud and CloudKit:** local-first, no network (foundation boundary).
 
 ## Resolved Decisions
 
 1. **Tag names:** one name with no spaces (Unicode letters, digits, `-`, `_`), shown as `#name` in pills and plain in the sidebar.
-2. **No money anywhere in Chrono** (decided 2026-12-05, reaffirmed against the 2026-12-05 tags screen's `$120/h`): no hourly rates, currency or estimated yield, now or later. The per-entry **billable flag** and the tag's `isDefaultBillable` stay, so the time-based billable ratio still works.
+2. **No money anywhere in Chrono** (decided 2026-12-05, reaffirmed against the 2026-12-05 tags screen's `$120/h`): no hourly rates, currency or estimated yield, now or later. *Extended 2026-12-05 (timer-core review):* the per-entry **billable flag** and the tag's `isDefaultBillable` are removed as well. Schema v1 created them; migration `"v2"` (`SPEC-timer-core.md`) drops them, and the domain types above no longer carry them.

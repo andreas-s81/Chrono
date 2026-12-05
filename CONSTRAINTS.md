@@ -76,14 +76,16 @@ launch the app through the XCUITest runner, and macOS may ask for Accessibility 
 
 ## Measured, not yet enforced
 
-| Metric | Today (2026-12-05, after revision 2) | Direction | Why not enforced |
+| Metric | Today (2026-12-05, after timer-core) | Direction | Why not enforced |
 |--------|-------------------|-----------|------------------|
-| `ChronoCore` line coverage | 97.5% (465/477) | must not fall below 95% | enforced through the target above; listed here so the actual value is on record |
-| `ChronoData` line coverage | 99.2% (733/739) | must not fall below 95% | same |
+| `ChronoCore` line coverage | 98.1% (808/824) | must not fall below 95% | enforced through the target above; listed here so the actual value is on record |
+| `ChronoData` line coverage | 99.3% (851/857) | must not fall below 95% | same |
 | `ChronoFeatures` line coverage | 87.3% (748/857) | — (view-model files are gated instead: "Coverage view models") | A view's line coverage says little about whether it is right (decided 2026-12-05). Fell from 99.2% with app-shell: `ShellCommands` (menu commands) runs only inside the app and is covered by UI flows 2–4, not unit tests |
 | `ChronoDesign` line coverage | 94.8% (1667/1758) | must not fall | Spec sets no number; the views are covered by drawing the gallery in both themes |
 | `ChronoSystem` line coverage | no executable lines | — | module not built yet |
-| Unit test count | 284 tests in 47 suites | must not fall | counted across all 4 test targets; the floor guard catches removals per file |
+| Unit test count | 387 tests in 68 suites | must not fall | counted across all 4 test targets; the floor guard catches removals per file |
+| Timer command on GRDB, session with 1,000 pauses | 16 ms (slowest of 7 commands, on disk) | must stay under 50 ms | asserted by `TimerPerformanceTests` (spec timer-core criterion 14); listed so the margin is on record |
+| 1-year fetch, 10,000 entries with 3 pauses each | 78 ms | must stay under 150 ms | asserted by `TimerPerformanceTests` (criterion 14, second point); same |
 | check-fast wall time | 1s | must stay under 5s | anything slower leaves the edit loop |
 | UI smoke flows | 4 (launch, navigation, theme, window close and reopen) | grows to ≤ 10 | spec caps the flow count; the floor guard catches removals |
 | check-full wall time | 66s warm | — | recorded for comparison; no budget (decided 2026-12-05) |
@@ -105,6 +107,8 @@ test name retires a whole file. Rows stay as history; the floor guard skips the 
 
 | ID | Test (`path › name`) | Change | Behaviour removed | Spec decision | Date |
 |----|----------------------|--------|-------------------|---------------|------|
+| R1 | `Packages/ChronoKit/Tests/ChronoCoreTests/ModelValidationTests.swift › defaults` | assertion removed (`tag.isDefaultBillable`) | tags default to billable | SPEC-timer-core.md D8 | 2026-12-05 |
+| R2 | `Packages/ChronoKit/Tests/ChronoCoreTests/ModelValidationTests.swift › negativeAccumulatedIsInvalid` | removed | a session's accumulated total (sessions store their pauses instead) | SPEC-timer-core.md D10 | 2026-12-05 |
 
 ## Exceptions
 

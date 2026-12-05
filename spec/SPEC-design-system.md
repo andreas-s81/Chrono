@@ -47,7 +47,7 @@ Values marked * are from the design's token matrix. Values marked † don't appe
 | `textSecondary` | Body, table data | `#a2a3b0` * | `#a9b1d6` * |
 | `textMuted` | Hotkey hints, empty states | `#8e8f9c` ‡ (design `#626370`) | `#868eb3` ‡ (design `#565f89`) |
 | `borderSubtle` | Card borders, dividers | `rgba(255,255,255,0.08)` * | `rgba(52,56,76,0.60)` * |
-| `statusSuccess` | Billable, positive deltas (`+38m`) | `#34d399` † (prototype `emerald-400`) | `#9ece6a` † |
+| `statusSuccess` | Positive deltas (`+38m`) | `#34d399` † (prototype `emerald-400`) | `#9ece6a` † |
 | `statusWarning` | Paused badge | `#facc15` † (prototype `yellow-400`) | `#e0af68` † |
 | `statusDanger` | Destructive actions, overlap warnings | `#f25f5c` † | `#f7768e` † |
 | `onAccent` | Text and icons on `accentPrimary` fills | `#121318` ‡ (design: white) | `#0e1224` ‡ (design: white) |

@@ -21,14 +21,7 @@ public struct GRDBActiveSessionStore: ActiveSessionStore {
     public func save(_ session: ActiveSession) async throws {
         let session = try ActiveSessionRules.validate(session)
         try await translatingErrors(path: writer.path) {
-            try await writer.write { db in
-                try GRDBEntryStore.ensureKnownTags(session.tagIDs, db)
-                try ActiveSessionRecord(session).save(db)
-                try db.execute(sql: "DELETE FROM activeSessionTag")
-                for (position, tagID) in session.tagIDs.enumerated() {
-                    try ActiveSessionTagRecord(tagId: tagID, position: position).insert(db)
-                }
-            }
+            try await writer.write { db in try Self.write(session, db) }
         }
     }
 
@@ -52,6 +45,21 @@ public struct GRDBActiveSessionStore: ActiveSessionStore {
         }
     }
 
+    public func commit(_ entry: TimeEntry, thenStart next: ActiveSession) async throws {
+        let entry = try EntryRules.validate(entry)
+        let next = try ActiveSessionRules.validate(next)
+        let now = time.now
+        try await translatingErrors(path: writer.path) {
+            try await writer.write { db in
+                guard try ActiveSessionRecord.exists(db, key: ActiveSessionRecord.singletonID) else {
+                    throw ChronoCore.PersistenceError.notFound
+                }
+                try GRDBEntryStore.insert(entry, at: now, db)
+                try Self.write(next, db)
+            }
+        }
+    }
+
     public func observe() -> AsyncThrowingStream<ActiveSession?, any Error> {
         ValueObservation
             .tracking { db in try Self.fetchSession(db) }
@@ -64,11 +72,28 @@ public struct GRDBActiveSessionStore: ActiveSessionStore {
             return nil
         }
         let tagIDs = try String.fetchAll(db, sql: "SELECT tagId FROM activeSessionTag ORDER BY position")
-        return record.session(tagIDs: tagIDs.compactMap(UUID.init(uuidString:)))
+        let pauses = try ActiveSessionPauseRecord.fetchAll(
+            db, sql: "SELECT * FROM activeSessionPause ORDER BY startedAt")
+        return record.session(tagIDs: tagIDs.compactMap(UUID.init(uuidString:)), pauses: pauses.map(\.pause))
+    }
+
+    /// Replaces the single session row, its tags and its pauses.
+    private static func write(_ session: ActiveSession, _ db: Database) throws {
+        try GRDBEntryStore.ensureKnownTags(session.tagIDs, db)
+        try ActiveSessionRecord(session).save(db)
+        try db.execute(sql: "DELETE FROM activeSessionTag")
+        for (position, tagID) in session.tagIDs.enumerated() {
+            try ActiveSessionTagRecord(tagId: tagID, position: position).insert(db)
+        }
+        try db.execute(sql: "DELETE FROM activeSessionPause")
+        for pause in session.pauses {
+            try ActiveSessionPauseRecord(pause).insert(db)
+        }
     }
 
     private static func deleteSession(_ db: Database) throws {
         try db.execute(sql: "DELETE FROM activeSessionTag")
+        try db.execute(sql: "DELETE FROM activeSessionPause")
         try db.execute(sql: "DELETE FROM activeSession")
     }
 }
@@ -81,24 +106,20 @@ struct ActiveSessionRecord: Codable, FetchableRecord, PersistableRecord {
     var id: Int64 = singletonID
     var title: String
     var firstStartedAt: Date
-    var accumulatedSeconds: Int64
-    var resumedAt: Date?
-    var isBillable: Bool
+    var pausedSince: Date?
     var notes: String?
 
     init(_ session: ActiveSession) {
         title = session.title
         firstStartedAt = session.firstStartedAt
-        accumulatedSeconds = session.accumulated.components.seconds
-        resumedAt = session.resumedAt
-        isBillable = session.isBillable
+        pausedSince = session.pausedSince
         notes = session.notes
     }
 
-    func session(tagIDs: [Tag.ID]) -> ActiveSession {
+    func session(tagIDs: [Tag.ID], pauses: [Pause]) -> ActiveSession {
         ActiveSession(
-            title: title, firstStartedAt: firstStartedAt, accumulated: .seconds(accumulatedSeconds),
-            resumedAt: resumedAt, isBillable: isBillable, notes: notes, tagIDs: tagIDs)
+            title: title, firstStartedAt: firstStartedAt, pauses: pauses, pausedSince: pausedSince, notes: notes,
+            tagIDs: tagIDs)
     }
 }
 
@@ -109,4 +130,27 @@ struct ActiveSessionTagRecord: Codable, PersistableRecord {
 
     var tagId: UUID
     var position: Int
+}
+
+/// Row in `activeSessionPause`: a finished pause of the single session.
+struct ActiveSessionPauseRecord: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "activeSessionPause"
+    static func databaseUUIDEncodingStrategy(for column: String) -> DatabaseUUIDEncodingStrategy { .chronoText }
+
+    var id: UUID
+    var sessionId: Int64 = ActiveSessionRecord.singletonID
+    var startedAt: Date
+    var endedAt: Date
+    var kind: PauseKind
+
+    init(_ pause: Pause) {
+        id = pause.id
+        startedAt = pause.startedAt
+        endedAt = pause.endedAt
+        kind = pause.kind
+    }
+
+    var pause: Pause {
+        Pause(id: id, startedAt: startedAt, endedAt: endedAt, kind: kind)
+    }
 }

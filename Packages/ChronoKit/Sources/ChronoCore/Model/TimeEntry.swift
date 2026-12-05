@@ -3,7 +3,8 @@ import Foundation
 /// A finished block of tracked time.
 ///
 /// `activeDuration` excludes paused time, so it can be shorter than `span` (the wall-clock length).
-/// `tagIDs` is ordered: the first tag is the entry's primary tag.
+/// `tagIDs` is ordered: the first tag is the entry's primary tag. `pauses` are the stretches inside the span
+/// that didn't count, sorted by start (spec timer-core, D10).
 public struct TimeEntry: Identifiable, Sendable, Equatable, Codable {
     public static let maximumTitleLength = 500
 
@@ -12,9 +13,9 @@ public struct TimeEntry: Identifiable, Sendable, Equatable, Codable {
     public var startedAt: Date
     public var endedAt: Date
     public var activeDuration: Duration
-    public var isBillable: Bool
     public var notes: String?
     public var tagIDs: [Tag.ID]
+    public var pauses: [Pause]
 
     public init(
         id: UUID = UUID(),
@@ -22,25 +23,26 @@ public struct TimeEntry: Identifiable, Sendable, Equatable, Codable {
         startedAt: Date,
         endedAt: Date,
         activeDuration: Duration,
-        isBillable: Bool,
         notes: String? = nil,
-        tagIDs: [Tag.ID] = []
+        tagIDs: [Tag.ID] = [],
+        pauses: [Pause] = []
     ) {
         self.id = id
         self.title = title
         self.startedAt = startedAt
         self.endedAt = endedAt
         self.activeDuration = activeDuration
-        self.isBillable = isBillable
         self.notes = notes
         self.tagIDs = tagIDs
+        self.pauses = pauses
     }
 
     /// Wall-clock length from start to end, including paused time.
-    public var span: Duration { .seconds(endedAt.timeIntervalSince(startedAt)) }
+    public var span: Duration { .between(startedAt, endedAt) }
 
-    /// Returns a normalized copy (trimmed title, whole-second active time, no repeated tags)
-    /// or throws the first rule broken.
+    /// Returns a normalized copy (trimmed title, whole-second active time, no repeated tags, pauses sorted)
+    /// or throws the first rule broken. Active time may be shorter than the span minus the pauses: a lunch
+    /// deduction and a v1 entry's paused time have no placed interval.
     ///
     /// Stores call this before writing, so stored entries always round-trip unchanged.
     public func validated() throws(EntryValidationError) -> TimeEntry {
@@ -49,7 +51,8 @@ public struct TimeEntry: Identifiable, Sendable, Equatable, Codable {
         copy.tagIDs = ModelRules.uniqued(tagIDs)
         guard endedAt >= startedAt else { throw .endBeforeStart }
         copy.activeDuration = try ModelRules.wholeSeconds(activeDuration)
-        guard copy.activeDuration <= span else { throw .activeDurationExceedsSpan }
+        copy.pauses = try ModelRules.validatedPauses(pauses, from: startedAt, to: endedAt)
+        guard copy.activeDuration <= span - copy.pauses.totalDuration else { throw .activeDurationExceedsSpan }
         return copy
     }
 }
@@ -59,6 +62,12 @@ public enum EntryValidationError: Error, Equatable, Sendable {
     case negativeActiveDuration
     case activeDurationExceedsSpan
     case titleTooLong(maximum: Int)
+    /// A pause that ends at or before its start.
+    case emptyPause
+    /// Two pauses that overlap (touching is allowed).
+    case pausesOverlap
+    /// A pause that starts before the entry or session, or ends after it.
+    case pauseOutsideSpan
 }
 
 /// Rules shared by `TimeEntry` and `ActiveSession`.

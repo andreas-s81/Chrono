@@ -7,6 +7,7 @@ public enum LogCategory: String, CaseIterable, Sendable {
     case persistence
     case design
     case shell
+    case timer
 
     /// The bundle identifier, which `/usr/bin/log show --predicate 'subsystem == "local.chrono.Chrono"'` filters on.
     public static let subsystem = "local.chrono.Chrono"

@@ -103,7 +103,6 @@ struct TagRecord: Codable, FetchableRecord, PersistableRecord {
     var id: UUID
     var name: String
     var colorHex: String
-    var isDefaultBillable: Bool
     var sortOrder: Int
     var isArchived: Bool
     var createdAt: Date
@@ -112,7 +111,6 @@ struct TagRecord: Codable, FetchableRecord, PersistableRecord {
         id = tag.id
         name = tag.name
         colorHex = tag.colorHex
-        isDefaultBillable = tag.isDefaultBillable
         sortOrder = tag.sortOrder
         isArchived = tag.isArchived
         self.createdAt = createdAt
@@ -122,14 +120,13 @@ struct TagRecord: Codable, FetchableRecord, PersistableRecord {
     mutating func apply(_ tag: Tag) {
         name = tag.name
         colorHex = tag.colorHex
-        isDefaultBillable = tag.isDefaultBillable
         sortOrder = tag.sortOrder
         isArchived = tag.isArchived
     }
 
     var tag: Tag {
         Tag(
-            id: id, name: name, colorHex: colorHex, isDefaultBillable: isDefaultBillable,
+            id: id, name: name, colorHex: colorHex,
             sortOrder: sortOrder, isArchived: isArchived)
     }
 }

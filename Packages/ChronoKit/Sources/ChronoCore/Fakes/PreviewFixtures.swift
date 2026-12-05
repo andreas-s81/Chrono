@@ -21,28 +21,27 @@ public enum PreviewFixtures {
 
             let deepwork = Tag(id: fixedID(1), name: "deepwork", colorHex: "#ff6b35", sortOrder: 0)
             let interface = Tag(id: fixedID(2), name: "interface", colorHex: "#4ea8de", sortOrder: 1)
-            let engineering = Tag(
-                id: fixedID(3), name: "engineering", colorHex: "#f9a03f", isDefaultBillable: false, sortOrder: 2)
+            let engineering = Tag(id: fixedID(3), name: "engineering", colorHex: "#f9a03f", sortOrder: 2)
             tags = [deepwork, interface, engineering]
 
             entries = [
                 TimeEntry(
                     id: fixedID(11), title: "Swift 6 Concurrency & CADisplayLink Audit",
                     startedAt: at(9, 15), endedAt: at(11, 0), activeDuration: .seconds(6_300),
-                    isBillable: false, tagIDs: [engineering.id]),
+                    tagIDs: [engineering.id]),
                 TimeEntry(
                     id: fixedID(12), title: "Design System Figma Token Sync & SVG Export",
                     startedAt: at(11, 30), endedAt: at(12, 45), activeDuration: .seconds(4_500),
-                    isBillable: true, tagIDs: [interface.id]),
+                    tagIDs: [interface.id]),
                 TimeEntry(
                     id: fixedID(13), title: "Refactoring telemetry ingestion pipeline",
                     startedAt: at(14, 18, 22), endedAt: at(16, 0, 40), activeDuration: .seconds(6_138),
-                    isBillable: true, notes: "Fixed memory leak in batch emitter", tagIDs: [deepwork.id]),
+                    notes: "Fixed memory leak in batch emitter", tagIDs: [deepwork.id]),
             ]
 
             session = ActiveSession(
                 title: "Refactoring telemetry ingestion pipeline & unit test suite",
-                firstStartedAt: at(16, 10), accumulated: .zero, resumedAt: at(16, 10), isBillable: true,
+                firstStartedAt: at(16, 10),
                 tagIDs: [deepwork.id, engineering.id])
             now = at(17, 52, 24)
         }

@@ -10,7 +10,6 @@ struct EntryStoreContractTests {
         let tags = try await stores.makeTags("a", "b", "c")
         var entry = makeEntry(tags: [tags[2], tags[0], tags[1]])
         entry.notes = "Fixed memory leak in batch emitter"
-        entry.isBillable = false
         entry.activeDuration = .seconds(3_000)  // paused for 10 minutes
 
         try await stores.entries.insert(entry)

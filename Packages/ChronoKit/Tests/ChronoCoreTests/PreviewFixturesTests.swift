@@ -36,8 +36,8 @@ struct PreviewFixturesTests {
     @Test("At the preview time the running session shows 01:42:24, as in the screenshot")
     func runningSessionMatchesHeroClock() throws {
         let day = PreviewFixtures.SampleDay(calendar: calendar)
-        let resumedAt = try #require(day.session.resumedAt)
-        let elapsed = day.session.accumulated + .seconds(day.now.timeIntervalSince(resumedAt))
+        try #require(day.session.isRunning)
+        let elapsed = Duration.between(day.session.firstStartedAt, day.now) - day.session.pauses.totalDuration
         #expect(elapsed == .seconds(6_144))  // 01:42:24
     }
 

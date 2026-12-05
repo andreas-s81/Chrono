@@ -22,7 +22,9 @@ public struct GRDBEntryStore: EntryStore {
         try await translatingErrors(path: writer.path) {
             try await writer.read { db in
                 guard let record = try TimeEntryRecord.fetchOne(db, key: id.databaseKey) else { return nil }
-                return record.entry(tagIDs: try Self.fetchTagIDs(db, entryIDs: [id])[id] ?? [])
+                return record.entry(
+                    tagIDs: try Self.fetchTagIDs(db, entryIDs: [id])[id] ?? [],
+                    pauses: try EntryPauseStorage.fetch(db, entryIDs: [id])[id] ?? [])
             }
         }
     }
@@ -46,6 +48,7 @@ public struct GRDBEntryStore: EntryStore {
                 try Self.ensureKnownTags(entry.tagIDs, db)
                 try TimeEntryRecord(entry, createdAt: existing.createdAt, updatedAt: now).update(db)
                 try Self.writeTags(of: entry, db)
+                try EntryPauseStorage.write(entry.pauses, of: entry.id, db)
             }
         }
     }
@@ -94,11 +97,12 @@ public struct GRDBEntryStore: EntryStore {
 
     // MARK: - Shared with other GRDB stores
 
-    /// Inserts `entry` and its tags. Used by `GRDBActiveSessionStore.commit` inside its own transaction.
+    /// Inserts `entry`, its tags and its pauses. Used by `GRDBActiveSessionStore.commit` inside its own transaction.
     static func insert(_ entry: TimeEntry, at now: Date, _ db: Database) throws {
         try ensureKnownTags(entry.tagIDs, db)
         try TimeEntryRecord(entry, createdAt: now, updatedAt: now).insert(db)
         try writeTags(of: entry, db)
+        try EntryPauseStorage.write(entry.pauses, of: entry.id, db)
     }
 
     static func fetchEntries(_ db: Database, overlapping interval: DateInterval) throws -> [TimeEntry] {
@@ -119,7 +123,8 @@ public struct GRDBEntryStore: EntryStore {
                 ORDER BY t.entryId, t.position
                 """,
             arguments: [interval.end, interval.start])
-        return records.map { $0.entry(tagIDs: tags[$0.id] ?? []) }
+        let pauses = try EntryPauseStorage.fetch(db, overlapping: interval)
+        return records.map { $0.entry(tagIDs: tags[$0.id] ?? [], pauses: pauses[$0.id] ?? []) }
     }
 
     // MARK: - Private
@@ -173,7 +178,6 @@ struct TimeEntryRecord: Codable, FetchableRecord, PersistableRecord {
     var startedAt: Date
     var endedAt: Date
     var activeSeconds: Int64
-    var isBillable: Bool
     var notes: String?
     var createdAt: Date
     var updatedAt: Date
@@ -184,16 +188,15 @@ struct TimeEntryRecord: Codable, FetchableRecord, PersistableRecord {
         startedAt = entry.startedAt
         endedAt = entry.endedAt
         activeSeconds = entry.activeDuration.components.seconds
-        isBillable = entry.isBillable
         notes = entry.notes
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
 
-    func entry(tagIDs: [Tag.ID]) -> TimeEntry {
+    func entry(tagIDs: [Tag.ID], pauses: [Pause]) -> TimeEntry {
         TimeEntry(
             id: id, title: title, startedAt: startedAt, endedAt: endedAt,
-            activeDuration: .seconds(activeSeconds), isBillable: isBillable, notes: notes, tagIDs: tagIDs)
+            activeDuration: .seconds(activeSeconds), notes: notes, tagIDs: tagIDs, pauses: pauses)
     }
 }
 

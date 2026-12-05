@@ -58,14 +58,15 @@ func makeEntry(
     let start = Date.testReference.addingTimeInterval(offset)
     return TimeEntry(
         title: title, startedAt: start, endedAt: start.addingTimeInterval(length),
-        activeDuration: .seconds(length), isBillable: true, tagIDs: tags.map(\.id))
+        activeDuration: .seconds(length), tagIDs: tags.map(\.id))
 }
 
-/// A running session that started at `.testReference`, with two minutes already accumulated.
+/// A running session that started at `.testReference` and was paused once, from 1 to 3 minutes in.
 func makeSession(_ title: String = "Refactoring telemetry pipeline", tags: [Tag] = []) -> ActiveSession {
-    ActiveSession(
-        title: title, firstStartedAt: .testReference, accumulated: .seconds(120),
-        resumedAt: Date.testReference.addingTimeInterval(300), isBillable: true, notes: "batch emitter",
+    let pause = Pause(
+        startedAt: Date.testReference.addingTimeInterval(60), endedAt: Date.testReference.addingTimeInterval(180))
+    return ActiveSession(
+        title: title, firstStartedAt: .testReference, pauses: [pause], notes: "batch emitter",
         tagIDs: tags.map(\.id))
 }
 

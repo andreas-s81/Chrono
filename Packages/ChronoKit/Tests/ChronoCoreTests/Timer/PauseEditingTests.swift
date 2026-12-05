@@ -1,0 +1,135 @@
+import ChronoCore
+import Foundation
+import Testing
+
+/// 10:00 on the test day; `t(m)` is `m` minutes later.
+private let tenAM = Date(timeIntervalSince1970: 1_800_000_000)
+private func t(_ minutes: Double) -> Date { tenAM.addingTimeInterval(minutes * 60) }
+private func span(_ from: Double, _ to: Double) -> DateInterval { DateInterval(start: t(from), end: t(to)) }
+
+/// Criterion 12's entry: 10:00–12:00, paused 10:30–10:45 and 11:00–11:20, 1h 25m active, minus `deduction`.
+private func entry(deduction: Duration = .zero) -> TimeEntry {
+    TimeEntry(
+        title: "Focus", startedAt: tenAM, endedAt: t(120), activeDuration: .minutes(85) - deduction,
+        pauses: [Pause(startedAt: t(30), endedAt: t(45)), Pause(startedAt: t(60), endedAt: t(80))])
+}
+
+@Suite("PauseEditing: entries")
+struct PauseEditingEntryTests {
+    @Test("Adding 11:40–11:50 gives three pauses, sorted, and 1h 15m; the new pause is manual")
+    func add() throws {
+        let edited = try PauseEditing.adding(span(100, 110), to: entry())
+        #expect(edited.pauses.map(\.startedAt) == [t(30), t(60), t(100)])
+        #expect(edited.pauses.last?.kind == .manual)
+        #expect(edited.activeDuration == .minutes(75))
+    }
+
+    @Test("Adding an overlapping pause, or one past the end, is refused with the reason")
+    func addInvalid() {
+        #expect(throws: TimerError.invalidPause(.pausesOverlap)) { try PauseEditing.adding(span(40, 50), to: entry()) }
+        #expect(throws: TimerError.invalidPause(.pauseOutsideSpan)) {
+            try PauseEditing.adding(span(110, 130), to: entry())
+        }
+        #expect(throws: TimerError.invalidPause(.emptyPause)) { try PauseEditing.adding(span(100, 100), to: entry()) }
+    }
+
+    @Test("Moving the first pause to 10:30–11:00 gives 1h 10m and keeps its id and kind")
+    func update() throws {
+        let original = entry()
+        let first = original.pauses[0]
+        let edited = try PauseEditing.updating(first.id, to: span(30, 60), in: original)
+        #expect(edited.pauses[0].id == first.id)
+        #expect(edited.pauses[0].endedAt == t(60))
+        #expect(edited.pauses[0].kind == first.kind)
+        #expect(edited.activeDuration == .minutes(70))
+    }
+
+    @Test("Deleting the second pause gives 1h 45m; an unknown id is refused")
+    func remove() throws {
+        let original = entry()
+        let edited = try PauseEditing.removing(original.pauses[1].id, from: original)
+        #expect(edited.pauses.count == 1)
+        #expect(edited.activeDuration == .minutes(105))
+        #expect(throws: TimerError.pauseNotFound) { try PauseEditing.removing(UUID(), from: original) }
+        #expect(throws: TimerError.pauseNotFound) { try PauseEditing.updating(UUID(), to: span(1, 2), in: original) }
+    }
+
+    @Test("Retiming to 10:35–12:00 clips the first pause to 10:35–10:45 and gives 55 min")
+    func retime() throws {
+        let edited = try PauseEditing.retiming(entry(), startedAt: t(35), endedAt: t(120))
+        #expect(edited.pauses.map(\.startedAt) == [t(35), t(60)])
+        #expect(edited.pauses.map(\.endedAt) == [t(45), t(80)])
+        #expect(edited.activeDuration == .minutes(55))
+    }
+
+    @Test("Retiming drops pauses wholly outside the new span, and refuses an end before the start")
+    func retimeDropsAndRefuses() throws {
+        let edited = try PauseEditing.retiming(entry(), startedAt: t(50), endedAt: t(120))
+        #expect(edited.pauses.map(\.startedAt) == [t(60)])
+        #expect(edited.activeDuration == .minutes(50))
+        #expect(throws: TimerError.invalidEntry(.endBeforeStart)) {
+            try PauseEditing.retiming(entry(), startedAt: t(120), endedAt: t(60))
+        }
+    }
+
+    @Test("An edit that would leave under a minute is refused")
+    func tooShort() {
+        // 10:00–10:02, fully active; a 70 s pause would leave 50 s.
+        let short = TimeEntry(title: "Short", startedAt: tenAM, endedAt: t(2), activeDuration: .minutes(2))
+        #expect(throws: TimerError.tooShort(minimum: .minutes(1))) {
+            try PauseEditing.adding(DateInterval(start: t(0.5), duration: 70), to: short)
+        }
+    }
+
+    @Test("A lunch deduction survives adding, editing and deleting pauses")
+    func deductionSurvives() throws {
+        let deducted = entry(deduction: .minutes(45))
+        let added = try PauseEditing.adding(span(100, 110), to: deducted)
+        #expect(added.activeDuration == .minutes(30))
+        let moved = try PauseEditing.updating(added.pauses[0].id, to: span(30, 50), in: added)
+        #expect(moved.activeDuration == .minutes(25))
+        let removed = try PauseEditing.removing(moved.pauses[2].id, from: moved)
+        #expect(removed.activeDuration == .minutes(35))
+    }
+
+    @Test("A v1 entry without pauses keeps its unplaced paused time when a pause is added")
+    func v1Entry() throws {
+        let v1 = TimeEntry(title: "Old", startedAt: tenAM, endedAt: t(120), activeDuration: .minutes(90))
+        let edited = try PauseEditing.adding(span(60, 70), to: v1)
+        #expect(edited.activeDuration == .minutes(80))
+    }
+}
+
+@Suite("PauseEditing: the current session")
+struct PauseEditingSessionTests {
+    private let running = ActiveSession(
+        title: "Focus", firstStartedAt: tenAM, pauses: [Pause(startedAt: t(30), endedAt: t(45))])
+
+    @Test("Add, move and delete a finished pause on a running session; the clock follows")
+    func editRunning() throws {
+        let added = try PauseEditing.adding(span(50, 55), to: running, at: t(60))
+        #expect(TimerRules.activeDuration(of: added, at: t(60)) == .minutes(40))
+        let moved = try PauseEditing.updating(added.pauses[1].id, to: span(50, 58), in: added, at: t(60))
+        #expect(TimerRules.activeDuration(of: moved, at: t(60)) == .minutes(37))
+        let removed = try PauseEditing.removing(moved.pauses[0].id, from: moved)
+        #expect(TimerRules.activeDuration(of: removed, at: t(60)) == .minutes(52))
+    }
+
+    @Test("A pause ending after now is refused while running")
+    func futurePause() {
+        #expect(throws: TimerError.invalidPause(.pauseOutsideSpan)) {
+            try PauseEditing.adding(span(50, 70), to: running, at: t(60))
+        }
+    }
+
+    @Test("A paused session's span ends at its open pause, which itself can't be edited")
+    func pausedSession() throws {
+        let paused = TimerRules.pause(running, at: t(50))
+        #expect(throws: TimerError.invalidPause(.pauseOutsideSpan)) {
+            try PauseEditing.adding(span(48, 52), to: paused, at: t(90))
+        }
+        let added = try PauseEditing.adding(span(46, 50), to: paused, at: t(90))
+        #expect(added.pausedSince == t(50))
+        #expect(added.pauses.count == 2)
+    }
+}

@@ -10,7 +10,7 @@ struct LogCategoryTests {
 
     @Test("There is one category per module that logs, named after it")
     func categories() {
-        #expect(LogCategory.allCases.map(\.rawValue) == ["app", "persistence", "design", "shell"])
+        #expect(LogCategory.allCases.map(\.rawValue) == ["app", "persistence", "design", "shell", "timer"])
     }
 
     @Test("Every category makes a logger", arguments: LogCategory.allCases)

@@ -28,8 +28,8 @@ struct ActiveSessionStoreContractTests {
         let tags = try await stores.makeTags("a", "b")
         try await stores.activeSession.save(makeSession(tags: tags))
         var paused = makeSession("Renamed", tags: [tags[1]])
-        paused.resumedAt = nil
-        paused.accumulated = .seconds(900)
+        paused.pausedSince = Date.testReference.addingTimeInterval(900)
+        paused.pauses.append(Pause(startedAt: .testReference + 300, endedAt: .testReference + 420, kind: .idle))
         paused.notes = nil
 
         try await stores.activeSession.save(paused)
@@ -47,17 +47,19 @@ struct ActiveSessionStoreContractTests {
         try await stores.activeSession.discard()
 
         #expect(try await stores.activeSession.load() == nil)
-        try await stores.activeSession.save(makeSession())  // no leftover tags from the discarded one
+        let fresh = makeSession()
+        try await stores.activeSession.save(fresh)  // no leftover tags or pauses from the discarded one
         #expect(try await stores.activeSession.load()?.tagIDs == [])
+        #expect(try await stores.activeSession.load()?.pauses == fresh.pauses)
     }
 
     @Test("Invalid sessions and unknown tags are rejected", arguments: StoreKind.allCases)
     func invalidSessionsAreRejected(kind: StoreKind) async throws {
         let stores = try kind.makeStores()
-        var negative = makeSession()
-        negative.accumulated = .seconds(-5)
-        await #expect(throws: PersistenceError.invalidEntry(.negativeActiveDuration)) {
-            try await stores.activeSession.save(negative)
+        var pausedBeforeStart = makeSession()
+        pausedBeforeStart.pausedSince = Date.testReference.addingTimeInterval(-5)
+        await #expect(throws: PersistenceError.invalidEntry(.endBeforeStart)) {
+            try await stores.activeSession.save(pausedBeforeStart)
         }
 
         let ghost = UUID()

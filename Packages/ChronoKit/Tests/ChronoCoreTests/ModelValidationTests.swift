@@ -15,7 +15,7 @@ private func entry(
 ) -> TimeEntry {
     TimeEntry(
         title: title, startedAt: start, endedAt: start.addingTimeInterval(span),
-        activeDuration: active, isBillable: true)
+        activeDuration: active)
 }
 
 private func tag(name: String = "deepwork", colorHex: String = "#ff6b35") -> Tag {
@@ -139,20 +139,17 @@ struct TagValidationTests {
         }
     }
 
-    @Test("New tags default to billable and not archived")
+    @Test("New tags are not archived")
     func defaults() {
         let tag = tag()
-        #expect(tag.isDefaultBillable)
         #expect(tag.isArchived == false)
     }
 }
 
 @Suite("ActiveSession validation")
 struct ActiveSessionValidationTests {
-    private func session(accumulated: Duration = .seconds(120), title: String = "Focus") -> ActiveSession {
-        ActiveSession(
-            title: title, firstStartedAt: start, accumulated: accumulated,
-            resumedAt: start.addingTimeInterval(120), isBillable: true)
+    private func session(title: String = "Focus") -> ActiveSession {
+        ActiveSession(title: title, firstStartedAt: start)
     }
 
     @Test("A running session is valid and reports running")
@@ -161,10 +158,10 @@ struct ActiveSessionValidationTests {
         #expect(validated.isRunning)
     }
 
-    @Test("A session without resumedAt is paused")
+    @Test("A session with an open pause is paused")
     func sessionWithoutResumeIsPaused() {
         var paused = session()
-        paused.resumedAt = nil
+        paused.pausedSince = start.addingTimeInterval(120)
         #expect(paused.isRunning == false)
     }
 
@@ -174,13 +171,6 @@ struct ActiveSessionValidationTests {
         var raw = session()
         raw.tagIDs = [tagID, tagID]
         #expect(try raw.validated().tagIDs == [tagID])
-    }
-
-    @Test("Negative accumulated time is invalid")
-    func negativeAccumulatedIsInvalid() {
-        #expect(throws: EntryValidationError.negativeActiveDuration) {
-            try session(accumulated: .seconds(-1)).validated()
-        }
     }
 
     @Test("Titles longer than 500 characters are invalid")

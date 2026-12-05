@@ -43,7 +43,6 @@ struct TagStoreContractTests {
         try await store.insert(original)
         original.name = "focus"
         original.colorHex = "#4ea8de"
-        original.isDefaultBillable = false
         original.isArchived = true
         original.sortOrder = 7
 
