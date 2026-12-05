@@ -15,6 +15,11 @@ public struct InMemoryStores: Sendable {
         activeSession = InMemoryActiveSessionStore(backend: backend)
         settings = InMemorySettingsStore(backend: backend)
     }
+
+    /// The same fakes as the `Stores` bundle features receive.
+    public var stores: Stores {
+        Stores(tags: tags, entries: entries, activeSession: activeSession, settings: settings)
+    }
 }
 
 /// Everything the fakes store, as one value.

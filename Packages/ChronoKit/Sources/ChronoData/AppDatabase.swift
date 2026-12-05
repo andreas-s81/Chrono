@@ -51,12 +51,22 @@ public final class AppDatabase: Sendable {
         }
     }
 
+    /// The four SQLite-backed stores, sharing this database.
+    public func stores(time: any TimeSource) -> Stores {
+        Stores(
+            tags: GRDBTagStore(database: self, time: time),
+            entries: GRDBEntryStore(database: self, time: time),
+            activeSession: GRDBActiveSessionStore(database: self, time: time),
+            settings: GRDBSettingsStore(database: self))
+    }
+
     /// Moves all WAL content into the main file and truncates the WAL. Called when the app quits.
     public func checkpoint() throws {
         guard let pool = writer as? DatabasePool else { return }  // in-memory queues have no WAL
-        try pool.writeWithoutTransaction { db in
-            _ = try db.checkpoint(.truncate)
-        }
+        let result = try pool.writeWithoutTransaction { db in try db.checkpoint(.truncate) }
+        Self.logger.notice(
+            "Checkpoint (truncate) done: \(result.checkpointedFrameCount, privacy: .public) of \(result.walFrameCount, privacy: .public) WAL frames copied, WAL truncated"
+        )
     }
 
     private static var configuration: Configuration {
@@ -71,6 +81,8 @@ public final class AppDatabase: Sendable {
         do {
             let writer = try makeWriter()
             try Migrations.migrator.migrate(writer)
+            let mode = try writer.read { try String.fetchOne($0, sql: "PRAGMA journal_mode") } ?? "unknown"
+            logger.notice("Opened database at \(path, privacy: .public) (journal_mode=\(mode, privacy: .public))")
             return AppDatabase(writer: writer)
         } catch {
             logger.error("Opening database at \(path, privacy: .public) failed: \(error, privacy: .public)")
