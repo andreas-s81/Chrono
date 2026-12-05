@@ -1,0 +1,256 @@
+# Spec: persistence — V1
+
+Status: approved (2026-12-05)
+Module id: `persistence` (see `spec/capability-map.md`). Depends on: `foundation`.
+Inherits tech stack, commands, layout, code style, testing and boundaries from `spec/SPEC-foundation.md`. Only differences and additions are listed here.
+
+## Objective
+
+Give Chrono one local, durable, crash-safe home for its data, behind protocols, so every feature module can read and write time entries, tags, the running session and settings without knowing about SQLite.
+
+Done looks like this:
+- the app opens (or creates) its database at launch;
+- every store is reachable through a `ChronoCore` protocol, backed by GRDB in production and by in-memory fakes in previews and tests;
+- a running timer's state survives quit, crash and reboot;
+- the schema can grow through append-only migrations without ever losing user data.
+
+**In scope:** schema v1, the migration mechanism, the domain models, store protocols and their GRDB implementations, change observation, the database location and WAL handling, and the termination checkpoint. Also in scope: the app wiring that picks the on-disk or in-memory store, in-memory fakes with contract tests, and preview fixtures.
+
+**Not in scope** (owned elsewhere): timer maths (`timer-core`), schedule settings shapes (`schedule`), tag budgets (`tags`), snapshots, export and restore (`data-portability`), day and tag bucketing for charts (`analytics`).
+
+## Data Model
+
+### Domain types (`ChronoCore/Model`)
+
+| Type | Fields | Notes |
+|---|---|---|
+| `TimeEntry` | `id: UUID`, `title: String`, `startedAt: Date`, `endedAt: Date`, `activeDuration: Duration`, `isBillable: Bool`, `notes: String?`, `tagIDs: [Tag.ID]` | Always finished. `activeDuration` excludes paused time (map interpretation 1). `tagIDs` is **ordered**. The first tag is the entry's primary tag, whose colour marks the entry in lists and the timeline. |
+| `Tag` | `id: UUID`, `name: String`, `colorHex: String`, `isDefaultBillable: Bool`, `sortOrder: Int`, `isArchived: Bool` | UUID identity with a unique, case-insensitive name (interpretation 2). The name is stored without `#`. |
+| `ActiveSession` | `title: String`, `firstStartedAt: Date`, `accumulated: Duration`, `resumedAt: Date?`, `isBillable: Bool`, `notes: String?`, `tagIDs: [Tag.ID]` | At most one exists. `resumedAt == nil` means paused. Only wall-clock timestamps are stored, so the state survives reboot (interpretation 4). |
+
+Validation, enforced in `ChronoCore` and backed up by SQL `CHECK`s:
+- `endedAt >= startedAt`
+- `0 <= activeDuration <= endedAt − startedAt`
+- `title` is trimmed and at most 500 characters. An empty title is allowed and shown as "Untitled".
+- Tag `name` is trimmed, 1–40 characters, and unique ignoring case. It contains only Unicode letters, digits, `-` and `_`, so no spaces and no `#` (resolved decision 1). Pills show it as `#name`, the sidebar as plain `name`.
+- `colorHex` matches `#RRGGBB`.
+
+### Schema v1 (GRDB `DatabaseMigrator`, migration `"v1"`)
+
+```sql
+CREATE TABLE tag (
+  id                TEXT PRIMARY KEY NOT NULL,              -- UUID string
+  name              TEXT NOT NULL UNIQUE COLLATE NOCASE CHECK (length(name) BETWEEN 1 AND 40 AND name NOT GLOB '*[ #]*'),
+  colorHex          TEXT NOT NULL CHECK (colorHex GLOB '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]'),
+  isDefaultBillable BOOLEAN NOT NULL DEFAULT 1,
+  sortOrder         INTEGER NOT NULL,
+  isArchived        BOOLEAN NOT NULL DEFAULT 0,
+  createdAt         DATETIME NOT NULL
+);
+
+CREATE TABLE timeEntry (
+  id            TEXT PRIMARY KEY NOT NULL,
+  title         TEXT NOT NULL CHECK (length(title) <= 500),
+  startedAt     DATETIME NOT NULL,
+  endedAt       DATETIME NOT NULL CHECK (endedAt >= startedAt),
+  activeSeconds INTEGER NOT NULL CHECK (activeSeconds >= 0),
+  isBillable    BOOLEAN NOT NULL,
+  notes         TEXT,
+  createdAt     DATETIME NOT NULL,
+  updatedAt     DATETIME NOT NULL
+);
+CREATE INDEX timeEntry_startedAt ON timeEntry(startedAt);
+CREATE INDEX timeEntry_endedAt   ON timeEntry(endedAt);
+
+CREATE TABLE timeEntryTag (
+  entryId  TEXT NOT NULL REFERENCES timeEntry(id) ON DELETE CASCADE,
+  tagId    TEXT NOT NULL REFERENCES tag(id)       ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  PRIMARY KEY (entryId, tagId)
+);
+CREATE INDEX timeEntryTag_tagId ON timeEntryTag(tagId);
+
+CREATE TABLE activeSession (                              -- singleton: one running/paused timer
+  id                 INTEGER PRIMARY KEY CHECK (id = 1),
+  title              TEXT NOT NULL CHECK (length(title) <= 500),
+  firstStartedAt     DATETIME NOT NULL,
+  accumulatedSeconds INTEGER NOT NULL CHECK (accumulatedSeconds >= 0),
+  resumedAt          DATETIME,                            -- NULL = paused
+  isBillable         BOOLEAN NOT NULL,
+  notes              TEXT
+);
+
+CREATE TABLE activeSessionTag (
+  tagId    TEXT PRIMARY KEY NOT NULL REFERENCES tag(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL
+);
+
+CREATE TABLE setting (                                    -- key/value; values are JSON (Codable)
+  key   TEXT PRIMARY KEY NOT NULL,
+  value TEXT NOT NULL
+);
+```
+
+`activeSeconds <= span` can't be a portable column `CHECK` on dates stored as text. It is enforced in `ChronoCore` validation and covered by a test.
+
+**Migration rules:**
+- Migrations are append-only and named `"v1"`, `"v2"`, …, and a migration is never edited after it has run on real data (foundation boundary).
+- Later modules add their own migrations, for example tag budgets in `tags`. They register them in the single migrator in `ChronoData/Migrations/`.
+- `eraseDatabaseOnSchemaChange` is **never** set, in any configuration.
+
+## Store Protocols (`ChronoCore/Stores`)
+
+```swift
+public protocol EntryStore: Sendable {
+    func entries(overlapping interval: DateInterval) async throws -> [TimeEntry]   // sorted by startedAt
+    func entry(id: TimeEntry.ID) async throws -> TimeEntry?
+    func insert(_ entry: TimeEntry) async throws
+    func update(_ entry: TimeEntry) async throws                                    // bumps updatedAt
+    func delete(id: TimeEntry.ID) async throws
+    func totalActiveDuration(byTagIn interval: DateInterval?) async throws -> [Tag.ID: Duration]  // nil = all time
+    func observeEntries(overlapping interval: DateInterval) -> AsyncThrowingStream<[TimeEntry], any Error>
+}
+
+public protocol TagStore: Sendable {
+    func tags(includeArchived: Bool) async throws -> [Tag]                          // sorted by sortOrder
+    func insert(_ tag: Tag) async throws                                           // throws .duplicateTagName
+    func update(_ tag: Tag) async throws
+    func delete(id: Tag.ID) async throws                                           // removes it from entries too
+    func reorder(_ ids: [Tag.ID]) async throws                                     // rewrites sortOrder 0…n
+    func observeTags(includeArchived: Bool) -> AsyncThrowingStream<[Tag], any Error>
+}
+
+public protocol ActiveSessionStore: Sendable {
+    func load() async throws -> ActiveSession?
+    func save(_ session: ActiveSession) async throws                               // upsert the singleton
+    func discard() async throws
+    /// Inserts `entry` and deletes the active session in ONE transaction.
+    func commit(_ entry: TimeEntry) async throws
+    func observe() -> AsyncThrowingStream<ActiveSession?, any Error>
+}
+
+public protocol SettingsStore: Sendable {
+    func value<T: Codable & Sendable>(_ type: T.Type, for key: SettingKey) async throws -> T?
+    func setValue<T: Codable & Sendable>(_ value: T?, for key: SettingKey) async throws   // nil deletes
+}
+
+public enum PersistenceError: Error, Equatable {
+    case duplicateTagName(String)
+    case notFound
+    case invalidEntry(EntryValidationError)
+    case invalidTag(TagValidationError)
+    case unknownTag(Tag.ID)
+    case unreadableSetting(key: String)                          // stored setting can't be read as the requested type
+    case storageUnavailable(path: String, underlying: String)   // open/migrate failed; file left untouched
+}
+```
+
+Observation streams emit the current value immediately, then again after each committed change, using GRDB `ValueObservation`. The main window and the menu-bar popover both use them, so they always agree.
+
+## Storage and Lifecycle
+
+- **Location:** `Application Support/Chrono/chrono.sqlite`, resolved through `FileManager` inside the sandbox container. On disk that is `~/Library/Containers/local.chrono.Chrono/Data/Library/Application Support/Chrono/`. The directory is created on first launch.
+- **On disk:** `DatabasePool` with WAL (`journal_mode=wal`), `foreign_keys=ON` (GRDB default) and `busy_timeout` of 5 s. `-ChronoInMemoryStore YES` selects an in-memory `DatabaseQueue` with the same migrator (wired in `App/`).
+- **Termination:** `AppDelegate.applicationWillTerminate` runs `PRAGMA wal_checkpoint(TRUNCATE)`. A failure is logged and never blocks quitting.
+- **Failure at launch:** if opening or migrating fails (a corrupt file, or a newer schema than this build knows), Chrono shows a blocking alert with the file path and a Quit button. It **never** deletes, overwrites or recreates the file. Restoring from a snapshot comes later, with `data-portability`.
+- **Fakes:** `ChronoCore/Fakes/InMemory*Store` are actor-based implementations of the four protocols, used by previews and view-model tests.
+- **Preview fixtures:** `PreviewFixtures` reproduces the design's sample day: three tags (`deepwork`, `interface`, `engineering`), three finished entries plus one running session, so previews look like `screen.png`.
+
+## Code Style (additions)
+
+```swift
+// ChronoData: GRDB records stay internal. Only ChronoCore domain types cross the module boundary.
+struct TimeEntryRecord: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "timeEntry"
+    var id: String
+    var title: String
+    var startedAt: Date
+    var endedAt: Date
+    var activeSeconds: Int64
+    var isBillable: Bool
+    var notes: String?
+    var createdAt: Date
+    var updatedAt: Date
+}
+
+public struct GRDBEntryStore: EntryStore {
+    private let writer: any DatabaseWriter
+    private let time: any TimeSource
+
+    public func insert(_ entry: TimeEntry) async throws {
+        try entry.validate()                                   // ChronoCore rule, throws .invalidEntry
+        let now = time.now
+        try await writer.write { db in
+            try TimeEntryRecord(entry, createdAt: now, updatedAt: now).insert(db)
+            try TimeEntryTagRecord.replace(for: entry, in: db)  // keeps tag order as `position`
+        }
+    }
+}
+```
+
+- `ChronoData` exposes `AppDatabase` (opens or migrates; `.onDisk(at:)`, `.inMemory()`) and the `GRDB*Store` types. Record types are `internal`.
+- SQLite constraint errors are translated into `PersistenceError` at the store boundary. A raw `DatabaseError` never reaches a view model.
+
+## Testing Strategy (additions)
+
+| Level | Location | Covers |
+|---|---|---|
+| Migration | `ChronoDataTests/MigrationTests` | v1 from an empty DB; the resulting schema matches the spec (tables, columns, indexes); `PRAGMA foreign_key_check` is empty. From `v2` onward, every migration is tested against a fixture DB of the previous version in `Tests/ChronoDataTests/Fixtures/`. |
+| Contract | `ChronoDataTests/StoreContractTests` | **One parameterized suite runs against both the GRDB stores and the in-memory fakes**, so the fakes can't drift from the real behaviour. |
+| Integration | `ChronoDataTests` | Constraint errors map to `PersistenceError`; `commit` is atomic; observation emits; a `DatabasePool` in a temp dir is in WAL mode, survives close and reopen, and the checkpoint truncates the WAL. |
+| Performance | `ChronoDataTests/PerformanceTests` | 10,000 entries: a one-year overlap fetch and tag totals, measured in Debug. |
+| UI smoke | `AppUITests` | Still green with `-ChronoInMemoryStore YES`. |
+
+The **coverage gate** applies from this module on: `make coverage` exits non-zero if `ChronoCore` or `ChronoData` line coverage is below 80%.
+
+## Boundaries (differences from foundation)
+
+- **Always:**
+  - Write every multi-row change in one transaction.
+  - Translate errors at the store boundary.
+  - Keep record types internal.
+  - Add a contract test whenever a store method is added.
+- **Ask first:**
+  - Any schema change after v1 has shipped to your real data.
+  - Changing the database file location or name.
+  - Storing data outside SQLite, apart from `UserDefaults` for window and UI state only.
+- **Never:**
+  - Set `eraseDatabaseOnSchemaChange`.
+  - Delete, overwrite or recreate an existing database file.
+  - Expose GRDB types from `ChronoData`'s public API.
+
+## Success Criteria
+
+1. Migrating an empty database to v1 produces exactly the schema above, verified by a test reading `sqlite_master` and `PRAGMA table_info`. `PRAGMA foreign_key_check` is empty.
+2. A normal launch (`make run`) creates `chrono.sqlite` in the container path, and `PRAGMA journal_mode` returns `wal`. A launch with `-ChronoInMemoryStore YES` creates no file, and `make test-ui` stays green.
+3. The contract suite passes for both the GRDB stores and the in-memory fakes, covering every method of the four protocols.
+4. Constraint mapping:
+   - a duplicate tag name differing only in case throws `.duplicateTagName`;
+   - the tag names `deep work`, `#deepwork`, an empty name and a 41-character name throw `.invalidTag`, while `büro` and `deep-work_2` are accepted;
+   - `endedAt < startedAt`, or `activeDuration` longer than the span, throws `.invalidEntry`;
+   - an entry with an unknown tag throws `.unknownTag`;
+   - saving an active session twice upserts the single row.
+5. Running-timer durability: save an `ActiveSession` to a temp-dir `DatabasePool`, close it, reopen it, and `load()` returns an equal value.
+6. `commit` is atomic. On success the entry exists and the active session is gone. If the insert fails (for example an invalid entry), the active session is still there unchanged.
+7. `entries(overlapping:)` returns entries that start before or end after the interval but overlap it, sorted by `startedAt`. Entries that only touch a boundary are excluded.
+8. Deleting a tag removes it from `timeEntryTag` and `activeSessionTag`, and leaves the entries in place. Tag order on an entry round-trips exactly.
+9. `observeEntries` and `observeTags` emit the initial value, then emit again within 1 s of a committed insert or update.
+10. Performance (Debug, this Mac), with 10,000 entries over 2 years and 10 tags:
+    - a one-year `entries(overlapping:)` call returns in under 150 ms;
+    - `totalActiveDuration(byTagIn: nil)` returns in under 50 ms;
+    - inserting all 10,000 in one transaction takes under 3 s.
+11. After quitting the app, `chrono.sqlite-wal` is 0 bytes or missing.
+12. Opening a file filled with garbage bytes throws `.storageUnavailable`, and the file's bytes are unchanged (checked by SHA-256 before and after).
+13. `make coverage` reports at least 80% for `ChronoCore` and `ChronoData`, and fails the build below that. `make lint test` is green.
+
+## Out of Scope (Deferred)
+
+- **Soft delete and undo history:** snapshots from `data-portability` cover recovery; undo is a UI concern for `tracker` and `timeline`.
+- **Encryption (SQLCipher):** FileVault only (interpretation 6).
+- **Storing pause segments:** V1 keeps only `activeSeconds`. Segments would be needed for a "pauses inside the block" timeline view, which isn't in the designs.
+- **Sync, iCloud and CloudKit:** local-first, no network (foundation boundary).
+
+## Resolved Decisions
+
+1. **Tag names:** one name with no spaces (Unicode letters, digits, `-`, `_`), shown as `#name` in pills and plain in the sidebar.
+2. **No money anywhere in Chrono** (decided 2026-12-05): no hourly rates, currency or estimated yield, now or later. The per-entry **billable flag** and the tag's `isDefaultBillable` stay, so the time-based billable ratio still works.

@@ -20,11 +20,11 @@ Decisions already made:
 | 4 | `app-shell` | Main window, `NavigationSplitView` sidebar and routing, menu-bar commands (File/Edit/Timer/Window), in-app keyboard shortcut map (⌘1–3, ⌘, ⌘E, ⌘N), toolbar, sidebar extension slots | design-system |
 | 5 | `timer-core` | Drift-free timer engine (start/pause/resume/stop and commit), active session saved to the DB so it survives quit and crash, single running timer | persistence |
 | 6 | `schedule` | Workweek days, weekly and daily targets, break reminders (20-20-20), overtime alerts, EventKit holiday ingestion; provides the `DailyTarget` service | persistence, app-shell |
-| 7 | `tags` | Tag catalog CRUD: colour, hourly rate, default billable, budget, archive, reorder; hours per tag; sidebar "Active Tags" section | persistence, app-shell |
+| 7 | `tags` | Tag catalog CRUD: colour, default billable, budget, archive, reorder; hours per tag; sidebar "Active Tags" section | persistence, app-shell |
 | 8 | `tracker` | Live Tracker & Today screen: hero clock, focus item and tag input (⌥T), KPI cards, today's log; manual entry ⌘N; entry editor | timer-core, schedule, tags, app-shell |
 | 9 | `menu-bar` | `NSStatusItem` live ticker, popover idle and active states, global ⌥Space hotkey, "Open Full Window" | timer-core, schedule, design-system |
 | 10 | `timeline` | Weekly 7-day grid with 15/30/60 m zoom, drag-to-create, inspector drawer, overlap detection, tag filters | tracker, tags |
-| 11 | `analytics` | 7D/30D/90D/YTD ranges, focus distribution, category donut, 12-week heatmap, billable ratio and estimated yield, chart image export | persistence, tags, schedule, app-shell |
+| 11 | `analytics` | 7D/30D/90D/YTD ranges, focus distribution, category donut, 12-week heatmap, billable ratio (time-based), chart image export | persistence, tags, schedule, app-shell |
 | 12 | `data-portability` | CSV (RFC 4180) and JSON export, automated snapshots with hourly/daily/weekly retention, snapshot verification, restore from file | persistence, app-shell |
 | 13 | `command-palette` | ⌘K search across entries, tags and navigation destinations | tracker, tags, app-shell |
 
@@ -48,7 +48,7 @@ Module specs will be saved as `spec/SPEC-<module-id>.md`. Each one goes through 
 
 1. **Pause stays inside one entry.** An entry keeps `start`/`end` wall-clock times. `durationSeconds` excludes paused time. The timeline block spans start→end.
 2. **Tags and "projects" are the same entity.** A tag gets a UUID primary key and a unique name, so renaming a tag doesn't rewrite entries. The doc used `name` as the primary key.
-3. **Billable value of an entry** = duration × the hourly rate of its *first* tag that has a rate. Rates use one app-wide currency setting (default USD).
+3. **Billable is a yes/no flag per entry.** A new entry's default comes from its first tag's `isDefaultBillable`. *Changed 2026-12-05:* Chrono has **no money features**. The design's hourly rates (`$120/h`), currency and "Estimated Yield" are removed for good, not deferred.
 4. **Sleep handling.** The timer counts wall-clock time while the Mac sleeps (it measures from the saved start time). Idle detection and auto-pause are not in V1.
 5. **"Focus Sessions"** = the number of entries committed today.
 6. **"Encrypted DB"** means FileVault only. No SQLCipher.
