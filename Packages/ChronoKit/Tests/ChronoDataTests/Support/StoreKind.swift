@@ -1,0 +1,93 @@
+import ChronoCore
+import ChronoData
+import Foundation
+import Testing
+
+/// Swift Testing also declares `Tag`; this module means Chrono's.
+typealias Tag = ChronoCore.Tag
+
+/// The two implementations every contract test runs against.
+enum StoreKind: String, CaseIterable, Sendable, CustomTestStringConvertible {
+    case grdb
+    case inMemory
+
+    var testDescription: String { rawValue }
+
+    /// A fresh, empty set of stores sharing one backing database.
+    func makeStores(time: any TimeSource = FixedTimeSource(.testReference)) throws -> TestStores {
+        switch self {
+        case .grdb:
+            let database = try AppDatabase.inMemory()
+            return TestStores(
+                tags: GRDBTagStore(database: database, time: time),
+                entries: GRDBEntryStore(database: database, time: time),
+                activeSession: GRDBActiveSessionStore(database: database, time: time),
+                settings: GRDBSettingsStore(database: database))
+        case .inMemory:
+            let stores = InMemoryStores()
+            return TestStores(
+                tags: stores.tags, entries: stores.entries, activeSession: stores.activeSession,
+                settings: stores.settings)
+        }
+    }
+}
+
+struct TestStores {
+    let tags: any TagStore
+    let entries: any EntryStore
+    let activeSession: any ActiveSessionStore
+    let settings: any SettingsStore
+
+    /// Inserts tags named `names` (sortOrder in list order) and returns them.
+    @discardableResult
+    func makeTags(_ names: String...) async throws -> [Tag] {
+        var created: [Tag] = []
+        for (index, name) in names.enumerated() {
+            let tag = Tag(name: name, colorHex: "#ff6b35", sortOrder: index)
+            try await tags.insert(tag)
+            created.append(tag)
+        }
+        return created
+    }
+}
+
+/// A finished entry `offset` seconds after `.testReference`, lasting `length` seconds, fully active.
+func makeEntry(
+    _ title: String = "Work", at offset: TimeInterval = 0, length: TimeInterval = 3_600, tags: [Tag] = []
+) -> TimeEntry {
+    let start = Date.testReference.addingTimeInterval(offset)
+    return TimeEntry(
+        title: title, startedAt: start, endedAt: start.addingTimeInterval(length),
+        activeDuration: .seconds(length), isBillable: true, tagIDs: tags.map(\.id))
+}
+
+/// A running session that started at `.testReference`, with two minutes already accumulated.
+func makeSession(_ title: String = "Refactoring telemetry pipeline", tags: [Tag] = []) -> ActiveSession {
+    ActiveSession(
+        title: title, firstStartedAt: .testReference, accumulated: .seconds(120),
+        resumedAt: Date.testReference.addingTimeInterval(300), isBillable: true, notes: "batch emitter",
+        tagIDs: tags.map(\.id))
+}
+
+/// The interval from `offset` to `offset + length` seconds after `.testReference`.
+func interval(from offset: TimeInterval, length: TimeInterval) -> DateInterval {
+    DateInterval(start: Date.testReference.addingTimeInterval(offset), duration: length)
+}
+
+extension Date {
+    /// 2026-12-05 09:00:00 UTC. Whole seconds, so it round-trips through SQLite unchanged.
+    static let testReference = Date(timeIntervalSince1970: 1_796_461_200)
+}
+
+/// Waits for the next value of an observation and fails if it takes longer than `limit`.
+func nextValue<Value>(
+    of iterator: inout AsyncThrowingStream<Value, any Error>.Iterator,
+    within limit: Duration = .seconds(1),
+    sourceLocation: SourceLocation = #_sourceLocation
+) async throws -> Value? {
+    let started = ContinuousClock.now
+    let value = try await iterator.next()
+    let elapsed = ContinuousClock.now - started
+    #expect(elapsed < limit, "observation took \(elapsed)", sourceLocation: sourceLocation)
+    return value
+}
