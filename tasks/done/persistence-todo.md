@@ -162,9 +162,9 @@ Open or migrate failures throw `PersistenceError.storageUnavailable`. `eraseData
 - `AppDelegate.applicationWillTerminate` calls `checkpoint()`, logging failures through `os.Logger`.
 
 **Acceptance criteria:**
-- [ ] `make run` creates `~/Library/Containers/local.chrono.Chrono/Data/Library/Application Support/Chrono/chrono.sqlite`, and `sqlite3 <file> 'PRAGMA journal_mode'` prints `wal` (criterion 2).
-- [ ] `make test-ui` stays green, and no database file is created by the UI test run (checked by the file's modification time before and after).
-- [ ] After ⌘Q, `chrono.sqlite-wal` is 0 bytes or missing (criterion 11, manual). `StartupErrorView` has a `#Preview` and a view-model test for its message.
+- [x] `make run` creates `~/Library/Containers/local.chrono.Chrono/Data/Library/Application Support/Chrono/chrono.sqlite`, and `sqlite3 <file> 'PRAGMA journal_mode'` prints `wal` (criterion 2).
+- [x] `make test-ui` stays green, and no database file is created by the UI test run (checked by the file's modification time before and after).
+- [x] After ⌘Q, `chrono.sqlite-wal` is 0 bytes or missing (criterion 11, manual). `StartupErrorView` has a `#Preview` and a view-model test for its message.
 
 **Verification:** `make lint test`; `make run` plus the two manual checks above
 **Dependencies:** Tasks 3–7, Checkpoint A reviewed
@@ -181,14 +181,14 @@ Open or migrate failures throw `PersistenceError.storageUnavailable`. `eraseData
 - Make `scripts/coverage.sh` fail below 80% for `ChronoCore` and `ChronoData`.
 
 **Acceptance criteria:**
-- [ ] Fixture data passes validation, and a test checks it loads into all four fakes.
-- [ ] Criterion 10 (Debug, this Mac):
+- [x] Fixture data passes validation, and a test checks it loads into all four fakes.
+- [x] Criterion 10 (Debug, this Mac):
   - a one-year overlap fetch takes under 150 ms;
   - all-time tag totals take under 50 ms;
   - the 10,000-row insert transaction takes under 3 s.
 
   The measured times are recorded in the evidence.
-- [ ] `make coverage` exits non-zero below 80%, which is shown by temporarily lowering the threshold to 101 and confirming it fails. It currently reports at least 80% for both targets (criterion 13).
+- [x] `make coverage` exits non-zero below 80%, which is shown by temporarily lowering the threshold to 101 and confirming it fails. It currently reports at least 80% for both targets (criterion 13).
 
 **Verification:** `make lint test coverage`
 **Dependencies:** Task 8
@@ -198,6 +198,19 @@ Open or migrate failures throw `PersistenceError.storageUnavailable`. `eraseData
 ---
 
 ## Checkpoint C: module complete
-- [ ] All 13 success criteria in `spec/SPEC-persistence.md` checked off with evidence
-- [ ] Human review; commit with your OK
-- [ ] Mark the spec implemented; move `tasks/plan.md` and `tasks/todo.md` to `tasks/done/persistence-*.md`
+- [x] All 13 success criteria in `spec/SPEC-persistence.md` checked off with evidence (2026-12-05):
+  1. `MigrationTests`: tables, columns, indexes and FKs exactly as the spec; `foreign_key_check` empty.
+  2. `make run` log: `Opened database at ~/Library/Containers/local.chrono.Chrono/Data/Library/Application Support/Chrono/chrono.sqlite (journal_mode=wal)`. The UI test run logged only `:memory:`, and `make test-ui` is green.
+  3. Contract suites for all four stores, run against GRDB and the fakes (see Checkpoint B).
+  4. `namesAreUniqueIgnoringCase`, `invalidTagsAreRejected`, `invalidEntryIsRejected`, `unknownTagIsRejected`, `savingAgainReplaces`, `onlyOneActiveSessionRow`.
+  5. `sessionSurvivesReopen`.
+  6. `commitIsAtomicOnSuccess`, `commitIsAtomicOnFailure`.
+  7. `overlapQuery`.
+  8. `deletingTagKeepsEntries`, `deletingTagUpdatesSession`, tag order in `insertedEntryReadsBack`.
+  9. `observationEmitsChanges` and `observationEmits`, each under 1 s.
+  10. `PerformanceTests` (Debug): insert 10,000 in 0.60 s (budget 3 s), one-year fetch of 5,000 entries in 36 ms (budget 150 ms), tag totals in 7.6 ms (budget 50 ms).
+  11. After your ⌘Q, the log shows `Checkpoint (truncate) done: 0 of 0 WAL frames copied, WAL truncated`.
+  12. `garbageFileIsLeftUntouched` (same SHA-256 before and after), plus `newerSchemaIsRefused`.
+  13. `make coverage`: ChronoCore 97.5%, ChronoData 99.2%. `COVERAGE_MIN=101` makes it fail (exit 2). `make lint test` is green.
+- [x] Human review; committed with your OK
+- [x] Mark the spec implemented; move `tasks/plan.md` and `tasks/todo.md` to `tasks/done/persistence-*.md`

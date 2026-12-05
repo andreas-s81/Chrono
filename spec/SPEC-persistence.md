@@ -1,6 +1,6 @@
 # Spec: persistence — V1
 
-Status: approved (2026-12-05)
+Status: implemented (2026-12-05)
 Module id: `persistence` (see `spec/capability-map.md`). Depends on: `foundation`.
 Inherits tech stack, commands, layout, code style, testing and boundaries from `spec/SPEC-foundation.md`. Only differences and additions are listed here.
 

@@ -63,11 +63,11 @@ T9 Preview fixtures, performance tests, coverage gate
 - [x] Contract suite green for GRDB and the fakes; spec criteria 3–9 covered
 
 ### Phase 3: Wiring and hardening
-- [ ] Task 8: App wiring, startup error and quit checkpoint
-- [ ] Task 9: Preview fixtures, performance tests and coverage gate
+- [x] Task 8: App wiring, startup error and quit checkpoint
+- [x] Task 9: Preview fixtures, performance tests and coverage gate
 
 ### Checkpoint C: module complete
-- [ ] All 13 success criteria verified with evidence; human review; commit with your OK; archive to `tasks/done/`
+- [x] All 13 success criteria verified with evidence; human review; commit with your OK; archive to `tasks/done/`
 
 ## Risks and Mitigations
 
