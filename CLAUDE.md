@@ -1,4 +1,11 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # Chrono
+
+A local-only macOS 27 time tracker (SwiftUI, Swift 6 language mode with complete strict concurrency, GRDB on
+SQLite). It is for personal use, ad-hoc signed, with no network, no git remote and no CI.
 
 Read `CONSTRAINTS.md` before writing code. Never weaken it to make a change pass: fix the code, or add an
 exception with an owner and an expiry, in its own commit.
@@ -6,3 +13,73 @@ exception with an owner and an expiry, in its own commit.
 - After edits: `make check-fast`. When a task is done: `make check-task`. Before committing: `make check-full`.
 - Specs live in `spec/` (`SPEC-foundation.md` has the conventions and boundaries); plans live in `tasks/`.
 - A PostToolUse hook (`.claude/settings.json`) runs `make check-fast` after every Edit or Write in this repo.
+
+## Commands
+
+Run everything from the repo root.
+
+| Command | What it does |
+|---|---|
+| `make bootstrap` / `make generate` | Install XcodeGen if missing, then generate `Chrono.xcodeproj` from `project.yml` |
+| `make build` / `make run` | Debug build into `build/`, then open the app |
+| `make release` | Release build (the only configuration with the hardened runtime) |
+| `make test-unit` | `swift test` on `Packages/ChronoKit`, with coverage |
+| `make test-ui` | XCUITest smoke flows (`ChronoUITests`) through `xcodebuild` |
+| `make lint` / `make format` | `swift format --strict` lint or in-place format, plus `scripts/check-boundaries.sh` (rules B1-B8) |
+| `make coverage` | Per-target line coverage from the last `make test-unit` run |
+| `make floor` | `scripts/floor_guard.py`: diff-scoped check for suppressions, stubs, weakened tests or settings |
+
+Run a single suite or test (Swift Testing; `--filter` takes a regex over `Target.Suite/test`):
+
+```
+swift test --package-path Packages/ChronoKit --filter ChronoDataTests.EntryStoreContractTests
+swift test --package-path Packages/ChronoKit --filter 'EntryStoreContractTests/insertedEntryReadsBack'
+```
+
+`Chrono.xcodeproj` is generated and git-ignored: change `project.yml`, never the project. Rules B2-B8 and the
+95% coverage target only warn until `CONSTRAINTS_WARN_UNTIL` in the `Makefile` (2026-12-19), then block.
+
+## Architecture
+
+All real code lives in the local SwiftPM package `Packages/ChronoKit`. The `App/` target is wiring only:
+`AppDelegate` runs `Startup.open`, which opens the on-disk database (`Application Support/Chrono/chrono.sqlite`)
+or an in-memory one, and `ChronoApp` injects the resulting `Stores` into the SwiftUI environment.
+
+Dependencies point one way. `scripts/check-boundaries.sh` enforces the import rules.
+
+```
+ChronoCore  ←  ChronoData, ChronoSystem
+ChronoCore, ChronoDesign  ←  ChronoFeatures
+App  →  ChronoFeatures, ChronoData, ChronoSystem
+```
+
+- **ChronoCore**: the pure domain: models, store protocols (`EntryStore`, `TagStore`, `ActiveSessionStore`,
+  `SettingsStore`, grouped in `Stores`), `TimeSource`, and the in-memory fakes and preview fixtures in `Fakes/`.
+  It imports no SwiftUI, AppKit or GRDB.
+- **ChronoData**: GRDB implementations of the store protocols, `AppDatabase` and the single migrator in
+  `Migrations/`. Migrations are append-only (`"v1"`, `"v2"`, …). Never edit one that has already run.
+- **ChronoFeatures**: `@MainActor @Observable` view models and SwiftUI screens, one folder per module id. It
+  talks to `ChronoCore` protocols only, so view models are tested with the fakes.
+- **ChronoDesign** and **ChronoSystem**: theme tokens and components, and macOS adapters (EventKit,
+  notifications, hotkey, status item). Both are still mostly empty.
+
+Cross-cutting rules: inject time through `TimeSource` (never `Date.now`/`Date()` outside `TimeSource.swift`),
+inject `Calendar` too, use no singletons, no `DispatchQueue`, and no colours outside `ChronoDesign`.
+
+Testing patterns:
+- Store contract tests in `ChronoDataTests` are parameterized over `StoreKind` (`.grdb` and `.inMemory`), so
+  every behaviour is proven on both the GRDB store and the fake. Shared helpers and the fixed
+  `Date.testReference` live in `Tests/ChronoDataTests/Support/StoreKind.swift`.
+- UI tests launch the app with `-ChronoInMemoryStore YES` (parsed by `AppConfiguration`), so they never touch
+  real data. macOS may ask to grant Accessibility access to `ChronoUITests-Runner`.
+
+## Workflow
+
+V1 is split into 13 modules (`spec/capability-map.md`, with the build order). Each module goes through
+spec → plan → tasks → implement. The module in progress has `tasks/plan.md` and `tasks/todo.md`. When it is
+finished they move to `tasks/done/<module>-plan.md` and `tasks/done/<module>-todo.md`. Module specs
+(`spec/SPEC-<module>.md`) inherit the foundation conventions and record only where they differ. Update a
+spec before you change agreed behaviour, and keep each change within one module.
+
+Ask before you add a SwiftPM dependency or a Homebrew tool, change entitlements or sandbox settings, change a
+module boundary, or change the data location or the export format.
