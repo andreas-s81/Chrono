@@ -22,7 +22,7 @@ violation and 2 means the guard could not run. A finding names the rule and the 
 - No weakened compiler or formatter settings: warnings as errors, Swift 6 mode, `SWIFT_STRICT_CONCURRENCY: complete`, the hardened runtime in Release, `swift format --strict`, a `.swift-format` rule switched off or a longer `lineLength`. Reason: the compiler is the bar's external check.
 - No lowered coverage numbers in `scripts/coverage.sh` and no later warn-until date in the `Makefile`. Reason: those are this file's thresholds, enforced in code.
 - No entitlements change without a human: any diff to `*.entitlements` is reported. Reason: spec "Ask first" on entitlements and sandbox settings.
-- No secrets in source: private keys, cloud and VCS tokens, quoted `api_key`/`password`/`token` values. Reason: the repo has no secrets by design (no network, no accounts).
+- No secrets in source: private keys, cloud and VCS tokens, quoted `api_key`/`password`/`token` values. Reason: the repo has no secrets by design (no accounts; the one network call, the public-holiday fetch, needs no key).
 - No weakened rule in this file: a removed rule, a loosened number or a new exception is reported. A number moves the wrong way only against its direction: its own ("≥ 80%", "at most 40") or else its row's ("must not fall", "must not grow"); a number with neither is reported on any change. In "Measured, not yet enforced" the reason column is history and isn't compared, and Today is checked against the bound in its Direction column, or with no bound against its previous value in that direction. Raising a number never needs an exception.
 
 ## Enforced with numbers
@@ -96,7 +96,7 @@ launch the app through the XCUITest runner, and macOS may ask for Accessibility 
 
 | Dimension | Why not | Revisit when |
 |-----------|---------|-------------|
-| Secret and dependency scanning (gitleaks, osv-scanner) | They need new Homebrew tools (spec: ask first) and the app has no network or credentials. The floor's secret patterns are a narrow stand-in. **The only external checks are the Swift compiler and swift-format.** | a network feature, a second SwiftPM dependency, or a git remote/CI |
+| Secret and dependency scanning (gitleaks, osv-scanner) | They need new Homebrew tools (spec: ask first) and the app has no credentials; its only network access is a keyless, read-only public-holiday fetch. The floor's secret patterns are a narrow stand-in. **The only external checks are the Swift compiler and swift-format.** | a network feature, a second SwiftPM dependency, or a git remote/CI |
 | Accessibility audit (`XCUIApplication.performAccessibilityAudit()`) | Not picked for now. Screens are still placeholders | the first real screen lands |
 | Web performance and accessibility (Lighthouse, axe) | Native macOS app, no URL to test | never, unless a web surface appears |
 
