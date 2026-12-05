@@ -19,13 +19,13 @@ Source: `tasks/plan.md`, `spec/SPEC-design-system.md`. Each task finishes with `
   - `Contrast.ratio(_:_:)` (WCAG 2.x relative luminance), with translucent foregrounds composited over the background.
 
 **Acceptance criteria:**
-- [ ] `TokenTests`: every token in both themes equals the spec table, including the ‡ values (`textMuted` `#8e8f9c`/`#868eb3`, `onAccent` = `surfaceBase`), compared field by field from `TokenFixture`. The tag palette has the 8 spec colours.
-- [ ] `ContrastTests`, in both themes:
+- [x] `TokenTests`: every token in both themes equals the spec table, including the ‡ values (`textMuted` `#8e8f9c`/`#868eb3`, `onAccent` = `surfaceBase`), compared field by field from `TokenFixture`. The tag palette has the 8 spec colours.
+- [x] `ContrastTests`, in both themes:
   - `textPrimary`, `textSecondary` and `textMuted` reach at least 4.5:1 on all four surfaces;
   - the three accents, `statusSuccess` and `statusWarning` reach at least 4.5:1 on `surfaceBase` and `surfaceContainer`;
   - `onAccent` on `accentPrimary` reaches at least 4.5:1;
   - a known pair checks the maths: `#ffffff` on `#000000` = 21:1.
-- [ ] `ColorHexTests`: `#ff6b35`, `#FF6B35` and `#ff6b3580` parse, while `ff6b35`, `#ff6b3`, `#gg0000` and the empty string give `nil`.
+- [x] `ColorHexTests`: `#ff6b35`, `#FF6B35` and `#ff6b3580` parse, while `ff6b35`, `#ff6b3`, `#gg0000` and the empty string give `nil`.
 
 **Verification:** `make test-unit`; `make lint`
 **Dependencies:** None

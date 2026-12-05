@@ -57,7 +57,7 @@ T8 Hex-literal lint, app picks up the theme and fonts
 ## Task List
 
 ### Phase 1: Foundations
-- [ ] Task 1: Colour tokens, hex parsing and contrast tests
+- [x] Task 1: Colour tokens, hex parsing and contrast tests
 - [ ] Task 2: Bundled fonts and typography
 - [ ] Task 3: Spacing, radius, elevation, motion and the theme environment
 
