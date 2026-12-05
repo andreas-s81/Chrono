@@ -1,6 +1,6 @@
 # Spec: foundation — V1
 
-Status: implemented (2026-12-05). Revised 2026-12-05: Non-Functional Requirements added; menu bar moves to `MenuBarExtra`.
+Status: implemented (2026-12-05). Revised 2026-12-05: Non-Functional Requirements added; menu bar moves to `MenuBarExtra`; one network exception for public holidays (resolved decision 8).
 Module id: `foundation` (see `spec/capability-map.md`). Depends on: —
 
 ## Objective
@@ -23,7 +23,7 @@ User: the developer (you, plus agents working on the repo). Done looks like this
 | Unit tests | Swift Testing (`import Testing`) |
 | UI smoke tests | XCTest / XCUITest (app target only) |
 | Logging | `os.Logger`, subsystem = bundle id, one category per module id |
-| System integrations | EventKit (holidays), UserNotifications (breaks, idle prompts and overtime), Carbon `RegisterEventHotKey` (global ⌥Space), `CGEventSource` idle time (idle threshold) |
+| System integrations | `URLSession` to the public-holiday API (one host, `schedule` D16), UserNotifications (break reminders and idle prompts), Carbon `RegisterEventHotKey` (global ⌥Space), `CGEventSource` idle time (idle threshold) |
 
 GRDB is the only third-party runtime dependency. XcodeGen is a dev-time tool, not linked into the app.
 
@@ -69,7 +69,7 @@ chrono/
 │   │   ├── ChronoCore/            → pure Swift domain: models, repository PROTOCOLS, timer engine,
 │   │   │                            schedule rules, analytics math, CSV/JSON encoders. No UI, no GRDB.
 │   │   ├── ChronoData/            → GRDB: migrations, records, repository implementations, backups
-│   │   ├── ChronoSystem/          → macOS adapters behind ChronoCore protocols: EventKit, notifications,
+│   │   ├── ChronoSystem/          → macOS adapters behind ChronoCore protocols: holiday API client, notifications,
 │   │   │                            global hotkey, idle time
 │   │   ├── ChronoDesign/          → theme tokens, typography, fonts, shared components
 │   │   └── ChronoFeatures/        → SwiftUI screens and view models, one folder per module id:
@@ -102,7 +102,7 @@ App  →  ChronoFeatures, ChronoData, ChronoSystem   (wires concrete implementat
 | persistence | ChronoCore (protocols, models) + ChronoData |
 | app-shell | ChronoFeatures/Shell + App |
 | timer-core | ChronoCore/Timer (+ ChronoData active-session store) |
-| schedule | ChronoCore/Schedule + ChronoSystem (EventKit, notifications) + ChronoFeatures/Schedule |
+| schedule | ChronoCore/Schedule + ChronoSystem (holiday API client, notifications, idle time) + ChronoFeatures/Schedule |
 | tags | ChronoFeatures/Tags (+ repository in ChronoData) |
 | tracker | ChronoFeatures/Tracker |
 | menu-bar | ChronoFeatures/MenuBar + ChronoSystem (hotkey) + App (`MenuBarExtra` scene wiring) |
@@ -201,7 +201,7 @@ Conventions:
   - Altering a migration that has already run on your real data.
   - Changing the on-disk data location or the export format version.
 - **Never:**
-  - Make network calls or add telemetry or analytics SDKs.
+  - Make network calls or add telemetry or analytics SDKs. The one exception is `schedule`'s public-holiday fetch (resolved decision 8).
   - Commit `Chrono.xcodeproj`, `build/`, `.build/` or real user data.
   - Disable the sandbox (any configuration), or the hardened runtime in Release.
   - Delete or overwrite the user's database without first taking a snapshot.
@@ -274,7 +274,7 @@ The targets map onto clean architecture: `ChronoCore` holds the entities, use ca
 | QA2 | Energy | 0 wakeups per second when no timer runs and the window and menu bar popover are hidden; at most one UI update per second while a timer runs (AR7). | measured (Activity Monitor energy, `powermetrics`) |
 | QA3 | Memory | ≤ 150 MB resident with 10,000 entries after every screen has been visited. | measured |
 | QA4 | Reliability | No data loss on crash or force quit: the active session is saved on every state change (timer-core); every destructive action (restore, delete-all) takes a snapshot first; migrations are append-only. | test |
-| QA5 | Privacy and security | Local only (B8), sandbox in every configuration, hardened runtime in Release. Logs mark user content (titles, notes, tag names) `privacy: .private`. Files only through user selection. | lint / review |
+| QA5 | Privacy and security | User data stays on the Mac; the only network access is the keyless public-holiday fetch (B8 and its exception), sandbox in every configuration, hardened runtime in Release. Logs mark user content (titles, notes, tag names) `privacy: .private`. Files only through user selection. | lint / review |
 | QA6 | Accessibility | Every control has a label; the core loop (start, pause, tag, commit, navigate) works with the keyboard alone; WCAG AA contrast (design-system tests); Reduce Motion honoured; VoiceOver announces a running timer at most once a minute. From `tracker` on, UI smoke flows run `performAccessibilityAudit()` (the revisit trigger in `CONSTRAINTS.md` "Not adopted"). | test / review |
 | QA7 | Localisation readiness | MN5 and MN6: no hard-coded user-facing strings, formats or week starts. | review |
 | QA8 | Maintainability | Specs match the code (update the spec first); `ChronoCore`/`ChronoData` coverage ≥ 95% (CONSTRAINTS); view-model files ≥ 90% line coverage. | lint (coverage gates, `make coverage`) / measured |
@@ -300,7 +300,7 @@ A module is done when, in addition to its own Success Criteria:
 3. `make test-ui` launches the app and asserts that the main window exists with title "Chrono".
 4. `make lint` exits 0.
 5. `make run` opens a window titled "Chrono" that shows a placeholder `NavigationSplitView` with no sidebar items yet.
-6. `codesign -d --entitlements - build/Build/Products/Debug/Chrono.app` shows `com.apple.security.app-sandbox = true` and `com.apple.security.files.user-selected.read-write = true`. The calendar entitlement is added later by `schedule`, not here. After `make release`, `codesign -dv build/Build/Products/Release/Chrono.app` shows `flags=0x10002(adhoc,runtime)`.
+6. `codesign -d --entitlements - build/Build/Products/Debug/Chrono.app` shows `com.apple.security.app-sandbox = true` and `com.apple.security.files.user-selected.read-write = true`. The network-client entitlement is added later by `schedule` (resolved decision 8), not here. After `make release`, `codesign -dv build/Build/Products/Release/Chrono.app` shows `flags=0x10002(adhoc,runtime)`.
 7. `git status` after a build and test run shows no generated or build artefacts.
 8. Target dependency rule check: `ChronoFeatures` has no `import GRDB`, `import EventKit` or `import Carbon` (enforced by a `make lint` grep step).
 
@@ -320,3 +320,4 @@ A module is done when, in addition to its own Success Criteria:
 5. **Menu bar companion is a SwiftUI `MenuBarExtra` with the `.window` style** (2026-12-05), not `NSStatusItem` + `NSPopover`. The `menu-bar` spec must show early that the global ⌥Space hotkey can open and close it; if it can't, that spec records the fallback to an `NSStatusItem` adapter in `ChronoSystem`.
 6. **Non-Functional Requirements added** (2026-12-05): clean code, no magic numbers or strings, clean architecture with modern SwiftUI, and quality attributes. They apply to new work at once. Existing code is brought in line during the app-shell revision.
 7. **The "Golden Gate" design variants are not adopted where they conflict** (2026-12-05): Chrono stays on macOS 27 and GRDB (built and tested), not "macOS 16+" and SwiftData. From those variants Chrono takes `MenuBarExtra`, the `@Entry` environment macro (already in use) and `Transferable` exports.
+8. **One network exception: public holidays** (2026-12-05, `SPEC-schedule.md` D15–D17). `schedule` fetches public holidays from the Nager.Date API (`https://nagerholidays.com/api`, HTTPS, two read-only endpoints) through one client in `ChronoSystem`, sending only a year and a country code, and caches them in the database so the app works offline. This adds the `com.apple.security.network.client` entitlement and a `CONSTRAINTS.md` B8 exception for that one file. No other network access, sync, accounts or telemetry; any further host is Ask first. The Mac's calendars (EventKit) are not used.

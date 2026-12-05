@@ -263,7 +263,7 @@ The **coverage gate** applies from this module on: `make coverage` exits non-zer
 - **Soft delete and undo history:** snapshots from `data-portability` cover recovery; undo is a UI concern for `tracker` and `timeline`.
 - **Encryption (SQLCipher):** FileVault only (interpretation 6).
 - ~~**Storing pause segments**~~: moved into V1 on 2026-12-05 by `timer-core` (decision D10).
-- **Sync, iCloud and CloudKit:** local-first, no network (foundation boundary).
+- **Sync, iCloud and CloudKit:** local-first; the database never leaves the Mac (foundation boundary).
 
 ## Resolved Decisions
 

@@ -1,0 +1,325 @@
+# Spec: schedule — V1
+
+Status: approved (2026-12-05). Revised in review: holidays come from a public API instead of the Mac's calendars; no overtime alerts.
+Module id: `schedule` (see `spec/capability-map.md`). Depends on: `persistence`, `app-shell` (and `timer-core`'s `TimerService` for the idle actions and the lunch rule's input).
+Inherits tech stack, commands, layout, code style, testing, boundaries and Non-Functional Requirements from `spec/SPEC-foundation.md`. Only differences and additions are listed here. **This module adds Chrono's only network access** (D15, D16), an exception recorded in `SPEC-foundation.md` and the capability map.
+
+Visual source of truth: `spec/stitch_macos_personal_time_tracker/chrono_schedule_workweek_settings/` (`screen.png` and `code.html`), and the sidebar footer card in `chrono_active_tracker_today/screen.png`.
+
+## Objective
+
+Tell Chrono how much you mean to work, and look after you while you do. The user sets the workweek (active days and hours), the weekly target, the core focus window, the lunch rule, the idle threshold, a micro-break rhythm and a holiday region. From these, `schedule` answers one question for the whole app, **"what is the target for this day?"**, and it runs the automations: break reminders and the idle prompt.
+
+Users: you on the Schedule & Workweek screen (⌘,); `tracker` (daily target ring, lunch deduction on commit), `menu-bar` (today's focus), `timeline` (weekly metrics, daily breakdown and its "⌥± adjust"), `analytics` (daily average vs goal, trend vs target), and the sidebar footer.
+
+Done looks like this:
+- the Schedule & Workweek screen edits every setting in a draft, and Save Changes stores them in one write; Reset Defaults refills the draft;
+- `DailyTargetService` gives the target for any day, including public holidays and per-day overrides, and the weekly target for any week;
+- public holidays for the chosen country and region are fetched from a public API, stored locally and work offline from then on;
+- the sidebar footer shows "Focus Target 6h 40m / 8h" for today and follows a running timer;
+- while a timer runs: a break reminder after each stretch of continuous work, and, after the Mac was idle longer than the threshold, a prompt to keep, remove or split off that time;
+- at commit, `tracker` can ask `schedule` whether a lunch deduction applies.
+
+**In scope:** the schedule settings model, rules and defaults; `DailyTargetService`; target overrides (storage and rules; the UI is `timeline`'s); the holiday API client, its local cache and refresh; idle detection; break-reminder planning and delivery; the idle prompt; the lunch rule; the screen; the footer slot; the network entitlement and its `CONSTRAINTS.md` exception.
+
+**Not in scope** (owned elsewhere): the commit sheet that shows a lunch deduction (`tracker`, `menu-bar`); the daily-breakdown adjust UI (`timeline`); charts against the target (`analytics`); pausing the timer for a break (deferred).
+
+## Decisions taken in this spec (2026-12-05)
+
+Approved 2026-12-05. You decided D1, D3, D7, D12 (no overtime alerts) and D15 (public API at `nagerholidays.com`, cached; not the Mac's calendars); the others were proposed and approved as written.
+
+| # | Question | Decision |
+|---|---|---|
+| D1 | Saving | **Draft + Save.** The screen edits a draft. Save Changes validates and writes the whole `ScheduleSettings` under one key in one write; Reset Defaults fills the draft with `ScheduleDefaults` and saves nothing. The draft lives in the screen's view model, which the composition root keeps for the app's lifetime, so leaving the screen and coming back keeps unsaved edits; the header then shows "Unsaved changes". Quitting drops an unsaved draft (no shell API can stop navigation or quit, and adding one is Ask first). |
+| D2 | Active days | A set of weekdays. At least one must be active. Shown in the order of `calendar.firstWeekday` (NFR MN6), so Monday first in `en_GB`/`de_DE` and Sunday first in `en_US`. |
+| D3 | Weekly target and daily hours | **The weekly target is always set directly; days must sum to it.** **Even:** each active day gets weekly target ÷ active days. The split is computed, never stored (NFR AR4), in whole seconds; leftover seconds go one each to the earliest active days, so the days always sum exactly. **Flexible:** each active day has its own hours; Save is refused until they add up to the weekly target, and the header shows the difference ("38.0 of 40.0 h · 2.0 h left"). Presets (35, 37.5, 40, 45 h) set the weekly target only. Switching Even → Flexible seeds the days with the even split; Flexible → Even drops the per-day values. |
+| D4 | Ranges | Weekly target 0.5–112 h, daily hours 0.5–16 h, both in 0.5 h steps (stepper ±0.5 h). In Even mode a split above 16 h is refused (e.g. 45 h on 2 days). Named in `ScheduleLimits` (NFR MN2). |
+| D5 | Core focus window | A start and end time of day, 15 min steps, start < end, same day. Edited with two time pickers in a popover on the `09:00 — 17:30` chip; the 24 h bar is a display. It is stored and offered to other modules (`timeline` may shade it); nothing in V1 enforces it. |
+| D6 | "Automatic Breaks & Ergonomics" switch | One master switch for the card: lunch deduction, idle prompt and break reminders. Off keeps their values but disables all three. |
+| D7 | Micro-break rhythm | **Break reminders.** Presets only: Standard 50/10, Pomodoro 25/5, Deep Sprint 90/20. While a session runs, after *work* minutes of continuous active time (since the session started or was last resumed) a notification says "50 min of focus — time for a 10 min break". If the session keeps running, it repeats every *work* minutes. Pausing and resuming restarts the count. Chrono never pauses by itself (map interpretation 4, timer-core boundary). |
+| D8 | Daily Rest (capacity summary) | ⌊day's target ÷ (work + rest)⌋ × rest, on the average active day: 8 h with Standard → 8 × 10 min = 1h 20m, as in the design. |
+| D9 | Lunch deduction | Confirms map interpretation 14. Defaults: deduct 45 min after 5 h. `LunchRule.proposedDeduction(for:at:)` returns the deduction when the session's active time is at least the threshold **and** no single pause in it is at least the deduction length; otherwise `nil`. `tracker` shows it in the commit sheet and calls `TimerService.commit(deducting:)` only if the user confirms. Deduction 15–90 min (5 min steps), threshold 3–8 h (0.5 h steps); edited in a "Configure" popover. Disabled by D6's switch. |
+| D10 | Idle detection | Confirms map interpretation 4. Threshold options 2, 5, 10, 15, 30 min (default 5). Only while a session **runs** and D6 is on: `IdleMonitor` reads the HID idle time (`CGEventSource.secondsSinceLastEventType`) every 30 s, and every 2 s once the Mac has been idle past the threshold, so it notices the return quickly. System sleep counts as idle: on wake, a sleep that began while the session ran and lasted past the threshold is handled the same way, idle start = the earlier of last input and sleep start. Nothing runs while no session runs (NFR QA2). |
+| D11 | Idle prompt | On return, one prompt: "You were away 32 min (11:00–11:32)." with **Keep**, **Remove Idle Time** (`TimerService.removeIdle(from:)`) and **Split Here** (`splitAtIdle(from:)`). It is shown as a notification with these actions, and as an alert in the main window when Chrono is frontmost; the first answer wins and closes the other. Dismissing the notification counts as Keep. If the session was paused, stopped or replaced before the answer, the prompt is dropped without changing anything. A second idle period before an answer replaces the first prompt with one covering both (idle start = the first one's). |
+| D12 | Overtime alerts | **Not built** (decided 2026-12-05). The capability map's "overtime alerts" are removed from V1; the footer and `tracker`'s ring already show progress past the target. |
+| D13 | Notification timing | Break reminders are **scheduled ahead** as `UNNotificationRequest`s with time-interval triggers, computed by a pure planner from the session and the settings; nothing polls for them. They are re-planned on every session change and settings save, and all cancelled when no session runs. They are planned up to `ReminderPlan.horizon` (12 h) ahead. |
+| D14 | Notification permission | Asked the first time Save stores settings with automation on (macOS shows its prompt; Chrono says so beside the Save button). If denied, the card shows "Notifications are off for Chrono" with a button that opens System Settings › Notifications; idle prompts still appear as an in-app alert when Chrono is frontmost. |
+| D15 | Holidays | **From the public Nager.Date API, cached locally** (decided 2026-12-05), not from the Mac's calendars. Two endpoints on `https://nagerholidays.com/api` (decided 2026-12-05), HTTPS only: `GET /api/v3/AvailableCountries` (`countryCode`, `name`) and `GET /api/v3/PublicHolidays/{year}/{countryCode}` (`date`, `localName`, `name`, `global`, `counties`, `types`). Both were checked on 2026-12-05 (HTTP 200, no redirect, no API key; the docs state "No Rate Limits"). The docs page documents a newer `GET /api/v4/Holidays/{countryCode}/{year}` (`nationalHoliday`, `subdivisionCodes`, `holidayTypes`, English `name` only) but no v4 country list, so V1 uses v3 for both; moving the holiday call to v4 later changes only the client and its fixtures. The user picks a **country**, then optionally a **region** (ISO 3166-2 code such as `DE-BY`, taken from the `counties` found in that country's data; "Whole country" = national holidays only). A holiday applies when `types` contains `Public` and it is `global` or its `counties` contain the region. With "Adjust weekly quota for holidays" on, a holiday on an active day has target 0 and that week's target drops by that day's hours. No country chosen = no holidays. The design's flag and "Calendar Subscription URL" are not built (map interpretation 10). |
+| D16 | Network | **The only network access in Chrono** (exception to foundation's Never, decided 2026-12-05). One client, `NagerHolidayClient` in `ChronoSystem`, the only file allowed to use `URLSession` (a `CONSTRAINTS.md` B8 exception with owner and expiry, in its own commit). It sends nothing but the year and country code in the path: an ephemeral `URLSessionConfiguration` (no cookies, cache or credentials), a generic `User-Agent: Chrono`, a 15 s timeout, and a response size cap of 1 MB. Responses are decoded strictly and validated (dates parse, codes match `[A-Z]{2}` / `[A-Z]{2}-[A-Z0-9]{1,3}`, names ≤ 200 characters); anything else is rejected and the cache is kept. Adds the **`com.apple.security.network.client`** entitlement; the calendars entitlement is **not** added. |
+| D17 | When Chrono fetches | Only: (a) when the user opens the country picker and the country list isn't cached; (b) when the user saves a new country (current and next year); (c) when the user presses Refresh; (d) once a day at most, at launch or on a day change, if the cache lacks the current or next year for the saved country (so the new year's holidays arrive in December). A failed fetch keeps the cache and shows "Couldn't update holidays · Last updated 5 Dec 2026 · Retry". Nothing is fetched while no country is chosen. |
+| D18 | Holiday cache | Stored in Chrono's database (`holidayCountry`, `publicHoliday`, migration `"v4"`) per country and year, **unfiltered**, so changing the region works offline. A fetch replaces that country-year's rows in one transaction. Holidays are reference data, not user data: they may be logged and are excluded from exports. |
+| D19 | Region names | The API gives region codes only. The picker shows `Bavaria (DE-BY)` where a name is known from a bundled table for Germany's 16 states (String Catalog), and the bare code elsewhere. More name tables can be added later without a schema change. |
+| D20 | Target overrides | Map interpretation 16. A per-day target set from `timeline`'s daily breakdown wins over everything else for that day, holiday included. Stored in a `targetOverride` table keyed by local day (`yyyy-MM-dd`), 0–16 h. Removing it restores the computed target. `schedule` owns the table, store and rules; `timeline` owns the UI. |
+| D21 | Which time counts as "logged today" | Same rule as `tags` D4: an entry counts toward the day **in which it starts**, plus the running session's active time for today. One pure rule, `LoggedTime`, used by the footer and (later) `tracker`. |
+| D22 | Footer card | "Focus Target" over `6h 40m / 8h` (`DurationFormat.compact`), and a dot in the accent colour while a session runs, muted otherwise. On a day with target 0 it reads `6h 40m / day off`. It redraws once a minute through `TimelineView(.everyMinute)` only while a session runs (NFR AR7); otherwise on changes. Not a button in V1. |
+| D23 | Migration order | `tags` lands first (`"v3"`, `SPEC-tags.md` D16); `schedule` takes `"v4"`. |
+
+## Domain Model (`ChronoCore/Schedule`, pure and `Sendable`)
+
+```swift
+/// Everything on the Schedule & Workweek screen. Stored as JSON under `SettingKey.schedule`
+/// ("schedule.settings"), one value, so a save is atomic (D1).
+public struct ScheduleSettings: Codable, Sendable, Equatable {
+    public var activeDays: Set<Weekday>                 // D2, never empty
+    public var weeklyTarget: Duration                   // D3, D4
+    public var distribution: Distribution               // D3
+    public var coreWindow: CoreWindow                   // D5
+    public var automation: Automation                   // D6–D10
+    public var holidays: HolidaySettings                // D15
+}
+
+public enum Distribution: Codable, Sendable, Equatable {
+    case even
+    case flexible([Weekday: Duration])                  // one value per active day, summing to weeklyTarget
+}
+
+public struct Automation: Codable, Sendable, Equatable {
+    public var isEnabled: Bool                          // D6 master switch
+    public var lunch: LunchRule                         // D9
+    public var idleThreshold: IdleThreshold             // D10: .two, .five, .ten, .fifteen, .thirty
+    public var rhythm: BreakRhythm                      // D7: .standard, .pomodoro, .deepSprint
+}
+
+public struct HolidaySettings: Codable, Sendable, Equatable {
+    public var region: HolidayRegion?                   // nil = no holidays
+    public var adjustsQuota: Bool
+}
+
+/// A country (ISO 3166-1 alpha-2) and optionally one of its subdivisions (ISO 3166-2), D15.
+public struct HolidayRegion: Codable, Sendable, Hashable {
+    public var countryCode: String                      // "DE"
+    public var subdivisionCode: String?                 // "DE-BY"; nil = whole country
+}
+
+/// One public holiday as cached (D18), before filtering by region.
+public struct PublicHoliday: Codable, Sendable, Equatable {
+    public var day: DayKey
+    public var localName: String
+    public var name: String
+    public var subdivisionCodes: [String]?              // nil = nationwide (`global`)
+}
+
+/// 1 = Sunday … 7 = Saturday, as `Calendar.component(.weekday, …)` returns.
+public enum Weekday: Int, Codable, Sendable, CaseIterable { case sunday = 1, monday, tuesday, wednesday, thursday, friday, saturday }
+
+/// A time of day in minutes since midnight, in 15 min steps (D5).
+public struct TimeOfDay: Codable, Sendable, Comparable { public var minutes: Int }
+public struct CoreWindow: Codable, Sendable, Equatable { public var start: TimeOfDay; public var end: TimeOfDay }
+
+/// A local calendar day, independent of time zone: the key for overrides and holidays.
+public struct DayKey: Hashable, Codable, Sendable, Comparable { public var year, month, day: Int }
+```
+
+`ScheduleDefaults.settings`: Monday–Friday, 40 h, Even, core 09:00–17:30, automation on, lunch 45 min after 5 h, idle 5 min, Standard rhythm, no holiday region, adjust off.
+
+`ScheduleSettings.validated() throws(ScheduleValidationError)`: `.noActiveDays`, `.weeklyTargetOutOfRange`, `.dailyTargetOutOfRange(Weekday)`, `.flexibleSumMismatch(difference: Duration)`, `.flexibleDayNotActive(Weekday)`, `.invalidCoreWindow`, `.lunchOutOfRange`, `.invalidRegion` (codes not matching D16's patterns, or a subdivision of another country). A stored value that fails to decode or validate is treated like an unreadable theme (app-shell): defaults are used, an error is logged and shown on the screen, and the stored value is left alone until the user saves.
+
+### Rules
+
+| Type | Function | Rule |
+|---|---|---|
+| `WorkweekRules` | `dailyTargets(of:) -> [Weekday: Duration]` | D3: the even split with leftover seconds to the earliest active days (in `firstWeekday` order), or the flexible values; inactive days 0 |
+| `HolidayRules` | `applicable(_ holidays: [PublicHoliday], in region: HolidayRegion) -> Set<DayKey>` | D15: nationwide, or listing the region's code; "whole country" = nationwide only |
+| | `subdivisions(in: [PublicHoliday]) -> [String]` | the sorted, distinct region codes found in a country's data (D15, D19) |
+| `DailyTarget` | `target(on: DayKey, settings:, holidays: Set<DayKey>, overrides: [DayKey: Duration], calendar:)` | override if any (D20), else 0 on a holiday when `adjustsQuota` (D15), else the weekday's daily target |
+| | `weeklyTarget(containing: Date, …)` | sum of `target(on:)` over the calendar week (D3 sums exactly when nothing is adjusted) |
+| `CapacitySummary` | `make(settings:, holidays:, today:, calendar:)` | the four tiles: weekly target + active days; daily pace (average active day) + distribution; next holiday on an active day (date, week number, −hours) or "None"; daily rest (D8) |
+| `LoggedTime` | `today(entries:, session:, at:, calendar:)` | D21 |
+| `LunchRule` | `proposedDeduction(for: ActiveSession, at:) -> Duration?` | D9; `nil` when automation is off |
+| `ReminderPlanner` | `plan(session:, settings:, now:) -> [PlannedReminder]` | D7, D13: a break reminder at each multiple of *work* after the last boundary, within the horizon; none for a paused session or with automation off |
+| `IdleRules` | `idleStart(lastInput:, sleepStart:)`, `shouldPrompt(idle:, threshold:)`, `merge(_:_:)` | D10, D11 |
+| `HolidayRefreshRules` | `yearsToFetch(region:, cachedYears:, lastAttempt:, today:, calendar:)` | D17 (d): the current and next year when missing, at most one attempt per day |
+| `UpcomingHolidays` | `next(_ count: 3, from:, holidays:, activeDays:, …)` | the screen's "Upcoming Observed Days": applicable holidays on active days, with the day's target ("−8.0h") when adjusting |
+
+### Services and ports
+
+```swift
+/// Fetches holiday data (ChronoSystem: `NagerHolidayClient`, the only `URLSession` user, D16; Fakes: fixtures).
+public protocol HolidaySource: Sendable {
+    func countries() async throws(HolidayFetchError) -> [HolidayCountry]                          // code, name
+    func holidays(year: Int, countryCode: String) async throws(HolidayFetchError) -> [PublicHoliday]
+}
+
+public enum HolidayFetchError: Error, Equatable, Sendable {
+    case offline, timedOut, httpStatus(Int), invalidResponse, tooLarge, unknownCountry
+}
+
+/// The local holiday cache (D18). GRDB and in-memory, with contract tests like every store.
+public protocol HolidayStore: Sendable {
+    func countries() async throws -> [HolidayCountry]
+    func replaceCountries(_ countries: [HolidayCountry]) async throws
+    func holidays(countryCode: String, years: ClosedRange<Int>) async throws -> [PublicHoliday]
+    func replaceHolidays(_ holidays: [PublicHoliday], countryCode: String, year: Int, fetchedAt: Date) async throws
+    func cachedYears(countryCode: String) async throws -> [Int: Date]                          // year → fetchedAt
+    func observeHolidays(countryCode: String) -> AsyncThrowingStream<[PublicHoliday], any Error>
+}
+
+/// Delivers break reminders and the idle prompt (ChronoSystem: UserNotifications; Fakes: recorder).
+public protocol ReminderCenter: Sendable {
+    func authorization() async -> ReminderAuthorization
+    func requestAuthorization() async -> ReminderAuthorization
+    func replacePlanned(with reminders: [PlannedReminder]) async     // cancels the rest
+    func showIdlePrompt(_ prompt: IdlePrompt) async
+    func withdrawIdlePrompt() async
+    func idleAnswers() -> AsyncStream<IdleAnswer>                    // .keep, .removeIdle, .split, with the prompt id
+}
+
+/// HID idle seconds and sleep/wake (ChronoSystem: CGEventSource + NSWorkspace; Fakes: scripted).
+public protocol IdleSource: Sendable {
+    func secondsSinceLastInput() -> Duration
+    func sleepEvents() -> AsyncStream<SleepEvent>                    // .willSleep(Date), .didWake(Date)
+}
+
+/// Per-day target overrides (D20). GRDB and in-memory, with contract tests like every store.
+public protocol TargetOverrideStore: Sendable {
+    func overrides(in interval: ClosedRange<DayKey>) async throws -> [DayKey: Duration]
+    func setOverride(_ target: Duration?, for day: DayKey) async throws          // nil removes
+    func observeOverrides(in interval: ClosedRange<DayKey>) -> AsyncThrowingStream<[DayKey: Duration], any Error>
+}
+```
+
+- `TargetOverrideStore` and `HolidayStore` join `Stores` as `targetOverrides` and `holidays`.
+- `SettingsStore` gains `observeValue(_:for:) -> AsyncThrowingStream<T?, any Error>` (GRDB `ValueObservation` on the key's row; the fake emits on `setValue`), so a save updates the footer, the tracker ring and the planner at once.
+- `HolidaySync` (`actor`, `ChronoCore/Schedule`): the only caller of `HolidaySource`. It performs D17's fetches, writes the cache, and publishes the state the screen shows (idle, fetching, failed with the last success time). Concurrent requests for the same country-year share one fetch.
+- `DailyTargetService` (`actor`, `ChronoCore/Schedule`): combines settings, overrides and cached holidays into `target(on:)`, `targets(in:)`, `weeklyTarget(containing:)` and `observeTargets(in:)` for every consumer module. It is the one public way to ask for a target. It never fetches: it reads the cache only.
+- `ScheduleAutomation` (`actor`, `ChronoCore/Schedule`): started once by the composition root. It observes the session and the settings; re-plans break reminders (D13); runs the idle loop only while a session runs (D10); turns answers into `TimerService` calls (D11); and asks `HolidaySync` for the daily check (D17 d) on launch and day change.
+- `IdleMonitor`'s polling uses `Task.sleep` on a `ContinuousClock`. This is **not** timekeeping (timer-core's "Never" is about counting active time): every time comes from `TimeSource`, and the loop exists only while a session runs.
+
+## Schema v4 (migration `"v4"`)
+
+```sql
+CREATE TABLE targetOverride (
+  day           TEXT PRIMARY KEY NOT NULL CHECK (day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  targetSeconds INTEGER NOT NULL CHECK (targetSeconds BETWEEN 0 AND 57600)
+);
+
+CREATE TABLE holidayCountry (                 -- D18: the API's country list
+  code TEXT PRIMARY KEY NOT NULL CHECK (code GLOB '[A-Z][A-Z]'),
+  name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 200)
+);
+
+CREATE TABLE holidayYear (                    -- one row per fetched country-year
+  countryCode TEXT NOT NULL CHECK (countryCode GLOB '[A-Z][A-Z]'),
+  year        INTEGER NOT NULL,
+  fetchedAt   DATETIME NOT NULL,
+  PRIMARY KEY (countryCode, year)
+);
+
+CREATE TABLE publicHoliday (
+  countryCode      TEXT NOT NULL,
+  year             INTEGER NOT NULL,
+  day              TEXT NOT NULL CHECK (day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  localName        TEXT NOT NULL CHECK (length(localName) BETWEEN 1 AND 200),
+  name             TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 200),
+  subdivisionCodes TEXT,                      -- JSON array, NULL = nationwide
+  FOREIGN KEY (countryCode, year) REFERENCES holidayYear(countryCode, year) ON DELETE CASCADE
+);
+CREATE INDEX publicHoliday_country_day ON publicHoliday(countryCode, day);
+```
+
+Settings need no schema: they are one row in `setting`. Only `Public` holidays are stored (D15). The same day may hold two rows (two regional holidays); that is allowed.
+
+## Screens
+
+All views live in `ChronoFeatures/Schedule/`. View models: `ScheduleScreenViewModel` (draft, validation, save, reset, permissions), `HolidaysViewModel` (pickers, refresh state, upcoming days), `FocusTargetViewModel` (footer), `IdlePromptViewModel` (the in-app alert).
+
+**Header:** breadcrumb "Preferences › Schedule & Workweek", title, subtitle; Reset Defaults (secondary pill) and Save Changes (primary pill, disabled when the draft equals the stored value or is invalid). "Unsaved changes" beside them while the draft differs (D1). Save errors show an alert and keep the draft.
+
+**Left column**
+- *Workweek & Capacity* card: Active Days (seven chips in `firstWeekday` order: day, hours or OFF; click toggles active; in Flexible, clicking an active chip opens a popover with an hours stepper and "Day off"), the summary "5 days · 8.0h/day avg" or the Flexible difference (D3); Weekly Target Hours (value, ▲▼ stepper, Quick Presets); Daily Distribution segmented control "Even (8.0h/day) | Flexible"; Core Focus Window chip and bar (D5).
+- *Automatic Breaks & Ergonomics* card with its master switch (D6): Mandatory Lunch Deduction ("Deduct 45m after 5.0 continuous hours", Configure popover), System Idle Threshold (menu of D10's options), Micro-Break Rhythm (three selectable tiles), and the notification-permission row when needed (D14).
+
+**Right column**
+- *Statutory Holidays* card: a country picker (searchable, from the cached list, fetched on first open per D17 a) and a region picker ("Whole country" plus the codes found, named per D19); the subtitle "13 public holidays in 2026"; "Adjust weekly quota for holidays" switch with "Reduces weekly capacity by 8.0h per observed holiday" (the average active day); Upcoming Observed Days (next three, with the year range of the list); a status line "Updated 5 Dec 2026 · Refresh", or the failure text with Retry (D17); and a small credit "Holiday data: Nager.Date". The region is part of the draft; the fetch for a new country starts on Save (D17 b), and the picker shows the region list once the data is there.
+- *Capacity Summary* card: the four tiles from `CapacitySummary`, computed from the **draft**, so they preview a change before Save (using whatever holidays are cached for the drafted region).
+
+**Footer slot** (D22): `FocusTargetCard` in `ShellContent.sidebarFooter`.
+
+**Idle alert** (D11): attached to the main window's root by the composition root, driven by `IdlePromptViewModel`.
+
+**Wiring** (`App/`): builds `HolidaySync`, `DailyTargetService` and `ScheduleAutomation` with the system adapters, or with fakes under `-ChronoInMemoryStore YES`, so UI tests never touch the network or see a permission prompt. It fills `screens[.schedule]` and `sidebarFooter`, and keeps the screen view model for the app's lifetime (D1).
+
+## Code Style (additions)
+
+```swift
+public enum WorkweekRules {
+    /// The even split, in whole seconds. Leftover seconds go one each to the earliest active days, so the days
+    /// always add up to the weekly target exactly (D3).
+    public static func evenSplit(of weekly: Duration, over days: [Weekday]) -> [Weekday: Duration] {
+        guard !days.isEmpty else { return [:] }
+        let total = weekly.wholeSeconds
+        let (share, leftover) = total.quotientAndRemainder(dividingBy: Int64(days.count))
+        return Dictionary(uniqueKeysWithValues: days.enumerated().map { index, day in
+            (day, .seconds(share + (index < leftover ? 1 : 0)))
+        })
+    }
+}
+```
+
+- Every limit, default, option and preset is a named constant in `ScheduleLimits`, `ScheduleDefaults`, `IdleThreshold`, `BreakRhythm` (NFR MN2); notification identifiers and category/action ids in `ReminderID`; the API host, paths, timeout and size cap in `NagerAPI` (NFR MN4).
+- `DurationFormat.decimalHours` (`8.0h`, `37.5h`, locale-aware) joins `ChronoCore/Format`. Times of day use `Date.FormatStyle` with the locale's 12/24 h (NFR MN6).
+- `LogCategory.schedule`: save, reset, permission results, reminder plans (counts and times), idle detections (durations) and answers, and holiday fetches (country, year, status, row count, duration) at `.notice`; failures at `.error` (NFR QA5, QA9).
+
+## Testing Strategy (additions)
+
+No test touches the real network. `NagerHolidayClient` is tested through a `URLProtocol` stub serving recorded fixtures (a real 2026 `DE` response, the country list) and broken ones.
+
+| Level | Location | Covers |
+|---|---|---|
+| Model | `ChronoCoreTests/Schedule/ScheduleSettingsTests` | Every validation case and boundary (D2–D5, D9, region codes); Codable round-trip; defaults are valid |
+| Rules | `ChronoCoreTests/Schedule/*` | Even split (40/5, 37.5/5, 40/3, 37.5/7 summing exactly); Flexible mismatch; `HolidayRules` (nationwide, regional, whole country, non-`Public` excluded); `DailyTarget` precedence (override > holiday > weekday), with adjust on and off, and across DST; `weeklyTarget` with a holiday; `CapacitySummary` (design values, D8 for all three rhythms); `LoggedTime` (entry crossing midnight, running session); `LunchRule` (below threshold, a long enough pause, a too-short pause, automation off); `ReminderPlanner` (after start and after a resume, repetition, horizon, paused → nothing); `IdleRules` (sleep vs input, merge); `HolidayRefreshRules` (missing years, already tried today, December fetch of next year); `UpcomingHolidays` |
+| Adapter | `ChronoSystemTests/NagerHolidayClientTests` | Decoding the fixtures; `global`/`counties`/`types` mapping; only `Public` kept; HTTP 404 → `.unknownCountry`, 5xx → `.httpStatus`; malformed JSON, a bad date, an over-long name, a bad code → `.invalidResponse`; > 1 MB → `.tooLarge`; timeout and offline; the request has no cookies or extra headers and its URL contains only the year and country code |
+| Service | `ChronoCoreTests/Schedule/HolidaySyncTests`, `ScheduleAutomationTests` | With fakes and `FixedTimeSource`: each D17 trigger fetches exactly what it should, a failure keeps the cache and reports the last success, two simultaneous requests make one fetch, nothing is fetched without a region; reminder plans are replaced on start, pause, commit and save and cleared without a session; scripted idle → prompt → each answer calls the right `TimerService` command; a paused or replaced session drops the prompt; two idle periods merge; nothing polls without a running session |
+| Contract | `ChronoDataTests/TargetOverrideStoreContractTests`, `HolidayStoreContractTests`, `SettingsStoreContractTests` | On `.grdb` and `.inMemory`: overrides set, replace, remove, range query, observation; holidays replace per country-year atomically, keep other years, report `cachedYears`, observe; `observeValue` emits at once and within 1 s of `setValue` |
+| Migration | `ChronoDataTests/MigrationTests` | `"v4"` from a v3 fixture; everything else unchanged; `CHECK` limits match `ScheduleLimits`; `foreign_key_check` empty |
+| View model | `ChronoFeaturesTests/Schedule/*` | Draft edits, Save enabled only when changed and valid, Save writes once, Reset Defaults doesn't save, unsaved state survives re-creating the view, unreadable stored value, permission row, holiday card states (no region, fetching, fetched, failed with Retry, offline with cache), region names (D19), capacity summary follows the draft, footer values and day-off text |
+| Rendering | `ChronoFeaturesTests/ScheduleRenderingTests` | Screen (Even, Flexible with mismatch, automation off, holidays failed), footer card and idle alert, both themes |
+| UI smoke | `AppUITests/ScheduleFlowTests` | ⌘, opens the screen; set 37.5 h with the preset; Save; the footer reads `/ 7h 30m`; choose Germany / DE-BY from the fake source; with `performAccessibilityAudit()`. Runs with fake holiday and reminder adapters |
+
+## Boundaries (differences from foundation and timer-core)
+
+- **Always:**
+  - Ask `DailyTargetService` for a target; no other module computes one.
+  - Change a session only through `TimerService`, and only after the user answered a prompt.
+  - Go to the network only through `HolidaySync` → `NagerHolidayClient`, only on D17's triggers.
+  - Request Notifications access only from a user action (D14), never at launch.
+- **Ask first:**
+  - Pausing or committing a session automatically for any reason (timer-core boundary).
+  - Adding a break `PauseKind` (D7 keeps breaks as reminders).
+  - Any other host, endpoint, request parameter or header; any further entitlement.
+- **Never:**
+  - Send user data over the network: no entries, tags, settings, identifiers or analytics. The request carries only a year and a country code.
+  - Apply a lunch deduction or remove idle time without the user's confirmation.
+  - Fetch on a timer, in the background, or while no region is chosen.
+  - Poll anything while no session runs.
+
+## Success Criteria
+
+1. With no stored value, the screen shows the defaults: Mon–Fri 8.0h, 40.0 hrs, Even, 09:00–17:30, lunch 45m after 5.0h, idle 5 min, Standard, no holiday region, and the capacity tiles "40h 00m · 5 active days", "8.0 h/day · Even allocation", "Next Holiday · None", "Daily Rest 1h 20m".
+2. Draft and save (D1): choosing the 37.5 h preset enables Save and shows "Unsaved changes"; switching to Timer and back keeps it; Save writes one `setting` row, and the footer shows `/ 7h 30m` within 1 s; Reset Defaults then shows 40 h in the draft without writing.
+3. Even split (D3): 37.5 h over 7 days gives days that add up to exactly 135,000 s. Flexible: Mon–Thu 9 h and Fri 3 h with a 40 h target shows "39.0 of 40.0 h · 1.0 h left" and Save stays disabled; Fri 4 h enables it.
+4. Targets: with Mon–Fri 8 h, a holiday on Wednesday and adjust on, Wednesday's target is 0 and the week's 32 h; with adjust off, 8 h and 40 h; an override of 6 h on that Wednesday wins (6 h, week 38 h); removing it restores 0. A Saturday holiday changes nothing.
+5. Footer: 6h 40m logged today (one 6h 10m entry and a running session at 30 min), target 8 h → "6h 40m / 8h" with the accent dot; a minute later "6h 41m / 8h". On Saturday with no target: "… / day off".
+6. Break reminders (D7): a session started 09:00 with Standard plans reminders at 09:50, 10:40, … up to 12 h ahead; pausing at 09:30 and resuming at 09:40 re-plans the first one to 10:30; committing removes all.
+7. Idle (D10, D11): a session runs from 09:00; the fake source reports no input from 11:00 and input again at 11:32. A prompt for 11:00–11:32 appears; Remove Idle Time gives an `idle` pause 11:00–11:32; Split Here commits 09:00–11:00 and starts an empty session; Keep changes nothing. A sleep from 12:00 to 12:20 with a 5 min threshold prompts the same way. With the session paused at 11:10, no prompt appears. With no session, the monitor doesn't run.
+8. Lunch (D9): a 6 h session without pauses → 45 min proposed; with a 50 min pause → `nil`; with a 30 min pause → 45 min; a 4h 50m session → `nil`; automation off → `nil`.
+9. Holidays (D15–D19), with the recorded 2026 `DE` fixture: choosing Germany and Bavaria (`DE-BY`) and saving fetches 2026 and 2027 once; Epiphany (6 Jan, `DE-BW`/`DE-BY`/`DE-ST`) applies, a holiday listed only for other states does not, and "Whole country" keeps only nationwide ones. Switching the region to `DE-BE` offline works from the cache. A failed refresh keeps the cached holidays and shows the last update date with Retry. In December, the first launch of the day fetches the next year if it is missing, and a second launch that day doesn't try again.
+10. Network (D16): the client's requests (seen by the `URLProtocol` stub) go only to `https://nagerholidays.com/api/v3/…`, carry no cookie or extra header, and contain only the year and country code. `grep -rn URLSession Packages/ChronoKit/Sources App` finds only `NagerHolidayClient.swift`, which `CONSTRAINTS.md` lists as a B8 exception. `codesign -d --entitlements -` on a build shows `com.apple.security.network.client` and no calendars entitlement.
+11. Migration `"v4"` adds the four tables; v3 data is unchanged; `foreign_key_check` is empty.
+12. Energy (NFR QA2): with no session, no schedule task wakes (verified in `ScheduleAutomationTests` with the scripted source and once by hand with Activity Monitor). Performance: `DailyTargetService.targets(in:)` for a year in under 20 ms with 50 overrides and two years of cached holidays. Measured once and recorded in `CONSTRAINTS.md`.
+13. `make check-task` is green; `ChronoCore`/`ChronoData` coverage ≥ 95% and the schedule view-model files ≥ 90%; no new B1–B20 or floor finding beyond the recorded B8 exception; every string in the catalog and every identifier a typed constant; `SPEC-persistence.md` and the capability map (interpretations 4, 14 and 16 confirmed) are updated.
+
+## Out of Scope (Deferred)
+
+- **Overtime alerts** (D12): removed from V1.
+- **Taking a break from the reminder** (pausing with a `break` pause kind): D7 keeps reminders only; it needs a migration and touches exports.
+- **Custom break rhythms** beyond the three presets.
+- **Enforcing the core focus window** (reminders only inside it, or shading in `tracker`): stored for `timeline` and later use.
+- **Auto-pause on idle**: not in V1 (map interpretation 4).
+- **A "discard changes?" prompt when leaving the screen or quitting**: needs a shell API (D1).
+- **Region names outside Germany** (D19), and holiday sources other than Nager.Date.
+- **Per-week weekly-target overrides** (only per-day overrides, D20).
+
+## Open Questions
+
+None. Before the client is written, the plan's first task reads `https://nagerholidays.com/legal/termsofservice` and records what it says about data use here; if the terms forbid this use, the fallback is built-in holiday rules for Germany (offline), which comes back to you first.
