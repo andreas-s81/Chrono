@@ -103,9 +103,9 @@ Source: `tasks/plan.md`, `spec/SPEC-design-system.md`. Each task finishes with `
 **Description:** Add `TagPill` (`#name`, tag colour at 20% fill, mono font, `.regular`/`.compact`), `ColorDot`, `Keycap` and `StatusBadge`. The badge's dot pulses while recording, unless Reduce Motion is on. Its text is uppercased: "Recording active", "Timer paused" or "Idle".
 
 **Acceptance criteria:**
-- [ ] `TagPill(name: "deepwork")` shows `#deepwork`. An invalid hex colour falls back to `accentTertiary`, with no crash. The accessibility label is "Tag deepwork".
-- [ ] `StatusBadge` gives the right text, colour token and `shouldPulse` for each state: pulsing only for recording, and only without Reduce Motion (criterion 7).
-- [ ] `Keycap("⌘1")` has the accessibility label "Command 1". Labels map ⌘ ⌥ ⇧ ⌃ ⏎ and Space to words.
+- [x] `TagPill(name: "deepwork")` shows `#deepwork`. An invalid hex colour falls back to `accentTertiary`, with no crash. The accessibility label is "Tag deepwork".
+- [x] `StatusBadge` gives the right text, colour token and `shouldPulse` for each state: pulsing only for recording, and only without Reduce Motion (criterion 7).
+- [x] `Keycap("⌘1")` has the accessibility label "Command 1". Labels map ⌘ ⌥ ⇧ ⌃ ⏎ and Space to words.
 
 **Verification:** `make test-unit`; `make lint`; previews compile
 **Dependencies:** Task 3
