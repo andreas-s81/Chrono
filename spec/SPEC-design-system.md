@@ -179,7 +179,7 @@ Each component is used by at least two modules, takes its styling only from the 
 | Unit | `Tests/ChronoDesignTests/ContrastTests` | WCAG contrast ratios for the pairs in Accessibility, computed from the tokens. |
 | Unit | `Tests/ChronoDesignTests/ColorHexTests` | `Color(hex:)` with valid, lowercase, 8-digit and invalid input. |
 | Unit | `Tests/ChronoDesignTests/FontTests` | After `ChronoFonts.register()`, all 8 PostScript names resolve through `NSFont(name:size:)`. Registering twice is harmless. |
-| Rendering | `Tests/ChronoDesignTests/GalleryRenderingTests` | `ImageRenderer` renders `DesignGalleryView` in both themes without failing. With `CHRONO_GALLERY_DIR` set, it writes `gallery-obsidian.png` and `gallery-tokyo-night.png` there. |
+| Rendering | `Tests/ChronoDesignTests/GalleryRenderingTests` | `DesignGalleryView` renders in both themes without failing, through `NSHostingView` at scale 2 (`ImageRenderer` draws AppKit-backed controls such as `TextField` as a placeholder). With `CHRONO_GALLERY_DIR` set, it writes `gallery-obsidian.png` and `gallery-tokyo-night.png` there. |
 
 New command: `make gallery` renders both PNGs to `build/gallery/` for visual review against `screen.png`.
 

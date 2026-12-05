@@ -110,7 +110,7 @@ private struct ChronoButton: View {
             Button("Start") {}.buttonStyle(.chrono(.primary))
             Button("Stop & Commit ⌘⏎") {}.buttonStyle(.chrono(.secondary))
             Button("Delete") {}.buttonStyle(.chrono(.destructive))
-            Button("Disabled") {}.buttonStyle(.chrono(.primary)).environment(\.isEnabled, false)
+            Button("Disabled") {}.buttonStyle(.chrono(.primary)).disabled(true)
         }
     }
 }

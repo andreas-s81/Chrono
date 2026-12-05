@@ -34,6 +34,13 @@ public struct RGBA: Sendable, Hashable {
         }
     }
 
+    /// `#rrggbb`, or `#rrggbbaa` when translucent (alpha rounded to the nearest byte). For labels such as the
+    /// gallery's swatches and for storing user colours.
+    public var hexString: String {
+        let rgb = String(format: "#%02x%02x%02x", red, green, blue)
+        return alpha < 1 ? rgb + String(format: "%02x", Int((alpha * 255).rounded())) : rgb
+    }
+
     /// `0xRRGGBB`, for the theme tables.
     init(_ rgb: UInt32, alpha: Double = 1) {
         self.init(

@@ -142,13 +142,13 @@ Source: `tasks/plan.md`, `spec/SPEC-design-system.md`. Each task finishes with `
 **Description:**
 - Add `DesignGalleryView`, which shows every token swatch (with name and hex), all 10 text styles, and all 13 components in every state listed in criterion 4, for one theme.
 - Add a `#Preview` per theme.
-- Add `GalleryRenderingTests`, which renders both themes with `ImageRenderer` at scale 2 and writes PNGs when `CHRONO_GALLERY_DIR` is set.
+- Add `GalleryRenderingTests`, which renders both themes at scale 2 and writes PNGs when `CHRONO_GALLERY_DIR` is set. It renders through `NSHostingView`, the plan's fallback, because `ImageRenderer` draws `TextField` as a placeholder.
 - Add `make gallery`.
 
 **Acceptance criteria:**
-- [ ] Rendering both themes gives non-empty images, at least 1000 pt wide, with fonts registered.
-- [ ] `make gallery` writes `build/gallery/gallery-obsidian.png` and `gallery-tokyo-night.png`.
-- [ ] The gallery lists all 16 tokens, 10 styles and 13 components. A test counts the gallery's section model, so nothing can be left out silently.
+- [x] Rendering both themes gives non-empty images, at least 1000 pt wide, with fonts registered.
+- [x] `make gallery` writes `build/gallery/gallery-obsidian.png` and `gallery-tokyo-night.png`.
+- [x] The gallery lists all 16 tokens, 10 styles and 13 components. A test counts the gallery's section model, so nothing can be left out silently.
 
 **Verification:** `make test-unit`; `make gallery`, then open the PNGs
 **Dependencies:** Tasks 4–6
