@@ -38,17 +38,17 @@ Source: `tasks/plan.md`, `spec/SPEC-design-system.md`. Each task finishes with `
 
 **Description:**
 - Download the 8 TTFs and 2 `OFL.txt` files from the pinned sources (plan → Architecture Decisions) into `ChronoDesign/Resources/Fonts/`, and write `SOURCES.md` with each file's URL and SHA-256.
-- Add `resources: [.process("Resources")]` to the target.
+- Add `resources: [.copy("Resources/Fonts")]` to the target (one folder per family; `.process` would flatten them and the two `OFL.txt` files would clash).
 - Add `ChronoFonts.register()`: process scope, idempotent, falls back and logs on failure.
 - Add `ChronoTextStyle` (the spec's 10 styles: font, size, weight, tracking, uppercase, tabular figures) and the `.chronoFont(_:)` view modifier.
 
 **Acceptance criteria:**
-- [ ] `FontTests`:
+- [x] `FontTests`:
   - after `register()`, all 8 PostScript names resolve with `NSFont(name:size:)`;
   - calling `register()` twice is harmless;
   - every file's SHA-256 matches `SOURCES.md`.
-- [ ] `TypographyTests`: each style's size, weight, tracking and casing match the spec table. `hero`, `popoverClock`, `metric` and `monoCaption` use JetBrains Mono with tabular figures, and the rest use Hanken Grotesk.
-- [ ] Both `OFL.txt` files are present, and the font files are not renamed or modified.
+- [x] `TypographyTests`: each style's size, weight, tracking and casing match the spec table. `hero`, `popoverClock`, `metric` and `monoCaption` use JetBrains Mono with tabular figures, and the rest use Hanken Grotesk.
+- [x] Both `OFL.txt` files are present, and the font files are not renamed or modified.
 
 **Verification:** `make test-unit`; `make lint`
 **Dependencies:** None

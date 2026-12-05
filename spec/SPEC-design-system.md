@@ -76,7 +76,7 @@ Tag colours are user data, so they don't change with the theme.
 - Fonts are bundled from their official sources under the SIL Open Font License (interpretation 11):
   - Hanken Grotesk: Regular, Medium, SemiBold, Bold;
   - JetBrains Mono: Regular, Medium, SemiBold, Bold.
-- They live in `ChronoDesign/Resources/Fonts/` with `OFL.txt` for each family. `SOURCES.md` records each file's URL, version and SHA-256.
+- They live in `ChronoDesign/Resources/Fonts/<Family>/` with `OFL.txt` for each family. `SOURCES.md` records each file's URL, version and SHA-256.
 - `ChronoFonts.register()` registers them once at launch through `CTFontManagerRegisterFontsForURL`, in process scope. If registration fails, the styles fall back to SF Pro and SF Mono and a warning is logged. Nothing crashes.
 
 ### Spacing, radius, elevation, motion
@@ -183,7 +183,7 @@ Each component is used by at least two modules, takes its styling only from the 
 
 New command: `make gallery` renders both PNGs to `build/gallery/` for visual review against `screen.png`.
 
-`ChronoDesignTests` is a new test target. `ChronoDesign` gains a `resources: [.process("Resources")]` entry for the fonts.
+`ChronoDesignTests` is a new test target. `ChronoDesign` gains a `resources: [.copy("Resources/Fonts")]` entry for the fonts, one folder per family (`HankenGrotesk/`, `JetBrainsMono/`). `.copy` keeps the folders; `.process` would flatten them, and the two `OFL.txt` files would clash.
 
 ## Boundaries (differences from foundation)
 

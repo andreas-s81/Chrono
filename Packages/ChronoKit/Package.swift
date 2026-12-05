@@ -29,8 +29,13 @@ let package = Package(
         ),
         // macOS adapters (EventKit, notifications, hotkey, status item) behind ChronoCore protocols.
         .target(name: "ChronoSystem", dependencies: ["ChronoCore"], swiftSettings: strictSettings),
-        // Theme tokens, typography, shared components.
-        .target(name: "ChronoDesign", swiftSettings: strictSettings),
+        // Theme tokens, typography, shared components. Fonts are copied as a folder: `.process` would flatten
+        // it, and the two families' `OFL.txt` files would clash.
+        .target(
+            name: "ChronoDesign",
+            resources: [.copy("Resources/Fonts")],
+            swiftSettings: strictSettings
+        ),
         // SwiftUI screens and view models. Must not import GRDB, EventKit or Carbon.
         .target(name: "ChronoFeatures", dependencies: ["ChronoCore", "ChronoDesign"], swiftSettings: strictSettings),
 
