@@ -65,7 +65,7 @@ T8 Hex-literal lint, app picks up the theme and fonts
 - [x] `make lint test` green; criteria 1, 2, 3, 6 and 7 covered
 
 ### Phase 2: Components
-- [ ] Task 4: Surface and metric components
+- [x] Task 4: Surface and metric components
 - [ ] Task 5: Label and status components
 - [ ] Task 6: Control components
 

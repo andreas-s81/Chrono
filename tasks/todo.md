@@ -87,9 +87,9 @@ Source: `tasks/plan.md`, `spec/SPEC-design-system.md`. Each task finishes with `
 **Description:** Add `ChronoCard` (`.standard` radius 12 / `.hero` radius 16, `surfaceContainer` fill and a 1 pt `borderSubtle` border), `StatTile`, `SectionHeader`, `EmptyState`, `ChronoProgressBar` and `SegmentedDashes`. Each has a `#Preview` in both themes and accessibility labels and values.
 
 **Acceptance criteria:**
-- [ ] `ChronoProgressBar.clampedFraction` clamps to 0…1 (−0.2 → 0, 1.4 → 1, NaN → 0), and `accessibilityValue` reads "68 percent".
-- [ ] `SegmentedDashes` with `filled: 4, total: 5` gives 4 filled and 1 empty segment. `filled > total` is clamped. Its accessibility value is "4 of 5".
-- [ ] `SectionHeader` shows the count as "5 entries", or "1 entry" for one.
+- [x] `ChronoProgressBar.clampedFraction` clamps to 0…1 (−0.2 → 0, 1.4 → 1, NaN → 0), and `accessibilityValue` reads "68 percent".
+- [x] `SegmentedDashes` with `filled: 4, total: 5` gives 4 filled and 1 empty segment. `filled > total` is clamped. Its accessibility value is "4 of 5".
+- [x] `SectionHeader` shows the count as "5 entries", or "1 entry" for one.
 
 **Verification:** `make test-unit`; `make lint`; previews compile
 **Dependencies:** Task 3
