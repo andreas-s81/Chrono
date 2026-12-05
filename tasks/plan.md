@@ -67,7 +67,7 @@ T8 Hex-literal lint, app picks up the theme and fonts
 ### Phase 2: Components
 - [x] Task 4: Surface and metric components
 - [x] Task 5: Label and status components
-- [ ] Task 6: Control components
+- [x] Task 6: Control components
 
 ### Phase 3: Review surface and guardrails
 - [ ] Task 7: Gallery, rendering test and `make gallery`

@@ -1,0 +1,51 @@
+import SwiftUI
+
+/// A single-line input on `surfaceBase` with a subtle border that turns into an accent ring when focused.
+/// The title is the accessibility label; the prompt shows while the field is empty.
+public struct ChronoTextField: View {
+    @Environment(\.chronoTheme) private var theme
+    @FocusState private var isFocused: Bool
+    @Binding private var text: String
+    /// What VoiceOver calls the field, such as "Current focus item".
+    public let label: String
+    private let prompt: String?
+
+    public init(_ label: String, text: Binding<String>, prompt: String? = nil) {
+        self.label = label
+        self._text = text
+        self.prompt = prompt
+    }
+
+    /// The border's token: the accent while focused.
+    public static func borderToken(isFocused: Bool) -> KeyPath<ColorValues, RGBA> {
+        isFocused ? \.accentPrimary : \.borderSubtle
+    }
+
+    public var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
+        TextField(label, text: $text, prompt: prompt.map { Text($0).foregroundStyle(theme.colors.textMuted) })
+            .textFieldStyle(.plain)
+            .chronoFont(.body)
+            .foregroundStyle(theme.colors.textPrimary)
+            .focused($isFocused)
+            .focusEffectDisabled()
+            .padding(.horizontal, Spacing.lg)
+            .padding(.vertical, Spacing.md)
+            .background(theme.colors.surfaceBase, in: shape)
+            .overlay(
+                shape.strokeBorder(
+                    theme.colors[dynamicMember: Self.borderToken(isFocused: isFocused)], lineWidth: isFocused ? 2 : 1)
+            )
+            .accessibilityLabel(label)
+    }
+}
+
+#Preview("ChronoTextField") {
+    @Previewable @State var focus = "Refactoring telemetry ingestion pipeline"
+    @Previewable @State var empty = ""
+    ThemePreviews {
+        ChronoTextField("Current focus item", text: $focus)
+        ChronoTextField("New tag", text: $empty, prompt: "What are you working on?")
+    }
+    .frame(width: 900)
+}

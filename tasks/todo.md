@@ -126,9 +126,9 @@ Source: `tasks/plan.md`, `spec/SPEC-design-system.md`. Each task finishes with `
 - Add `ChronoSegmentedControl` (generic over a `Hashable` option, keyboard-navigable) and `ChronoTextField` (accent focus ring).
 
 **Acceptance criteria:**
-- [ ] The button variants resolve to the right fill and text tokens (tested through a `resolvedColors(for:theme:)` helper). `glowing` respects Reduce Motion.
-- [ ] `ChronoSegmentedControl` selects an option by click and moves the selection with ← and →, staying within bounds (tested through its selection-moving function).
-- [ ] Every control has an accessibility label. The segmented control works as a picker for VoiceOver (`.accessibilityRepresentation`).
+- [x] The button variants resolve to the right fill and text tokens (tested through a `resolvedColors(for:theme:)` helper). `glowing` respects Reduce Motion.
+- [x] `ChronoSegmentedControl` selects an option by click and moves the selection with ← and →, staying within bounds (tested through its selection-moving function).
+- [x] Every control has an accessibility label. The segmented control works as a picker for VoiceOver (`.accessibilityRepresentation`).
 
 **Verification:** `make test-unit`; `make lint`; previews compile
 **Dependencies:** Task 3
