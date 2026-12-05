@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chrono — Interactive macOS Click-Through Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Hanken Grotesk"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            surface: {
+              base: '#121318',
+              dim: '#0c0d12',
+              low: '#1a1b20',
+              container: '#202127',
+              high: '#282930',
+              border: 'rgba(255, 255, 255, 0.08)',
+            },
+            accent: {
+              primary: '#ff6b35',
+              hover: '#ff814f',
+              glow: 'rgba(255, 107, 53, 0.25)',
+              secondary: '#f9a03f',
+              blue: '#4ea8de',
+              cyan: '#7dcfff',
+              tokyo: '#7aa2f7',
+              purple: '#bb9af7',
+              green: '#2ec4b6',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0c0d12;
+      color: #f4f4f6;
+      font-family: 'Hanken Grotesk', sans-serif;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 9999px;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 16px rgba(255, 107, 53, 0.25); }
+      50% { box-shadow: 0 0 28px rgba(255, 107, 53, 0.55); }
+    }
+    .active-recording-glow {
+      animation: pulseGlow 2.5s infinite ease-in-out;
+    }
+    .pulse-dot {
+      animation: pulseOpacity 1.2s infinite ease-in-out;
+    }
+    @keyframes pulseOpacity {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col overflow-hidden bg-[#0c0d12] text-slate-100">
+
+  <!-- macOS Top System Menu Bar -->
+  <header class="h-8 bg-[#16171d]/90 backdrop-blur-md border-b border-white/5 px-4 flex items-center justify-between text-xs z-50 shrink-0 font-medium tracking-tight">
+    <!-- Left: Apple Logo & App Menus -->
+    <div class="flex items-center gap-4 text-slate-300">
+      <span class="hover:text-white cursor-pointer transition text-sm"></span>
+      <span class="font-bold text-white tracking-wide cursor-pointer flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-[#ff6b35]"></span>
+        Chrono
+      </span>
+      <span class="hover:text-white cursor-pointer transition hidden md:inline text-slate-400">File</span>
+      <span class="hover:text-white cursor-pointer transition hidden md:inline text-slate-400">Edit</span>
+      <span class="hover:text-white cursor-pointer transition hidden md:inline text-slate-400">Timer</span>
+      <span class="hover:text-white cursor-pointer transition hidden md:inline text-slate-400">Window</span>
+      <span class="hover:text-white cursor-pointer transition hidden md:inline text-slate-400">Help</span>
+    </div>
+
+    <!-- Center: Demo Mode Interactive Hint -->
+    <div class="hidden lg:flex items-center gap-2 bg-[#202127]/80 px-2.5 py-0.5 rounded-full border border-white/10 text-[11px] text-slate-300">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+      <span class="font-medium text-slate-200">Interactive Prototype</span>
+      <span class="text-slate-500">•</span>
+      <span class="text-slate-400">Press <kbd class="px-1.5 py-0.2 bg-[#2c2d36] rounded text-[10px] text-[#ff6b35] font-mono border border-white/10">Space</kbd> or click controls</span>
+    </div>
+
+    <!-- Right: Menu Bar Status Items & Ticker Button -->
+    <div class="flex items-center gap-3">
+      <!-- Chrono Menu Bar Status Item Button -->
+      <button id="menuBarTickerBtn" onclick="togglePopover()" class="flex items-center gap-2 px-2.5 py-1 rounded bg-[#202127] hover:bg-[#282930] text-slate-200 text-xs font-mono border border-white/10 transition active:scale-95 shadow-sm group" title="Click or Press ⌥Space to toggle HUD Popover">
+        <svg class="w-3.5 h-3.5 text-[#ff6b35] group-hover:rotate-12 transition-transform" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd" />
+        </svg>
+        <span id="menuBarClock" class="font-semibold text-[#f4f4f6] tabular">01:42:21</span>
+        <span class="text-[10px] text-slate-400 font-sans border-l border-white/10 pl-1.5 hidden sm:inline">⌥Space</span>
+      </button>
+
+      <!-- System Ticker Icons -->
+      <div class="flex items-center gap-2.5 text-slate-400 pl-1">
+        <svg class="w-3.5 h-3.5 hover:text-white cursor-pointer" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
+        <svg class="w-3.5 h-3.5 hover:text-white cursor-pointer" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        <span class="text-[11px] font-sans text-slate-300">Thu Oct 24 &nbsp;16:00</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Workspace & Canvas Container -->
+  <div class="relative flex-1 flex overflow-hidden">
+
+    <!-- FLOATING POPUP: Menu Bar Transient Popover (SCREEN_10 / SCREEN_8 simulation) -->
+    <div id="menuBarPopover" class="hidden absolute top-2 right-4 w-96 bg-[#1a1b20]/95 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl z-40 p-4 transition-all duration-200 transform origin-top-right">
+      <!-- Triangle pointer -->
+      <div class="absolute -top-1.5 right-20 w-3 h-3 bg-[#1a1b20] border-t border-l border-white/15 rotate-45"></div>
+
+      <!-- Popover Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#ff6b35] pulse-dot"></span>
+          <span class="text-xs font-semibold tracking-wide uppercase text-slate-300">Quick-Timer Popover</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="toggleTheme()" class="px-2 py-0.5 rounded text-[10px] bg-[#282930] hover:bg-[#34353f] text-slate-300 border border-white/10 transition">
+            Theme
+          </button>
+          <button onclick="togglePopover()" class="text-slate-400 hover:text-white p-1 rounded hover:bg-white/5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Popover Live Counter Display -->
+      <div class="py-4 text-center">
+        <div id="popoverHeroTimer" class="font-mono text-4xl font-bold text-white tracking-tight tabular">01:42:21</div>
+        <div class="mt-1 flex items-center justify-center gap-2 text-xs text-slate-400">
+          <span id="popoverTaskLabel" class="text-slate-200 truncate max-w-[200px] font-medium">Refactoring telemetry pipeline</span>
+          <span class="px-1.5 py-0.2 rounded bg-[#ff6b35]/20 text-[#ff6b35] font-mono text-[10px]">#deepwork</span>
+        </div>
+      </div>
+
+      <!-- Popover Quick Controls -->
+      <div class="flex items-center gap-2 mb-3">
+        <button id="popoverToggleBtn" onclick="toggleTimer()" class="flex-1 py-2 rounded-xl bg-[#ff6b35] hover:bg-[#ff814f] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md active:scale-98 transition">
+          <span id="popoverToggleIcon">⏸</span>
+          <span id="popoverToggleText">Pause (Space)</span>
+        </button>
+        <button onclick="commitEntry()" class="px-4 py-2 rounded-xl bg-[#282930] hover:bg-[#383944] text-slate-200 text-xs font-medium border border-white/10 transition active:scale-98">
+          Log Entry (⌘⏎)
+        </button>
+      </div>
+
+      <!-- Popover Today Summary Bar -->
+      <div class="bg-[#121318] rounded-xl p-2.5 border border-white/5">
+        <div class="flex items-center justify-between text-[11px] mb-1">
+          <span class="text-slate-400">Today's Focus</span>
+          <span class="font-mono text-slate-200 font-semibold"><span id="popoverTodayLogged">5h 24m</span> / 8h 00m</span>
+        </div>
+        <div class="w-full h-1.5 bg-[#202127] rounded-full overflow-hidden">
+          <div id="popoverProgressFill" class="h-full bg-[#ff6b35] rounded-full transition-all duration-300" style="width: 68%;"></div>
+        </div>
+      </div>
+
+      <div class="mt-2.5 pt-2 border-t border-white/5 flex items-center justify-between text-[10px] text-slate-500">
+        <span>SQLite Local WAL • Synced</span>
+        <button onclick="switchView('active'); togglePopover();" class="text-[#ff6b35] hover:underline font-medium">Open Full Window ↗</button>
+      </div>
+    </div>
+
+    <!-- MAIN NATIVE macOS WINDOW (NavigationSplitView layout) -->
+    <div class="flex-1 m-3 rounded-2xl bg-[#121318] border border-white/10 shadow-2xl flex flex-col overflow-hidden active-recording-glow transition-all duration-300">
+      
+      <!-- Window Titlebar with macOS Traffic Lights & Segmented Mode Switcher -->
+      <div class="h-11 bg-[#1a1b20] border-b border-white/5 px-4 flex items-center justify-between shrink-0">
+        <!-- Traffic lights & App Brand -->
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-[#ff5f56] border border-[#e0443e] cursor-pointer"></span>
+            <span class="w-3 h-3 rounded-full bg-[#ffbd2e] border border-[#dea123] cursor-pointer"></span>
+            <span class="w-3 h-3 rounded-full bg-[#27c93f] border border-[#1aab29] cursor-pointer"></span>
+          </div>
+          <div class="h-4 w-[1px] bg-white/10 mx-1"></div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold tracking-wide text-slate-200">Chrono Workspace</span>
+            <span id="themeBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-[#ff6b35]/15 text-[#ff6b35] font-medium border border-[#ff6b35]/30">
+              Obsidian Theme
+            </span>
+          </div>
+        </div>
+
+        <!-- Walkthrough & Quick Feature Tours Banner -->
+        <div class="flex items-center gap-2 text-xs">
+          <span class="text-slate-400 hidden xl:inline text-[11px]">Walkthrough Presets:</span>
+          <div class="flex items-center bg-[#121318] p-0.5 rounded-lg border border-white/10">
+            <button onclick="runTour('tracker')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white hover:bg-[#202127] transition">⏱ Live Timer</button>
+            <button onclick="runTour('timeline')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white hover:bg-[#202127] transition">▦ Timeline</button>
+            <button onclick="runTour('analytics')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white hover:bg-[#202127] transition">📊 Analytics</button>
+            <button onclick="runTour('theme')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white hover:bg-[#202127] transition">🎨 Switch Theme</button>
+          </div>
+        </div>
+
+        <!-- Window Actions -->
+        <div class="flex items-center gap-2">
+          <button onclick="openNewModal()" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#ff6b35] hover:bg-[#ff814f] text-white text-xs font-semibold shadow transition active:scale-95">
+            <span>+</span> <span>New Log</span> <kbd class="text-[10px] opacity-75 font-mono ml-0.5">⌘N</kbd>
+          </button>
+          <button onclick="toggleTheme()" class="p-1.5 rounded-lg bg-[#202127] hover:bg-[#282930] text-slate-300 border border-white/10 transition" title="Toggle Obsidian / Tokyo Night theme">
+            🌓
+          </button>
+        </div>
+      </div>
+
+      <!-- Window Body: NavigationSplitView (Left Sidebar + Detail View) -->
+      <div class="flex-1 flex overflow-hidden">
+        
+        <!-- SIDEBAR (Navigation Column) -->
+        <aside class="w-56 bg-[#16171d] border-r border-white/5 p-3 flex flex-col justify-between shrink-0">
+          <div class="space-y-4">
+            
+            <!-- Workspace Navigation Section -->
+            <div>
+              <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider px-2 mb-1.5">Workspace</div>
+              <nav class="space-y-0.5">
+                <button id="nav-active" onclick="switchView('active')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition text-white bg-[#202127] border border-white/10 group">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-2 h-2 rounded-full bg-[#ff6b35] pulse-dot"></span>
+                    <span>Live Tracker</span>
+                  </div>
+                  <kbd class="text-[10px] text-slate-400 font-mono">⌘1</kbd>
+                </button>
+
+                <button id="nav-timeline" onclick="switchView('timeline')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-slate-200 hover:bg-[#202127]/60">
+                  <div class="flex items-center gap-2.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    <span>Weekly Timeline</span>
+                  </div>
+                  <kbd class="text-[10px] text-slate-500 font-mono">⌘2</kbd>
+                </button>
+
+                <button id="nav-analytics" onclick="switchView('analytics')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-slate-200 hover:bg-[#202127]/60">
+                  <div class="flex items-center gap-2.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    <span>Analytics</span>
+                  </div>
+                  <kbd class="text-[10px] text-slate-500 font-mono">⌘3</kbd>
+                </button>
+
+                <button id="nav-tags" onclick="switchView('tags')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-slate-200 hover:bg-[#202127]/60">
+                  <div class="flex items-center gap-2.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+                    <span>Projects & Tags</span>
+                  </div>
+                  <span class="text-[10px] text-slate-500 font-mono">5</span>
+                </button>
+              </nav>
+            </div>
+
+            <!-- Tags Filter Quick List -->
+            <div>
+              <div class="flex items-center justify-between px-2 mb-1.5">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Active Tags</span>
+                <button onclick="switchView('tags')" class="text-slate-500 hover:text-slate-300 text-xs">+</button>
+              </div>
+              <div class="space-y-1 text-xs">
+                <div class="flex items-center justify-between px-2 py-1 rounded hover:bg-white/5 cursor-pointer text-slate-300">
+                  <span class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-[#ff6b35]"></span>
+                    <span>Engineering</span>
+                  </span>
+                  <span class="text-[11px] text-slate-500 font-mono">18.4h</span>
+                </div>
+                <div class="flex items-center justify-between px-2 py-1 rounded hover:bg-white/5 cursor-pointer text-slate-300">
+                  <span class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-[#4ea8de]"></span>
+                    <span>Interface Design</span>
+                  </span>
+                  <span class="text-[11px] text-slate-500 font-mono">12.1h</span>
+                </div>
+                <div class="flex items-center justify-between px-2 py-1 rounded hover:bg-white/5 cursor-pointer text-slate-300">
+                  <span class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-[#f9a03f]"></span>
+                    <span>Deep Focus</span>
+                  </span>
+                  <span class="text-[11px] text-slate-500 font-mono">6.2h</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Settings & Configuration Group -->
+            <div>
+              <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider px-2 mb-1.5">System</div>
+              <nav class="space-y-0.5">
+                <button id="nav-schedule" onclick="switchView('schedule')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-slate-200 hover:bg-[#202127]/60">
+                  <div class="flex items-center gap-2.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>Schedule & Workweek</span>
+                  </div>
+                  <kbd class="text-[10px] text-slate-500 font-mono">⌘,</kbd>
+                </button>
+
+                <button id="nav-backup" onclick="switchView('backup')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-slate-200 hover:bg-[#202127]/60">
+                  <div class="flex items-center gap-2.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                    <span>Backup & Export</span>
+                  </div>
+                  <kbd class="text-[10px] text-slate-500 font-mono">⌘E</kbd>
+                </button>
+              </nav>
+            </div>
+          </div>
+
+          <!-- Sidebar Footer: Daily Progress Mini-Card -->
+          <div class="bg-[#121318] p-3 rounded-xl border border-white/5 text-xs">
+            <div class="flex items-center justify-between text-slate-400 mb-1.5">
+              <span>Today's Target</span>
+              <span id="sidebarProgressPct" class="font-mono text-[#ff6b35] font-semibold">68%</span>
+            </div>
+            <div class="w-full h-1.5 bg-[#202127] rounded-full overflow-hidden mb-2">
+              <div id="sidebarProgressBar" class="h-full bg-[#ff6b35] rounded-full transition-all duration-300" style="width: 68%;"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span id="sidebarLoggedSum">5h 24m / 8h</span>
+              <span class="text-emerald-400 text-[10px] font-medium">+38m vs yest.</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- MAIN DETAIL VIEW CONTAINER -->
+        <main class="flex-1 bg-[#121318] overflow-y-auto custom-scroll p-6 relative">
+
+          <!-- ================= VIEW 1: ACTIVE TRACKER & TODAY ================= -->
+          <div id="view-active" class="space-y-6">
+            
+            <!-- Live Active Session Hero Card -->
+            <div class="bg-[#1a1b20] border border-white/10 rounded-2xl p-6 relative overflow-hidden shadow-lg">
+              <div class="absolute -right-16 -top-16 w-56 h-56 bg-[#ff6b35]/10 rounded-full blur-3xl pointer-events-none"></div>
+
+              <!-- Top Bar of Hero: Recording pill + Duration elapsed -->
+              <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/5">
+                <div class="flex items-center gap-2.5">
+                  <span id="recordingBadge" class="flex items-center gap-2 px-3 py-1 rounded-full bg-[#ff6b35]/20 border border-[#ff6b35]/40 text-[#ff6b35] text-xs font-semibold uppercase tracking-wider">
+                    <span class="w-2 h-2 rounded-full bg-[#ff6b35] pulse-dot"></span>
+                    <span id="recordingBadgeText">Recording Active</span>
+                  </span>
+                  <span class="text-xs text-slate-400">Session started at <span class="text-slate-200 font-mono">14:18:22</span></span>
+                </div>
+
+                <!-- Stopwatch Actions -->
+                <div class="flex items-center gap-3">
+                  <button id="mainToggleBtn" onclick="toggleTimer()" class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#ff6b35] hover:bg-[#ff814f] text-white text-xs font-bold shadow-lg shadow-[#ff6b35]/20 transition active:scale-95">
+                    <span id="mainToggleIcon">⏸</span>
+                    <span id="mainToggleText">Pause (Space)</span>
+                  </button>
+                  <button onclick="commitEntry()" class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#282930] hover:bg-[#34353f] text-slate-200 text-xs font-medium border border-white/10 transition active:scale-95">
+                    <span>Stop & Commit</span>
+                    <kbd class="text-[10px] text-slate-400 font-mono">⌘⏎</kbd>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Big Hero Clock & Task Input -->
+              <div class="py-6 flex flex-col md:flex-row items-baseline justify-between gap-6">
+                <div>
+                  <div class="text-[11px] font-mono text-slate-400 uppercase tracking-widest mb-1">ELAPSED TIME</div>
+                  <div id="heroStopwatch" class="font-mono text-6xl md:text-7xl font-extrabold text-white tracking-tight tabular">
+                    01:42:21
+                  </div>
+                </div>
+
+                <!-- Current Task Definition Box -->
+                <div class="w-full md:w-96 bg-[#202127]/80 rounded-xl p-4 border border-white/10">
+                  <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Current Focus Item</label>
+                  <input id="currentTaskInput" type="text" value="Refactoring telemetry ingestion pipeline & unit test suite" class="w-full bg-[#121318] border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-[#ff6b35] transition" placeholder="What are you working on?">
+                  <div class="mt-2.5 flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-md bg-[#ff6b35]/20 text-[#ff6b35] text-[11px] font-mono font-medium">#deepwork</span>
+                    <span class="px-2 py-0.5 rounded-md bg-[#4ea8de]/20 text-[#4ea8de] text-[11px] font-mono font-medium">#engineering</span>
+                    <button class="text-slate-500 hover:text-slate-300 text-xs px-1">+ tag (⌥T)</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Daily KPI Cards Row -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="bg-[#1a1b20] border border-white/5 rounded-xl p-4">
+                <div class="text-xs text-slate-400 mb-1">Logged Today</div>
+                <div class="flex items-baseline justify-between">
+                  <span id="kpiLoggedToday" class="font-mono text-2xl font-bold text-white tabular">05:24</span>
+                  <span class="text-xs text-slate-500 font-mono">/ 8h 00m</span>
+                </div>
+                <div class="text-[11px] text-emerald-400 mt-2 flex items-center gap-1">
+                  <span>↗ +38m</span> <span class="text-slate-500">vs yesterday at this time</span>
+                </div>
+              </div>
+
+              <div class="bg-[#1a1b20] border border-white/5 rounded-xl p-4">
+                <div class="text-xs text-slate-400 mb-1">Focus Sessions</div>
+                <div class="flex items-baseline justify-between">
+                  <span id="kpiSessionsCount" class="font-mono text-2xl font-bold text-white">4</span>
+                  <span class="text-xs text-slate-500 font-mono">completed</span>
+                </div>
+                <div class="flex items-center gap-1.5 mt-2.5">
+                  <span class="w-5 h-1.5 rounded-full bg-[#ff6b35]"></span>
+                  <span class="w-5 h-1.5 rounded-full bg-[#ff6b35]"></span>
+                  <span class="w-5 h-1.5 rounded-full bg-[#ff6b35]"></span>
+                  <span class="w-5 h-1.5 rounded-full bg-[#ff6b35]"></span>
+                  <span class="w-5 h-1.5 rounded-full bg-white/10"></span>
+                </div>
+              </div>
+
+              <div class="bg-[#1a1b20] border border-white/5 rounded-xl p-4">
+                <div class="text-xs text-slate-400 mb-1">Daily Target (68%)</div>
+                <div class="flex items-baseline justify-between">
+                  <span id="kpiTargetPct" class="font-mono text-2xl font-bold text-[#ff6b35]">68%</span>
+                  <span class="text-xs text-slate-500 font-mono">2h 36m left</span>
+                </div>
+                <div class="w-full h-1.5 bg-[#202127] rounded-full overflow-hidden mt-2.5">
+                  <div class="h-full bg-[#ff6b35] rounded-full" style="width: 68%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Today's Chronological Log Table -->
+            <div class="bg-[#1a1b20] border border-white/5 rounded-xl p-5">
+              <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/5">
+                <div class="flex items-center gap-2">
+                  <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Today's Timeline Log</h3>
+                  <span id="todayCountPill" class="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-slate-400 font-mono">5 entries</span>
+                </div>
+                <span class="text-xs text-slate-500 font-mono">Afternoon Block: 3h 04m</span>
+              </div>
+
+              <!-- Entries List -->
+              <div id="todayEntriesContainer" class="space-y-2">
+                <!-- Entry 1 -->
+                <div class="flex items-center justify-between p-3 rounded-lg bg-[#202127]/60 hover:bg-[#202127] border border-white/5 transition">
+                  <div class="flex items-center gap-3">
+                    <span class="w-2 h-2 rounded-full bg-[#ff6b35]"></span>
+                    <div>
+                      <div class="text-xs font-medium text-slate-200">Refactoring telemetry ingestion pipeline</div>
+                      <div class="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
+                        <span class="font-mono">14:18 – 16:00</span>
+                        <span>•</span>
+                        <span class="text-emerald-400/80">Billable ($120/h)</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="px-2 py-0.5 rounded bg-[#ff6b35]/20 text-[#ff6b35] text-[10px] font-mono">#deepwork</span>
+                    <span class="font-mono text-xs font-semibold text-white">01:42:18</span>
+                  </div>
+                </div>
+
+                <!-- Entry 2 -->
+                <div class="flex items-center justify-between p-3 rounded-lg bg-[#202127]/60 hover:bg-[#202127] border border-white/5 transition">
+                  <div class="flex items-center gap-3">
+                    <span class="w-2 h-2 rounded-full bg-[#4ea8de]"></span>
+                    <div>
+                      <div class="text-xs font-medium text-slate-200">Design System Figma Token Sync & SVG Export</div>
+                      <div class="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
+                        <span class="font-mono">11:30 – 12:45</span>
+                        <span>•</span>
+                        <span class="text-emerald-400/80">Billable ($120/h)</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="px-2 py-0.5 rounded bg-[#4ea8de]/20 text-[#4ea8de] text-[10px] font-mono">#interface</span>
+                    <span class="font-mono text-xs font-semibold text-white">01:15:00</span>
+                  </div>
+                </div>
+
+                <!-- Entry 3 -->
+                <div class="flex items-center justify-between p-3 rounded-lg bg-[#202127]/60 hover:bg-[#202127] border border-white/5 transition">
+                  <div class="flex items-center gap-3">
+                    <span class="w-2 h-2 rounded-full bg-[#f9a03f]"></span>
+                    <div>
+                      <div class="text-xs font-medium text-slate-200">Swift 6 Concurrency & CADisplayLink Audit</div>
+                      <div class="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
+                        <span class="font-mono">09:15 – 11:00</span>
+                        <span>•</span>
+                        <span class="text-slate-400">Internal</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="px-2 py-0.5 rounded bg-[#f9a03f]/20 text-[#f9a03f] text-[10px] font-mono">#engineering</span>
+                    <span class="font-mono text-xs font-semibold text-white">01:45:00</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ================= VIEW 2: WEEKLY TIMELINE ================= -->
+          <div id="view-timeline" class="hidden space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-bold text-white">Weekly Timeline Grid</h2>
+                <p class="text-xs text-slate-400">7-Day multi-column time tracking visualization (Mon–Sun)</p>
+              </div>
+              <div class="flex items-center gap-2 bg-[#1a1b20] p-1 rounded-xl border border-white/10 text-xs">
+                <button class="px-2.5 py-1 rounded-lg bg-[#ff6b35] text-white font-medium">15m Grid</button>
+                <button class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">30m Grid</button>
+                <button class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">60m</button>
+              </div>
+            </div>
+
+            <!-- 7-Day Grid Simulation -->
+            <div class="bg-[#1a1b20] border border-white/10 rounded-2xl p-4 overflow-x-auto">
+              <div class="grid grid-cols-7 gap-3 min-w-[650px] text-xs">
+                <!-- Day headers -->
+                <div class="text-center pb-2 border-b border-white/10 font-semibold text-slate-400">Mon 21 <div class="text-[10px] text-slate-500">7.5h</div></div>
+                <div class="text-center pb-2 border-b border-white/10 font-semibold text-slate-400">Tue 22 <div class="text-[10px] text-slate-500">8.2h</div></div>
+                <div class="text-center pb-2 border-b border-white/10 font-semibold text-slate-400">Wed 23 <div class="text-[10px] text-slate-500">8.0h</div></div>
+                <div class="text-center pb-2 border-b border-white/10 font-bold text-[#ff6b35] bg-[#ff6b35]/10 rounded-t-lg">Today 24 <div class="text-[10px] text-[#ff6b35]">5.4h</div></div>
+                <div class="text-center pb-2 border-b border-white/10 font-semibold text-slate-400">Fri 25 <div class="text-[10px] text-slate-500">Target 8h</div></div>
+                <div class="text-center pb-2 border-b border-white/10 font-semibold text-slate-500">Sat 26 <div class="text-[10px] text-slate-600">Off</div></div>
+                <div class="text-center pb-2 border-b border-white/10 font-semibold text-slate-500">Sun 27 <div class="text-[10px] text-slate-600">Off</div></div>
+
+                <!-- Day Column Blocks -->
+                <div class="space-y-2 py-2">
+                  <div class="p-2 rounded-lg bg-[#ff6b35]/20 border border-[#ff6b35]/30 text-[11px]">Telemetry Engine<div class="font-mono text-[9px] text-[#ff6b35]">3.5h</div></div>
+                  <div class="p-2 rounded-lg bg-[#4ea8de]/20 border border-[#4ea8de]/30 text-[11px]">Figma Tokens<div class="font-mono text-[9px] text-[#4ea8de]">4.0h</div></div>
+                </div>
+
+                <div class="space-y-2 py-2">
+                  <div class="p-2 rounded-lg bg-[#ff6b35]/20 border border-[#ff6b35]/30 text-[11px]">Database Migrations<div class="font-mono text-[9px] text-[#ff6b35]">4.2h</div></div>
+                  <div class="p-2 rounded-lg bg-[#f9a03f]/20 border border-[#f9a03f]/30 text-[11px]">Code Review<div class="font-mono text-[9px] text-[#f9a03f]">4.0h</div></div>
+                </div>
+
+                <div class="space-y-2 py-2">
+                  <div class="p-2 rounded-lg bg-[#4ea8de]/20 border border-[#4ea8de]/30 text-[11px]">Mac Menu Bar HUD<div class="font-mono text-[9px] text-[#4ea8de]">5.0h</div></div>
+                  <div class="p-2 rounded-lg bg-[#ff6b35]/20 border border-[#ff6b35]/30 text-[11px]">Telemetry Unit Tests<div class="font-mono text-[9px] text-[#ff6b35]">3.0h</div></div>
+                </div>
+
+                <!-- Today Column (Highlighted) -->
+                <div class="space-y-2 py-2 bg-[#ff6b35]/5 rounded-b-lg border-x border-b border-[#ff6b35]/20 px-1">
+                  <div class="p-2 rounded-lg bg-[#ff6b35]/30 border border-[#ff6b35]/60 text-[11px] font-medium text-white shadow">
+                    Active Session: Telemetry
+                    <div class="font-mono text-[10px] text-[#ff6b35]">1.7h (Live)</div>
+                  </div>
+                  <div class="p-2 rounded-lg bg-[#4ea8de]/20 border border-[#4ea8de]/40 text-[11px]">
+                    Design System Sync
+                    <div class="font-mono text-[9px] text-[#4ea8de]">1.25h</div>
+                  </div>
+                  <div class="p-2 rounded-lg bg-[#f9a03f]/20 border border-[#f9a03f]/40 text-[11px]">
+                    SwiftUI Architecture
+                    <div class="font-mono text-[9px] text-[#f9a03f]">1.75h</div>
+                  </div>
+                </div>
+
+                <!-- Upcoming days -->
+                <div class="space-y-2 py-2 text-slate-500 italic text-[11px] p-2 border border-dashed border-white/5 rounded-lg flex items-center justify-center text-center">Planned Sprint</div>
+                <div class="space-y-2 py-2 text-slate-600 text-[11px] p-2 flex items-center justify-center text-center">Weekend</div>
+                <div class="space-y-2 py-2 text-slate-600 text-[11px] p-2 flex items-center justify-center text-center">Weekend</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ================= VIEW 3: ANALYTICS & INSIGHTS ================= -->
+          <div id="view-analytics" class="hidden space-y-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-lg font-bold text-white">Analytics & Productivity Intelligence</h2>
+                <p class="text-xs text-slate-400">Weekly focus velocity, billable ratios, and 12-week heatmap</p>
+              </div>
+              <div class="flex items-center gap-2 bg-[#1a1b20] p-1 rounded-xl border border-white/10 text-xs">
+                <button class="px-2.5 py-1 rounded-lg bg-[#ff6b35] text-white font-medium">Last 7 Days</button>
+                <button class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">30 Days</button>
+                <button class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">Year-to-Date</button>
+              </div>
+            </div>
+
+            <!-- Heatmap Simulation -->
+            <div class="bg-[#1a1b20] border border-white/10 rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-3 text-xs">
+                <span class="font-semibold text-slate-300">12-Week Consistency Activity Map</span>
+                <span class="text-slate-500 font-mono">194 Total Focus Hours</span>
+              </div>
+              <div class="grid grid-flow-col grid-rows-7 gap-1.5 overflow-x-auto py-2">
+                <!-- Generating interactive colored squares -->
+                <script>
+                  document.write(Array.from({length: 84}).map((_, i) => {
+                    const intensities = ['bg-white/5', 'bg-[#ff6b35]/20', 'bg-[#ff6b35]/40', 'bg-[#ff6b35]/70', 'bg-[#ff6b35]'];
+                    const color = intensities[(i * 7 + 3) % intensities.length];
+                    return `<div class="w-3.5 h-3.5 rounded-sm ${color} hover:scale-125 transition-transform cursor-pointer" title="Day ${i+1}: Focus logged"></div>`;
+                  }).join(''));
+                </script>
+              </div>
+            </div>
+
+            <!-- Breakdown Charts Row -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="bg-[#1a1b20] border border-white/10 rounded-2xl p-5">
+                <h4 class="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-4">Focus Category Distribution</h4>
+                <div class="space-y-3">
+                  <div>
+                    <div class="flex justify-between text-xs mb-1">
+                      <span class="text-slate-300 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#ff6b35]"></span> Engineering / Code</span>
+                      <span class="font-mono text-white font-semibold">52% (20.5h)</span>
+                    </div>
+                    <div class="h-2 bg-[#121318] rounded-full overflow-hidden"><div class="h-full bg-[#ff6b35]" style="width: 52%"></div></div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs mb-1">
+                      <span class="text-slate-300 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#4ea8de]"></span> UI / Design Systems</span>
+                      <span class="font-mono text-white font-semibold">31% (12.2h)</span>
+                    </div>
+                    <div class="h-2 bg-[#121318] rounded-full overflow-hidden"><div class="h-full bg-[#4ea8de]" style="width: 31%"></div></div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs mb-1">
+                      <span class="text-slate-300 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#f9a03f]"></span> Architecture & Review</span>
+                      <span class="font-mono text-white font-semibold">17% (6.7h)</span>
+                    </div>
+                    <div class="h-2 bg-[#121318] rounded-full overflow-hidden"><div class="h-full bg-[#f9a03f]" style="width: 17%"></div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-[#1a1b20] border border-white/10 rounded-2xl p-5">
+                <h4 class="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-4">Financial & Billable Ratio</h4>
+                <div class="flex items-center justify-between p-4 bg-[#121318] rounded-xl border border-white/5 mb-3">
+                  <div>
+                    <div class="text-[11px] text-slate-400">Billable Ratio</div>
+                    <div class="text-2xl font-bold font-mono text-emerald-400">88.4%</div>
+                  </div>
+                  <div>
+                    <div class="text-[11px] text-slate-400">Estimated Yield</div>
+                    <div class="text-2xl font-bold font-mono text-white">$4,180</div>
+                  </div>
+                </div>
+                <div class="text-[11px] text-slate-400">Rate baseline: <span class="font-mono text-slate-200">$120/hr</span> on client tasks.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ================= VIEW 4: TAGS & PROJECTS ================= -->
+          <div id="view-tags" class="hidden space-y-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-lg font-bold text-white">Tags & Lightweight Projects</h2>
+                <p class="text-xs text-slate-400">Manage classification, hourly rates, and color tokens</p>
+              </div>
+              <button class="px-3 py-1.5 rounded-lg bg-[#ff6b35] text-white text-xs font-semibold">+ Add New Tag</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="bg-[#1a1b20] border border-white/10 rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="px-2 py-0.5 rounded bg-[#ff6b35]/20 text-[#ff6b35] text-xs font-mono font-medium">#deepwork</span>
+                  <span class="text-xs text-emerald-400 font-mono">$120/h</span>
+                </div>
+                <div class="text-xs text-slate-400 mt-2">18.4 total hours logged</div>
+                <div class="mt-3 text-[11px] text-slate-500">Default Billable: <span class="text-white">Yes</span></div>
+              </div>
+
+              <div class="bg-[#1a1b20] border border-white/10 rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="px-2 py-0.5 rounded bg-[#4ea8de]/20 text-[#4ea8de] text-xs font-mono font-medium">#interface</span>
+                  <span class="text-xs text-emerald-400 font-mono">$120/h</span>
+                </div>
+                <div class="text-xs text-slate-400 mt-2">12.1 total hours logged</div>
+                <div class="mt-3 text-[11px] text-slate-500">Default Billable: <span class="text-white">Yes</span></div>
+              </div>
+
+              <div class="bg-[#1a1b20] border border-white/10 rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="px-2 py-0.5 rounded bg-[#f9a03f]/20 text-[#f9a03f] text-xs font-mono font-medium">#internal</span>
+                  <span class="text-xs text-slate-400 font-mono">Non-billable</span>
+                </div>
+                <div class="text-xs text-slate-400 mt-2">6.2 total hours logged</div>
+                <div class="mt-3 text-[11px] text-slate-500">Default Billable: <span class="text-white">No</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ================= VIEW 5: SCHEDULE SETTINGS ================= -->
+          <div id="view-schedule" class="hidden space-y-5">
+            <h2 class="text-lg font-bold text-white">Schedule & Workweek Configuration</h2>
+            <div class="bg-[#1a1b20] border border-white/10 rounded-2xl p-6 space-y-6">
+              
+              <!-- Workdays selection -->
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Active Working Days</label>
+                <div class="flex items-center gap-2">
+                  <button class="px-3 py-1.5 rounded-lg bg-[#ff6b35] text-white text-xs font-bold">Mon</button>
+                  <button class="px-3 py-1.5 rounded-lg bg-[#ff6b35] text-white text-xs font-bold">Tue</button>
+                  <button class="px-3 py-1.5 rounded-lg bg-[#ff6b35] text-white text-xs font-bold">Wed</button>
+                  <button class="px-3 py-1.5 rounded-lg bg-[#ff6b35] text-white text-xs font-bold">Thu</button>
+                  <button class="px-3 py-1.5 rounded-lg bg-[#ff6b35] text-white text-xs font-bold">Fri</button>
+                  <button class="px-3 py-1.5 rounded-lg bg-[#202127] text-slate-400 text-xs">Sat</button>
+                  <button class="px-3 py-1.5 rounded-lg bg-[#202127] text-slate-400 text-xs">Sun</button>
+                </div>
+              </div>
+
+              <!-- Required hours -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="bg-[#121318] p-4 rounded-xl border border-white/5">
+                  <div class="text-xs text-slate-400 mb-1">Weekly Target Hours</div>
+                  <div class="text-2xl font-bold font-mono text-white">40.0 hrs</div>
+                  <div class="text-[11px] text-slate-500 mt-1">8.0 hrs / day baseline</div>
+                </div>
+                <div class="bg-[#121318] p-4 rounded-xl border border-white/5">
+                  <div class="text-xs text-slate-400 mb-1">Calendar & Holiday Sync</div>
+                  <div class="text-sm font-semibold text-emerald-400">macOS EventKit Ingested</div>
+                  <div class="text-[11px] text-slate-500 mt-1">Automatic national holiday hour adjustments</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ================= VIEW 6: BACKUP & EXPORT ================= -->
+          <div id="view-backup" class="hidden space-y-5">
+            <h2 class="text-lg font-bold text-white">Data Sovereignty, Backup & Export Hub</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Export Card -->
+              <div class="bg-[#1a1b20] border border-white/10 rounded-2xl p-5">
+                <h3 class="text-xs font-semibold text-slate-200 uppercase tracking-wider mb-2">Export Data Streams</h3>
+                <p class="text-xs text-slate-400 mb-4">Download all raw SQLite logs in RFC 4180 CSV or structured JSON schema.</p>
+                <div class="flex items-center gap-2">
+                  <button onclick="simulateExport('CSV')" class="px-4 py-2 rounded-xl bg-[#282930] hover:bg-[#34353f] text-slate-200 text-xs font-medium border border-white/10 transition">
+                    Export to CSV (.csv)
+                  </button>
+                  <button onclick="simulateExport('JSON')" class="px-4 py-2 rounded-xl bg-[#282930] hover:bg-[#34353f] text-slate-200 text-xs font-medium border border-white/10 transition">
+                    Export JSON Schema
+                  </button>
+                </div>
+              </div>
+
+              <!-- Backup Snapshot Card -->
+              <div class="bg-[#1a1b20] border border-white/10 rounded-2xl p-5">
+                <h3 class="text-xs font-semibold text-slate-200 uppercase tracking-wider mb-2">Automated SQLite WAL Snapshots</h3>
+                <p class="text-xs text-slate-400 mb-4">Point-in-time recovery archives stored in ~/Library/Application Support/Chrono/</p>
+                <div class="flex items-center justify-between text-xs text-slate-300 bg-[#121318] p-3 rounded-xl border border-white/5">
+                  <span>Last Hourly Snapshot</span>
+                  <span class="font-mono text-emerald-400">Today 15:00:00 (Verified)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </main>
+      </div>
+
+      <!-- Demo Notification Toast (Dynamic feedback) -->
+      <div id="demoToast" class="fixed bottom-6 right-6 hidden bg-[#1f2129] border border-[#ff6b35]/40 text-slate-100 px-4 py-2.5 rounded-xl shadow-2xl text-xs flex items-center gap-2.5 z-50">
+        <span class="w-2 h-2 rounded-full bg-[#ff6b35]"></span>
+        <span id="demoToastMsg">Action executed</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Interactive JavaScript Engine -->
+  <script>
+    // State
+    let isRunning = true;
+    let elapsedSeconds = 6141; // 01:42:21
+    let timerInterval = null;
+    let currentTheme = 'obsidian'; // 'obsidian' | 'tokyo'
+
+    // Format seconds into HH:MM:SS
+    function formatHMS(totalSeconds) {
+      const h = Math.floor(totalSeconds / 3600).toString().padStart(2, '0');
+      const m = Math.floor((totalSeconds % 3600) / 60).toString().padStart(2, '0');
+      const s = (totalSeconds % 60).toString().padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    // Timer Ticker Loop
+    function startTicker() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (isRunning) {
+          elapsedSeconds++;
+          const hms = formatHMS(elapsedSeconds);
+          document.getElementById('heroStopwatch').innerText = hms;
+          document.getElementById('menuBarClock').innerText = hms;
+          document.getElementById('popoverHeroTimer').innerText = hms;
+        }
+      }, 1000);
+    }
+    startTicker();
+
+    // Toggle Pause/Resume
+    function toggleTimer() {
+      isRunning = !isRunning;
+      const recordingBadge = document.getElementById('recordingBadge');
+      const recordingBadgeText = document.getElementById('recordingBadgeText');
+      const mainToggleIcon = document.getElementById('mainToggleIcon');
+      const mainToggleText = document.getElementById('mainToggleText');
+      const popoverToggleIcon = document.getElementById('popoverToggleIcon');
+      const popoverToggleText = document.getElementById('popoverToggleText');
+
+      if (isRunning) {
+        recordingBadge.className = "flex items-center gap-2 px-3 py-1 rounded-full bg-[#ff6b35]/20 border border-[#ff6b35]/40 text-[#ff6b35] text-xs font-semibold uppercase tracking-wider";
+        recordingBadgeText.innerText = "Recording Active";
+        mainToggleIcon.innerText = "⏸";
+        mainToggleText.innerText = "Pause (Space)";
+        popoverToggleIcon.innerText = "⏸";
+        popoverToggleText.innerText = "Pause (Space)";
+        showToast("Timer resumed — Recording live");
+      } else {
+        recordingBadge.className = "flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-500/20 border border-yellow-500/40 text-yellow-400 text-xs font-semibold uppercase tracking-wider";
+        recordingBadgeText.innerText = "Timer Paused";
+        mainToggleIcon.innerText = "▶";
+        mainToggleText.innerText = "Resume (Space)";
+        popoverToggleIcon.innerText = "▶";
+        popoverToggleText.innerText = "Resume (Space)";
+        showToast("Timer paused — Monotonic epoch saved");
+      }
+    }
+
+    // Commit Session to Database simulation
+    function commitEntry() {
+      const taskTitle = document.getElementById('currentTaskInput').value.trim() || 'Untitled Session';
+      const durationFormatted = formatHMS(elapsedSeconds);
+      
+      const newEntryHTML = `
+        <div class="flex items-center justify-between p-3 rounded-lg bg-[#202127]/90 border border-[#ff6b35]/30 transition animate-pulse">
+          <div class="flex items-center gap-3">
+            <span class="w-2 h-2 rounded-full bg-[#ff6b35]"></span>
+            <div>
+              <div class="text-xs font-medium text-white">${taskTitle}</div>
+              <div class="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
+                <span class="font-mono">Just now</span>
+                <span>•</span>
+                <span class="text-emerald-400">Committed to SQLite</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="px-2 py-0.5 rounded bg-[#ff6b35]/20 text-[#ff6b35] text-[10px] font-mono">#deepwork</span>
+            <span class="font-mono text-xs font-semibold text-white">${durationFormatted}</span>
+          </div>
+        </div>
+      `;
+
+      const container = document.getElementById('todayEntriesContainer');
+      container.insertAdjacentHTML('afterbegin', newEntryHTML);
+
+      // Reset timer
+      elapsedSeconds = 0;
+      const zeroHMS = formatHMS(0);
+      document.getElementById('heroStopwatch').innerText = zeroHMS;
+      document.getElementById('menuBarClock').innerText = zeroHMS;
+      document.getElementById('popoverHeroTimer').innerText = zeroHMS;
+      
+      // Update entry counter
+      document.getElementById('todayCountPill').innerText = '6 entries';
+      document.getElementById('kpiSessionsCount').innerText = '5';
+      showToast(`Committed session "${taskTitle}" (${durationFormatted})`);
+    }
+
+    // Toggle Menu Bar Popover
+    function togglePopover() {
+      const popover = document.getElementById('menuBarPopover');
+      popover.classList.toggle('hidden');
+    }
+
+    // View Navigation Switcher
+    function switchView(viewName) {
+      const views = ['active', 'timeline', 'analytics', 'tags', 'schedule', 'backup'];
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        const navEl = document.getElementById(`nav-${v}`);
+        if (el) el.classList.add('hidden');
+        if (navEl) {
+          navEl.className = "w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-slate-200 hover:bg-[#202127]/60";
+        }
+      });
+
+      const targetView = document.getElementById(`view-${viewName}`);
+      const targetNav = document.getElementById(`nav-${viewName}`);
+      if (targetView) targetView.classList.remove('hidden');
+      if (targetNav) {
+        targetNav.className = "w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition text-white bg-[#202127] border border-white/10 group";
+      }
+    }
+
+    // Toggle Theme (Obsidian vs Tokyo Night Storm)
+    function toggleTheme() {
+      const themeBadge = document.getElementById('themeBadge');
+      if (currentTheme === 'obsidian') {
+        currentTheme = 'tokyo';
+        themeBadge.innerText = 'Tokyo Night Storm';
+        themeBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-[#7aa2f7]/15 text-[#7aa2f7] font-medium border border-[#7aa2f7]/30';
+        document.querySelectorAll('.bg-\\[\\#ff6b35\\]').forEach(el => {
+          el.style.backgroundColor = '#7aa2f7';
+        });
+        document.querySelectorAll('.text-\\[\\#ff6b35\\]').forEach(el => {
+          el.style.color = '#7aa2f7';
+        });
+        showToast("Switched to Tokyo Night Storm Theme (#7aa2f7 on #0e1224)");
+      } else {
+        currentTheme = 'obsidian';
+        themeBadge.innerText = 'Obsidian Theme';
+        themeBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-[#ff6b35]/15 text-[#ff6b35] font-medium border border-[#ff6b35]/30';
+        document.querySelectorAll('.bg-\\[\\#ff6b35\\]').forEach(el => {
+          el.style.backgroundColor = '#ff6b35';
+        });
+        document.querySelectorAll('.text-\\[\\#ff6b35\\]').forEach(el => {
+          el.style.color = '#ff6b35';
+        });
+        showToast("Restored Obsidian Chrono Theme (#ff6b35 on #121318)");
+      }
+    }
+
+    // Toast Notification helper
+    function showToast(msg) {
+      const toast = document.getElementById('demoToast');
+      const toastMsg = document.getElementById('demoToastMsg');
+      toastMsg.innerText = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    // Export simulation
+    function simulateExport(format) {
+      showToast(`Exported all entries to RFC 4180 ${format} format successfully`);
+    }
+
+    function openNewModal() {
+      const title = prompt("Enter task title to track:", "SwiftData Model Refactoring");
+      if (title) {
+        document.getElementById('currentTaskInput').value = title;
+        elapsedSeconds = 0;
+        isRunning = true;
+        switchView('active');
+        showToast(`Created & started tracking: ${title}`);
+      }
+    }
+
+    // Walkthrough Tours
+    function runTour(step) {
+      if (step === 'tracker') {
+        switchView('active');
+        showToast("Walkthrough: Live Tracker — Try typing a task name, pausing, or clicking the menu bar stopwatch.");
+      } else if (step === 'timeline') {
+        switchView('timeline');
+        showToast("Walkthrough: Weekly Timeline — 7-day multi-column hour inspection and category duration breakdown.");
+      } else if (step === 'analytics') {
+        switchView('analytics');
+        showToast("Walkthrough: Analytics — Inspect the 12-week GitHub-style heatmap & 88.4% billable ratio.");
+      } else if (step === 'theme') {
+        toggleTheme();
+      }
+    }
+
+    // Global Keyboard Listeners
+    window.addEventListener('keydown', (e) => {
+      // Don't trigger shortcuts if user is typing in the task input
+      if (e.target.tagName === 'INPUT') {
+        if (e.key === 'Enter') {
+          e.target.blur();
+          showToast("Task title updated");
+        }
+        return;
+      }
+
+      // Space -> Start / Pause
+      if (e.code === 'Space') {
+        e.preventDefault();
+        toggleTimer();
+      }
+      // Cmd + Enter -> Commit
+      else if (e.metaKey && e.key === 'Enter') {
+        e.preventDefault();
+        commitEntry();
+      }
+      // Alt + Space -> Toggle Menu Bar Popover
+      else if (e.altKey && e.code === 'Space') {
+        e.preventDefault();
+        togglePopover();
+      }
+      // Cmd + 1, 2, 3 -> Switch views
+      else if (e.metaKey && e.key === '1') {
+        e.preventDefault();
+        switchView('active');
+      } else if (e.metaKey && e.key === '2') {
+        e.preventDefault();
+        switchView('timeline');
+      } else if (e.metaKey && e.key === '3') {
+        e.preventDefault();
+        switchView('analytics');
+      } else if (e.metaKey && e.key === ',') {
+        e.preventDefault();
+        switchView('schedule');
+      } else if (e.metaKey && e.key === 'e') {
+        e.preventDefault();
+        switchView('backup');
+      } else if (e.metaKey && e.key === 'n') {
+        e.preventDefault();
+        openNewModal();
+      }
+    });
+  </script>
+</body>
+</html>

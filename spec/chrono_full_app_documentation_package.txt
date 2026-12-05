@@ -1,0 +1,443 @@
+# Chrono — Comprehensive App Specification & Native macOS Engineering Master Package
+
+**Product Name:** Chrono  
+**Platform:** macOS 14+ (Sonoma) & macOS 15+ (Sequoia)  
+**Target Category:** Personal Time-Tracking, Focus Analytics, Productivity  
+**Architectural Style:** Local-First, Native SwiftUI + AppKit Interop, Swift 5.9+ / Swift 6  
+**Default Visual Theme:** Obsidian Chrono (`#ff6b35` on `#121318`)  
+**Secondary Visual Theme:** Tokyo Night Storm (`#7aa2f7` on `#0e1224`)  
+
+---
+
+## Executive Summary & Product Vision
+
+Chrono is a precision-engineered, native macOS personal time-tracking application designed for software engineers, product designers, and knowledge workers who require frictionless time logging without cognitive overhead. Unlike heavy enterprise SaaS time trackers, Chrono is **local-first**, instant-launch, keyboard-centric, and privacy-respecting. It lives concurrently as a high-density primary workspace window and an unobtrusive menu bar companion popover.
+
+---
+
+## 1. Complete System Architecture & Data Flow
+
+```
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                                   macOS System Layer                                   │
+│  ┌────────────────────────────────────────┐   ┌─────────────────────────────────────┐  │
+│  │ NSStatusItem (System Menu Bar Ticker)   │   │ AppKit NSWindow / NSWindowController │  │
+│  │ NSPopover (Transient HUD Companion)    │   │ NavigationSplitView Workspace Frame │  │
+│  └───────────────────┬────────────────────┘   └───────────────────┬─────────────────┘  │
+└──────────────────────┼────────────────────────────────────────────┼────────────────────┘
+                       │                                            │
+                       ▼                                            ▼
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                           SwiftUI Presentation Layer                                   │
+│  ┌────────────────────────────────────────┐   ┌─────────────────────────────────────┐  │
+│  │ Menu Bar Companion Views               │   │ Main Workspace Views                │  │
+│  │ • PopoverIdleView (Quick start)        │   │ • ActiveTrackerTodayView            │  │
+│  │ • PopoverActiveView (Running counter)  │   │ • WeeklyTimelineGridView            │  │
+│  │ • MicroProgressBar & Today Summary     │   │ • AnalyticsInsightsView             │  │
+│  └────────────────────────────────────────┘   │ • TagsManagementView                │  │
+│                                               │ • ScheduleSettingsView              │  │
+│                                               │ • BackupExportView                  │  │
+│                                               └─────────────────────────────────────┘  │
+└──────────────────────────────────────┬─────────────────────────────────────────────────┘
+                                       │
+                                       ▼
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                        Domain & State Management Layer                                 │
+│  • @Observable TimerEngine: CADisplayLink/Clock monotonic elapsed timer                │
+│  • @Observable WorkspaceStore: Active view selection, filter states, live drafts       │
+│  • @Observable SettingsStore: Workweek definitions, target hours, break intervals      │
+│  • KeyboardShortcutCoordinator: Global hotkey listeners (Carbon/NSEvent monitors)     │
+└──────────────────────────────────────┬─────────────────────────────────────────────────┘
+                                       │
+                                       ▼
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                        Persistence & System Integration Services                       │
+│  • SwiftData / GRDB SQLite: Local encrypted database with WAL mode enabled             │
+│  • EventKit Service: Native macOS public holiday & calendar ingestion                   │
+│  • BackupArchiver: Automated point-in-time SQLite snapshotting and gzip compression   │
+│  • ExportPipeline: Multi-format streaming serialization (CSV, JSON, Markdown)         │
+└────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 2. Master Screen & UI Inventory
+
+| Screen ID | Canvas Title | Device / Context | Core Functional Responsibilities | Key User Actions |
+| :--- | :--- | :--- | :--- | :--- |
+| **SCREEN_22** | **Chrono - Active Tracker & Today** | Desktop Main Window | Primary live tracking hub; hero digital clock (`01:42:21`); task name input with tag pills; summary cards (Logged Today: `05:24`, Focus Sessions: `4`, Daily Target: `90%`); segmented chronological timeline (Morning / Afternoon). | Space to Start/Pause; ⌘⏎ to Log; ⌥T to add tags; ⌘N for new draft. |
+| **SCREEN_20** | **Chrono - Weekly Timeline** | Desktop Main Window | 7-day multi-column calendar view (Mon–Sun); visual color-coded duration blocks; overlap detection; right-side inspector drawer with timestamp editor and billable toggle. | Drag-to-create; click block to inspect; filter by project/tag; switch between 15m/30m/60m zoom. |
+| **SCREEN_18** | **Chrono - Analytics & Insights** | Desktop Main Window | Productivity intelligence dashboard; weekly focus distribution curves; category breakdown donut chart; 12-week GitHub-style consistency activity heatmap. | Date-range selector (7D / 30D / 90D / YTD); export chart visuals; view billable vs non-billable ratios. |
+| **SCREEN_16** | **Chrono - Tags & Lightweight Projects**| Desktop Main Window | Project/tag catalog management; color-dot assignments; hourly billable rate mapping; cumulative logged hours per tag; archive/active states. | Create new tag; reorder tags; adjust default billable status; set tag budgets. |
+| **SCREEN_14** | **Chrono - Schedule & Workweek Settings**| Desktop Main Window | Workweek configuration (active days Mon–Fri); weekly required hours (e.g. 40.0h); target daily baseline (8.0h); micro-break recommendations (20-20-20 rule); holiday calendar sync. | Toggle working days; sync macOS regional calendars; configure break reminders; set overtime alerts. |
+| **SCREEN_12** | **Chrono - Backup & Export Data** | Desktop Main Window | Data sovereignty engine; automated SQLite snapshot retention schedules (Hourly / Daily / Weekly); snapshot verification status; one-click CSV / JSON export engine; snapshot restore. | "Export to CSV"; "Export JSON Schema"; "Create Instant Backup Snapshot"; "Restore from File". |
+| **SCREEN_10** | **Chrono - Menu Bar Quick-Timer Popover**| Menu Bar Transient Popover (Active) | Streamlined HUD when recording; live stopwatch display; large pause/stop buttons; task title label with tag badge; compact daily target progress bar. | ⌥Space global toggle; Space to pause; ⌘. to stop & commit; click to expand main window. |
+| **SCREEN_8** | **Chrono - Menu Bar Popover (Idle State)**| Menu Bar Transient Popover (Idle) | Clean zero-cognitive-load HUD when idle; instant start button; quick-select recent task drafts; today's cumulative logged summary (`5h 24m / 8h 00m`). | ⌥Space to summon; click "Start Timer"; select recent project shortcut. |
+| **SCREEN_6** | **Chrono - Active Tracker (Tokyo Night)**| Desktop Main Window | Tokyo Night Storm variant showcasing `#0e1224` deep indigo surfaces with `#7aa2f7` storm blue active accents and ice cyan tag badges. | Theme preview and ergonomics audit. |
+| **SCREEN_4** | **Chrono - Obsidian vs Tokyo Night** | Desktop Comparison | Side-by-side design benchmark evaluating contrast, dark room eye fatigue, accent hierarchy, and visual ergonomics between Obsidian and Tokyo Night. | Design review; palette selection; documentation comparison. |
+
+---
+
+## 3. Design System & Theme Specification
+
+Chrono implements a dual-theme architecture based on tokenized CSS/SwiftUI protocols:
+
+### A. Theme Comparison & Token Matrix
+
+| Design Token | Semantic Purpose | Obsidian Chrono (Default) | Tokyo Night Storm (Variant) |
+| :--- | :--- | :--- | :--- |
+| `surface-base` | Window canvas & background | `#121318` (Neutral Obsidian) | `#0e1224` (Deep Indigo Slate) |
+| `surface-low` | Sidebar & secondary panels | `#1a1b20` (Dark Charcoal) | `#161b2d` (Midnight Slate) |
+| `surface-container` | Cards, popovers, grouped rows | `#202127` (Container Grey) | `#1f2335` (Storm Grey) |
+| `surface-high` | Elevated hovers & toolbars | `#282930` (Elevated Grey) | `#24283b` (Elevated Indigo) |
+| `accent-primary` | Live timer, active buttons, focus | `#ff6b35` (Warm Electric Amber) | `#7aa2f7` (Tokyo Storm Blue) |
+| `accent-secondary` | Secondary indicators, milestones | `#f9a03f` (Golden Amber) | `#7dcfff` (Ice Cyan) |
+| `accent-tertiary` | Alternate category tags | `#4ea8de` (Sky Blue) | `#bb9af7` (Soft Lavender) |
+| `text-primary` | High-contrast headings & clock | `#f4f4f6` (Crisp Off-White) | `#c0caf5` (Periwinkle White) |
+| `text-secondary` | Body text, table data | `#a2a3b0` (Muted Grey) | `#a9b1d6` (Soft Slate) |
+| `text-muted` | Hotkey hints, empty states | `#626370` (Subtle Dim Grey) | `#565f89` (Deep Muted Slate) |
+| `border-subtle` | Card borders, dividers | `rgba(255, 255, 255, 0.08)` | `rgba(52, 56, 76, 0.60)` |
+
+### B. Typography Hierarchy
+- **Font Family:** `Hanken Grotesk`, `SF Pro Display`, `SF Pro Text`, `SF Mono`
+- **Hero Digital Stopwatch:** `4.5rem (72px)`, Monospace Tabular Figures (`font-variant-numeric: tabular-nums;`), SemiBold (`font-weight: 600`).
+- **Section Headers:** `1.125rem (18px)`, Font Weight 600, Tracking `-0.015em`.
+- **Card Metrics & KPIs:** `1.5rem (24px)`, Font Weight 700.
+- **Body & Row Text:** `0.875rem (14px)`, Font Weight 400, Line Height `1.4`.
+- **Keycaps & Badges:** `0.6875rem (11px)`, Font Weight 600, Uppercase, Tracking `0.05em`.
+
+---
+
+## 4. Native Keyboard Shortcut Map
+
+Chrono guarantees zero-mouse velocity for standard timekeeping flows:
+
+| Shortcut | Scope | Functional Action | Implementation Notes |
+| :--- | :--- | :--- | :--- |
+| **`⌥Space`** | Global (macOS-wide) | Toggle Menu Bar Quick-Timer Popover | Registered via Carbon Global Hotkeys API / `NSEvent` monitor |
+| **`Space`** | Main Window / Popover | Pause / Resume Active Timer | Disabled when task title input field is focused |
+| **`⌘⏎`** | Main Window / Popover | Stop & Commit Active Entry | Commits session to SwiftData SQLite repository |
+| **`⌘1`** | Main Window | Navigate to Active Tracker & Today | Switches `NavigationSplitView` selected route |
+| **`⌘2`** | Main Window | Navigate to Weekly Timeline | Switches `NavigationSplitView` selected route |
+| **`⌘3`** | Main Window | Navigate to Analytics & Insights | Switches `NavigationSplitView` selected route |
+| **`⌘N`** | Main Window | Create New Manual Log Entry | Opens floating modal / drawer with start/end fields |
+| **`⌘K`** | Main Window | Open Global Command Palette & Search | Searches past entries, tags, and navigation destinations |
+| **`⌘,`** | Main Window | Open Schedule & Preferences | Focuses `ScheduleSettingsView` |
+| **`⌘E`** | Main Window | Open Backup & Export Hub | Focuses `BackupExportView` |
+| **`⌥T`** | Main Window | Focus Inline Tag Input | Opens tag autocomplete popover |
+| **`⌘Q`** | macOS System | Quit Chrono App | Safe-checkpoint SQLite WAL file before termination |
+
+---
+
+## 5. Persistence Schema & Data Model (SwiftData / SQLite)
+
+### A. Entity Relationship Overview
+```
+┌────────────────────────────┐         ┌────────────────────────────┐
+│         TimeEntry          │         │            Tag             │
+│  • id: UUID [PK]           │ N     M │  • name: String [PK]       │
+│  • title: String           ├─────────┤  • colorHex: String        │
+│  • startTime: Date         │         │  • isDefaultBillable: Bool │
+│  • endTime: Date?          │         │  • hourlyRate: Decimal?    │
+│  • durationSeconds: Double │         └────────────────────────────┘
+│  • isBillable: Bool        │
+│  • notes: String?          │
+└────────────────────────────┘
+```
+
+### B. SwiftData Implementation Schema
+```swift
+import Foundation
+import SwiftData
+
+@Model
+public final class TimeEntry {
+    @Attribute(.unique) public var id: UUID
+    public var title: String
+    public var startTime: Date
+    public var endTime: Date?
+    public var durationSeconds: Double
+    public var isBillable: Bool
+    public var notes: String?
+    
+    @Relationship(inverse: \Tag.entries)
+    public var tags: [Tag]
+    
+    public init(
+        id: UUID = UUID(),
+        title: String,
+        startTime: Date = .now,
+        endTime: Date? = nil,
+        durationSeconds: Double = 0,
+        isBillable: Bool = true,
+        notes: String? = nil,
+        tags: [Tag] = []
+    ) {
+        self.id = id
+        self.title = title
+        self.startTime = startTime
+        self.endTime = endTime
+        self.durationSeconds = durationSeconds
+        self.isBillable = isBillable
+        self.notes = notes
+        self.tags = tags
+    }
+}
+
+@Model
+public final class Tag {
+    @Attribute(.unique) public var name: String
+    public var colorHex: String
+    public var isDefaultBillable: Bool
+    public var hourlyRate: Decimal?
+    public var entries: [TimeEntry]
+    
+    public init(
+        name: String,
+        colorHex: String,
+        isDefaultBillable: Bool = true,
+        hourlyRate: Decimal? = nil
+    ) {
+        self.name = name
+        self.colorHex = colorHex
+        self.isDefaultBillable = isDefaultBillable
+        self.hourlyRate = hourlyRate
+        self.entries = []
+    }
+}
+```
+
+---
+
+## 6. High-Precision Drift-Free Timer Engine
+
+Standard `Timer.scheduledTimer` drifts when the Mac enters low-power sleep states, displays sleep, or during thermal throttling. Chrono utilizes monotonic epoch timestamps (`ContinuousClock` or `clock_gettime_nsec_np(CLOCK_UPTIME_RAW)`):
+
+```swift
+import Foundation
+import Observation
+
+@Observable
+public final class TimerEngine {
+    public private(set) var isRunning: Bool = false
+    public private(set) var activeTitle: String = ""
+    public private(set) var activeTags: [String] = []
+    public private(set) var accumulatedSeconds: TimeInterval = 0
+    
+    private var startEpoch: ContinuousClock.Instant?
+    private var displayUpdateTask: Task<Void, Never>?
+
+    public var currentDuration: TimeInterval {
+        guard isRunning, let start = startEpoch else { return accumulatedSeconds }
+        let elapsed = ContinuousClock.now - start
+        let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) * 1e-18
+        return accumulatedSeconds + seconds
+    }
+
+    public var formattedDuration: String {
+        let total = Int(currentDuration)
+        let hours = total / 3600
+        let minutes = (total % 3600) / 60
+        let seconds = total % 60
+        return String(format: "%02d:%02d:%02d", hours, minutes, seconds)
+    }
+
+    public func start(title: String, tags: [String] = []) {
+        guard !isRunning else { return }
+        self.activeTitle = title
+        self.activeTags = tags
+        self.startEpoch = ContinuousClock.now
+        self.isRunning = true
+        
+        displayUpdateTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                // Emits continuous updates for bound SwiftUI components
+            }
+        }
+    }
+
+    public func pause() {
+        guard isRunning, let start = startEpoch else { return }
+        let elapsed = ContinuousClock.now - start
+        accumulatedSeconds += Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) * 1e-18
+        startEpoch = nil
+        isRunning = false
+        displayUpdateTask?.cancel()
+    }
+
+    public func stopAndCommit() -> (title: String, duration: TimeInterval, tags: [String]) {
+        let finalDuration = currentDuration
+        let session = (activeTitle, finalDuration, activeTags)
+        pause()
+        accumulatedSeconds = 0
+        activeTitle = ""
+        activeTags = []
+        return session
+    }
+}
+```
+
+---
+
+## 7. Menu Bar Companion Setup (`NSStatusItem` + `NSPopover`)
+
+```swift
+import AppKit
+import SwiftUI
+
+@MainActor
+public final class MenuBarCoordinator: NSObject {
+    private var statusItem: NSStatusItem!
+    private var popover: NSPopover!
+    private let timerEngine: TimerEngine
+
+    public init(timerEngine: TimerEngine) {
+        self.timerEngine = timerEngine
+        super.init()
+        configureStatusItem()
+        configurePopover()
+    }
+
+    private func configureStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        guard let button = statusItem.button else { return }
+
+        button.image = NSImage(systemSymbolName: "stopwatch.fill", accessibilityDescription: "Chrono")
+        button.action = #selector(handleStatusItemClick(_:))
+        button.target = self
+
+        // Observe timer ticks and update menu bar label reactively
+        Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                self?.refreshStatusItemLabel()
+            }
+        }
+    }
+
+    private func configurePopover() {
+        popover = NSPopover()
+        popover.behavior = .transient
+        popover.animates = true
+        
+        // Host the SwiftUI combined Idle/Active Popover container
+        let popoverRoot = MenuBarContainerView()
+            .environment(timerEngine)
+        
+        popover.contentViewController = NSHostingController(rootView: popoverRoot)
+        popover.contentSize = NSSize(width: 380, height: 220)
+    }
+
+    @objc private func handleStatusItemClick(_ sender: AnyObject?) {
+        guard let button = statusItem.button else { return }
+        if popover.isShown {
+            popover.performClose(sender)
+        } else {
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
+        }
+    }
+
+    private func refreshStatusItemLabel() {
+        guard let button = statusItem.button else { return }
+        if timerEngine.isRunning {
+            button.title = " \(timerEngine.formattedDuration)"
+        } else {
+            button.title = ""
+        }
+    }
+}
+```
+
+---
+
+## 8. Data Export & Backup Specifications
+
+### A. CSV Export Specification
+Export format follows RFC 4180 standard with UTF-8 encoding:
+```csv
+id,title,start_time,end_time,duration_seconds,formatted_duration,is_billable,tags,notes
+"3f1a6c12-87ef-4b20-b8e1-5bc3f2187701","Refactoring telemetry ingestion pipeline","2024-10-24T14:18:22Z","2024-10-24T16:00:40Z",6138,"01:42:18",true,"deepwork,engineering","Fixed memory leak in batch emitter"
+```
+
+### B. JSON Export Schema
+```json
+{
+  "version": "1.0",
+  "exported_at": "2024-10-24T18:00:00Z",
+  "client": "Chrono Native macOS",
+  "schema": "https://chrono.app/schema/v1.json",
+  "summary": {
+    "total_seconds": 19440,
+    "total_formatted": "05:24:00",
+    "billable_ratio": 0.88,
+    "entries_count": 5
+  },
+  "entries": [
+    {
+      "id": "3f1a6c12-87ef-4b20-b8e1-5bc3f2187701",
+      "title": "Refactoring telemetry ingestion pipeline",
+      "start_time": "2024-10-24T14:18:22Z",
+      "end_time": "2024-10-24T16:00:40Z",
+      "duration_seconds": 6138,
+      "is_billable": true,
+      "tags": ["deepwork", "engineering"],
+      "notes": "Fixed memory leak in batch emitter"
+    }
+  ]
+}
+```
+
+### C. SQLite Automated Backup Protocol
+- **Storage Path:** `~/Library/Application Support/Chrono/Backups/`
+- **File Naming Convention:** `chrono_backup_YYYYMMDD_HHMMSS.sqlite.gz`
+- **Journal Mode:** Write-Ahead Logging (`PRAGMA journal_mode=WAL;`) with passive checkpointing before backup triggers.
+- **Retention Strategy:** Hourly backups retained for 48 hours; daily backups retained for 30 days; weekly backups retained indefinitely.
+
+---
+
+## 9. App Sandbox, Entitlements & macOS Hardened Runtime
+
+To pass macOS App Store validation and Hardened Runtime notarization, `Chrono.entitlements` requires:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- App Sandbox -->
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+    
+    <!-- User selected files read/write (for CSV/JSON and DB backup location) -->
+    <key>com.apple.security.files.user-selected.read-write</key>
+    <true/>
+    
+    <!-- Calendar ingestion for public holidays -->
+    <key>com.apple.security.personal-information.calendars</key>
+    <true/>
+    
+    <!-- Hardened runtime compatibility -->
+    <key>com.apple.security.cs.allow-jit</key>
+    <false/>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <false/>
+</dict>
+</plist>
+```
+
+---
+
+## 10. Summary & Canvas Reference Mapping
+
+| Deliverable Item | Canvas Placeholder | Status | Description |
+| :--- | :--- | :--- | :--- |
+| **Full Documentation Package** | Newly Published Document | **Live** | Complete architectural, visual, keyboard, and database specification |
+| **SwiftUI Architecture Guide** | `{{DATA:DOCUMENT:DOCUMENT_3}}` | Archived | Step-by-step native engineering and code implementation guide |
+| **Obsidian Chrono Theme** | `{{DATA:DESIGN_SYSTEM:DESIGN_SYSTEM_1}}` | Active Default | Warm amber on obsidian charcoal (`#ff6b35` on `#121318`) |
+| **Tokyo Night Chrono Theme** | `{{DATA:DESIGN_SYSTEM:DESIGN_SYSTEM_2}}` | Active Preset | Tokyo storm blue on indigo slate (`#7aa2f7` on `#0e1224`) |
+| **Theme Benchmark Screen** | `{{DATA:SCREEN:SCREEN_4}}` | Reference | Side-by-side comparative ergonomics audit |
+| **Tokyo Night Active Tracker** | `{{DATA:SCREEN:SCREEN_6}}` | Reference | Tokyo Night theme preview |
+| **Menu Bar Popovers** | `{{DATA:SCREEN:SCREEN_8}}`, `{{DATA:SCREEN:SCREEN_10}}` | Validated | Idle and Active Menu Bar HUD companion states |
+| **Workspace Screens** | `{{DATA:SCREEN:SCREEN_12}}`–`{{DATA:SCREEN:SCREEN_22}}` | Production Ready | Active Tracker, Timeline, Analytics, Tags, Workweek, Backup |
