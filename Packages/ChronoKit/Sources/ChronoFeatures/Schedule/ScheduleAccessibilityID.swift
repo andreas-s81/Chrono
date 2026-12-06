@@ -29,7 +29,6 @@ public enum ScheduleAccessibilityID {
     public static let daysOffPreview = "schedule.daysOff.preview"
     public static let daysOffWarning = "schedule.daysOff.warning"
     public static let daysOffConfirm = "schedule.daysOff.confirm"
-    public static let daysOffList = "schedule.daysOff.list"
     public static func daysOffRow(_ first: DayKey) -> String { "schedule.daysOff.row.\(first)" }
     public static func daysOffRemove(_ first: DayKey) -> String { "schedule.daysOff.remove.\(first)" }
 }

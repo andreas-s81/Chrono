@@ -46,7 +46,6 @@ struct DaysOffCard: View {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 ForEach(model.rows) { row in self.row(row) }
             }
-            .accessibilityIdentifier(ScheduleAccessibilityID.daysOffList)
         }
     }
 
