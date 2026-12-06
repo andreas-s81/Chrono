@@ -22,6 +22,8 @@ public final class ScheduleScreenViewModel {
     public let holidays: HolidaysViewModel
     /// The overtime balance behind the Overtime card.
     public let overtime: OvertimeViewModel
+    /// The Days Off card (spec schedule D30).
+    public let daysOff: DaysOffViewModel
     /// What is typed in the existing-overtime field; `overtimeSeedIsInvalid` while it isn't a time.
     public var overtimeSeedText = "" {
         didSet { if !isSyncingSeedText { applySeedText() } }
@@ -47,8 +49,9 @@ public final class ScheduleScreenViewModel {
         self.time = time
         self.calendar = calendar
         holidays = HolidaysViewModel(stores: stores, sync: sync, time: time, calendar: calendar)
-        overtime = OvertimeViewModel(
-            stores: stores, targets: DailyTargetService(stores: stores, calendar: calendar), calendar: calendar)
+        let targets = DailyTargetService(stores: stores, calendar: calendar)
+        overtime = OvertimeViewModel(stores: stores, targets: targets, calendar: calendar)
+        daysOff = DaysOffViewModel(stores: stores, targets: targets, time: time, calendar: calendar)
     }
 
     // MARK: What is shown
@@ -108,12 +111,14 @@ public final class ScheduleScreenViewModel {
     public func run() async {
         async let holidayStatus: Void = holidays.run()
         async let balance: Void = overtime.follow(today: DayKey(time.now, calendar: calendar))
+        async let marked: Void = daysOff.run()
         await refreshAuthorization()
         for await loaded in ScheduleRepository.observe(stores.settings) {
             apply(loaded)
         }
         await holidayStatus
         await balance
+        await marked
     }
 
     public func refreshAuthorization() async {

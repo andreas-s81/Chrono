@@ -141,7 +141,7 @@ struct ScheduleScreenViewModelTests {
             stores: Stores(
                 tags: fakes.tags, entries: fakes.entries, activeSession: fakes.activeSession,
                 settings: FailingSettingsStore(failsReads: false), targetOverrides: fakes.targetOverrides,
-                holidays: fakes.holidays))
+                holidays: fakes.holidays, daysOff: fakes.daysOff))
         let model = harness.model
         model.draft.weeklyTarget = .hours(35)
 

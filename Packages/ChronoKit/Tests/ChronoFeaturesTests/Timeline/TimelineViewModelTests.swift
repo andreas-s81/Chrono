@@ -346,45 +346,13 @@ struct TimelineEditingViewModelTests {
         #expect(model.editor?.mode == .session(session))
     }
 
-    @Test("A preset creates its entry on the selected day at once and selects it")
-    func presets() async throws {
-        let harness = try await TimelineHarness()
-        let following = await harness.following()
-        defer { following.cancel() }
-        let model = harness.model
-        let review = try #require(QuickPreset.all.first)
-        #expect(QuickPreset.all.map(\.length) == [.minutes(45), .minutes(75), .minutes(30), .minutes(60)])
-
-        await model.apply(review)
-
-        let created = try #require(try await harness.allEntries.first)
-        #expect(created.title == "Review")
-        #expect((created.startedAt, created.endedAt) == (december(9, 14, 15), december(9, 15)))
-        #expect(model.selection == .entry(created.id))
-        model.select(day: day(11))
-        await model.apply(review)
-        #expect(try await harness.allEntries.count == 1)
-    }
-
-    @Test("A second click on a preset while the first is being stored makes no second entry")
-    func presetTwice() async throws {
-        let harness = try await TimelineHarness()
-        let following = await harness.following()
-        defer { following.cancel() }
-        let model = harness.model
-        let review = try #require(QuickPreset.all.first)
-        async let first: Void = model.apply(review)
-        async let second: Void = model.apply(review)
-        _ = await (first, second)
-        #expect(try await harness.allEntries.count == 1)
-    }
-
     @Test("A target that can't be stored goes back to what the store holds")
     func targetRollsBack() async throws {
         let memory = InMemoryStores()
         let stores = Stores(
             tags: memory.tags, entries: memory.entries, activeSession: memory.activeSession, settings: memory.settings,
-            targetOverrides: FailingOverrideStore(), holidays: memory.holidays)
+            targetOverrides: FailingOverrideStore(), holidays: memory.holidays,
+            daysOff: memory.daysOff)
         let time = ManualTimeSource(december(9, 15))
         let controls = TimerControlsViewModel(
             stores: stores, timer: TimerService(activeSession: stores.activeSession, time: time), time: time)

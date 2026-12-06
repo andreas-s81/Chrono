@@ -59,6 +59,13 @@ enum TrackerStrings {
     static var pauseOutside: String { String(localized: "A pause must lie inside the entry.", bundle: .module) }
     static var pauseEmpty: String { String(localized: "A pause must end after it starts.", bundle: .module) }
     static var titleTooLong: String { String(localized: "The title is too long.", bundle: .module) }
+    static var startInFuture: String { String(localized: "The start can't be in the future.", bundle: .module) }
+    static var startAfterPause: String {
+        String(localized: "The start must be before the pause that is open.", bundle: .module)
+    }
+    static var overRunningSession: String {
+        String(localized: "A timer is running over this time. Log it or stop it first.", bundle: .module)
+    }
     static var invalid: String { String(localized: "This can't be saved as it is.", bundle: .module) }
 
     /// The words for whatever a rule refused.
@@ -68,6 +75,7 @@ enum TrackerStrings {
             switch problem {
             case .endNotAfterStart: endNotAfterStart
             case .inFuture: inFuture
+            case .overRunningSession: overRunningSession
             case .tooShort: tooShortEntry
             }
         case let problem as EntryValidationError: validation(problem)
@@ -75,6 +83,8 @@ enum TrackerStrings {
             switch error {
             case .invalidPause(let problem), .invalidEntry(let problem): validation(problem)
             case .tooShort: tooShortEntry
+            case .startInFuture: startInFuture
+            case .startAfterEnd: startAfterPause
             default: invalid
             }
         default: invalid

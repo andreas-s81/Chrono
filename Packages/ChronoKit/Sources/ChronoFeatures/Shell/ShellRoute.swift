@@ -4,7 +4,7 @@ import SwiftUI
 /// The main window's screens. This is the one table that the sidebar, the menus, the shortcut keycaps and the
 /// tests all read (spec "Routes"). Raw values are stored as the last route, so they never change.
 public enum ShellRoute: String, CaseIterable, Codable, Sendable, Identifiable {
-    case tracker, timeline, analytics, tags, schedule, portability
+    case tracker, timeline, analytics, tags, schedule, appearance, portability
 
     public var id: Self { self }
 
@@ -16,6 +16,7 @@ public enum ShellRoute: String, CaseIterable, Codable, Sendable, Identifiable {
         case .analytics: ShellStrings.analytics
         case .tags: ShellStrings.projectsAndTags
         case .schedule: ShellStrings.settings
+        case .appearance: ShellStrings.appearance
         case .portability: ShellStrings.backupAndExport
         }
     }
@@ -28,6 +29,7 @@ public enum ShellRoute: String, CaseIterable, Codable, Sendable, Identifiable {
         case .analytics: ShellStrings.analytics
         case .tags: ShellStrings.projectsAndTags
         case .schedule: ShellStrings.scheduleAndWorkweek
+        case .appearance: ShellStrings.appearance
         case .portability: ShellStrings.backupAndExport
         }
     }
@@ -39,11 +41,11 @@ public enum ShellRoute: String, CaseIterable, Codable, Sendable, Identifiable {
         switch self {
         case .tracker, .timeline, .analytics: .workspace
         case .tags: .projects
-        case .schedule, .portability: .preferences
+        case .schedule, .appearance, .portability: .preferences
         }
     }
 
-    /// Every route has one today; optional so a later route can go without. Menus and sidebar keycaps read this.
+    /// Every route has one but Appearance; optional so a route can go without. Menus and sidebar keycaps read this.
     /// ⌘4 for Projects & Tags departs from the design's map (spec resolved decision 5).
     public var shortcut: KeyboardShortcut? {
         switch self {
@@ -52,6 +54,7 @@ public enum ShellRoute: String, CaseIterable, Codable, Sendable, Identifiable {
         case .analytics: KeyboardShortcut("3")
         case .tags: KeyboardShortcut("4")
         case .schedule: KeyboardShortcut(",")
+        case .appearance: nil
         case .portability: KeyboardShortcut("e")
         }
     }

@@ -95,6 +95,7 @@ enum RestoreCheck {
         for target in try GRDBTargetOverrideStore.fetchAll(db).values {
             try TargetOverrideRules.validate(target)
         }
+        _ = try GRDBDayOffStore.fetchAll(db)  // every kind and day must read back
         try HolidayStoreRules.validate(try GRDBHolidayStore.fetchCountries(db))
         let holidays = try GRDBHolidayStore.fetchAll(db)
         guard

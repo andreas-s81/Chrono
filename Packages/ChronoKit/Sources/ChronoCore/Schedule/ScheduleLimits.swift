@@ -11,6 +11,8 @@ public enum ScheduleLimits {
     public static let lunchDeductionStep = Duration.minutes(5)
     public static let lunchThreshold = Duration.hours(3)...Duration.hours(8)
     public static let lunchThresholdStep = Duration.minutes(30)
+    /// Where the lunch break sits in a default workday, unless set otherwise.
+    public static let defaultLunchStart = TimeOfDay(hour: 12)
     /// The overtime seed, either way (D25).
     public static let overtimeSeed = Duration.zero - overtimeSeedLimit...overtimeSeedLimit
     private static let overtimeSeedLimit = Duration.hours(1_000)

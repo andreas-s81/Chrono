@@ -95,6 +95,14 @@ struct ExportCard: View {
                 .accessibilityIdentifier(PortabilityAccessibilityID.includeNotes)
             Toggle(PortabilityViewStrings.includePauses, isOn: $model.options.includePauses)
                 .accessibilityIdentifier(PortabilityAccessibilityID.includePauses)
+            Toggle(PortabilityViewStrings.includeDaysOff, isOn: $model.options.includeDaysOff)
+                .disabled(model.options.format == .csv)
+                .accessibilityIdentifier(PortabilityAccessibilityID.includeDaysOff)
+            if model.options.format == .csv {
+                Text(PortabilityViewStrings.daysOffNotInCSV)
+                    .chronoFont(.caption)
+                    .foregroundStyle(theme.colors.textSecondary)
+            }
         }
         .toggleStyle(.checkbox)
         .chronoFont(.body)

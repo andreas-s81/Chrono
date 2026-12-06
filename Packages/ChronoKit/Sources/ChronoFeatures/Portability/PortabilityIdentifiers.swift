@@ -13,6 +13,7 @@ public enum PortabilityAccessibilityID {
     public static let includeTags = "portability.include.tags"
     public static let includeNotes = "portability.include.notes"
     public static let includePauses = "portability.include.pauses"
+    public static let includeDaysOff = "portability.include.daysOff"
     public static let export = "portability.export"
     public static let history = "portability.history"
     public static let row = "portability.row"

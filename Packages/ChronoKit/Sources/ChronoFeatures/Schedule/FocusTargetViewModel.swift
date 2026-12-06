@@ -13,6 +13,8 @@ public final class FocusTargetViewModel {
     private var generation = 0
     /// Today's target; zero on a day off.
     public private(set) var target = Duration.zero
+    /// Today's marker, if the day is marked (spec schedule D30).
+    public private(set) var dayOffKind: DayOffKind?
     /// The overtime balance shown under the progress (spec schedule D25).
     public let overtime: OvertimeViewModel
 
@@ -46,12 +48,17 @@ public final class FocusTargetViewModel {
         target > .zero ? logged / target : 0
     }
 
-    /// "6h 40m / 8h", or "6h 40m / day off".
+    /// "6h 40m / 8h", "6h 40m / day off", "0h / Vacation" or "0h / 8h · TOIL" (spec schedule D30).
     public func value(locale: Locale) -> String {
         let style = DurationFormat.compact.locale(locale)
         let logged = logged.formatted(style)
-        guard target > .zero else { return ScheduleStrings.dayOffTarget(logged) }
-        return SharedStrings.ratio(logged, target.formatted(style))
+        guard target > .zero else {
+            guard let dayOffKind else { return ScheduleStrings.dayOffTarget(logged) }
+            return SharedStrings.ratio(logged, DayOffStrings.name(dayOffKind))
+        }
+        let ratio = SharedStrings.ratio(logged, target.formatted(style))
+        guard let dayOffKind else { return ratio }
+        return DayOffStrings.marked(ratio, kind: dayOffKind)
     }
 
     /// "Overtime +2h 5m"; `nil` while there is none, or the balance isn't worked out yet.
@@ -79,12 +86,15 @@ public final class FocusTargetViewModel {
         let key = DayKey(now, calendar: calendar)
         let entryValues = stores.entries.observeEntries(overlapping: day)
         let sessionValues = stores.activeSession.observe()
-        let targetValues = targets.observeTargets(in: key...key)
+        let targetValues = targets.observeStatuses(in: key...key)
         generation += 1
         let token = generation
         async let first: Void = forward(entryValues, token: token) { $0.entries = $1 }
         async let second: Void = forward(sessionValues, token: token) { $0.session = $1 }
-        async let third: Void = forward(targetValues, token: token) { $0.target = $1[key] ?? .zero }
+        async let third: Void = forward(targetValues, token: token) {
+            $0.target = $1[key]?.target ?? .zero
+            $0.dayOffKind = $1[key]?.kind
+        }
         async let balance: Void = overtime.follow(today: key)
         _ = await (first, second, third, balance)
     }

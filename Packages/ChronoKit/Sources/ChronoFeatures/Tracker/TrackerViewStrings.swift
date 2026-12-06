@@ -66,6 +66,28 @@ enum TrackerViewStrings {
     static var newEntry: String { String(localized: "New Manual Entry", bundle: .module) }
     static var currentSession: String { String(localized: "Edit Current Session", bundle: .module) }
     static var activity: String { String(localized: "Activity Description", bundle: .module) }
+    static func overlapWarning(_ count: Int) -> String {
+        String(
+            localized: "Entries overlapped: \(count). They will be cut or removed when you log this session.",
+            bundle: .module)
+    }
+    static func overlapFirst(_ title: String, day: String, times: String) -> String {
+        String(localized: "The first is \(title), \(day), \(times).", bundle: .module)
+    }
+    static func loggedElsewhere(_ day: String, _ times: String, _ duration: String) -> String {
+        String(
+            localized:
+                "Logged on \(day), \(times) (\(duration)). Today's log lists only entries that start today; the Timeline shows it.",
+            bundle: .module)
+    }
+    static func startEarlier(_ minutes: Int) -> String {
+        String(localized: "Earlier by \(minutes) min", bundle: .module)
+    }
+    static func startLater(_ minutes: Int) -> String {
+        String(localized: "Later by \(minutes) min", bundle: .module)
+    }
+    static var setExactStart: String { String(localized: "Set exact time…", bundle: .module) }
+    static var changeStart: String { String(localized: "Change the start", bundle: .module) }
     static var startTime: String { String(localized: "Start Time", bundle: .module) }
     static var endTime: String { String(localized: "End Time", bundle: .module) }
     static var notes: String { String(localized: "Notes", bundle: .module) }

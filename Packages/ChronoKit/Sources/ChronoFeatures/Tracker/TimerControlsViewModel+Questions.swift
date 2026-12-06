@@ -60,7 +60,7 @@ extension TimerControlsViewModel {
 
     private func commit(_ session: Date, deducting deduction: Duration) async {
         do {
-            _ = try await timer.commit(deducting: deduction, expecting: session)
+            lastLogged = try await timer.commit(deducting: deduction, expecting: session)
             apply(nil)
         } catch .tooShort {
             question = TimerQuestion(session: session, kind: .tooShort)

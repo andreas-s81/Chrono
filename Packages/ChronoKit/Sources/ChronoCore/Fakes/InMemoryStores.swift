@@ -9,6 +9,7 @@ public struct InMemoryStores: Sendable {
     public let settings: InMemorySettingsStore
     public let targetOverrides: InMemoryTargetOverrideStore
     public let holidays: InMemoryHolidayStore
+    public let daysOff: InMemoryDayOffStore
 
     public init() {
         let backend = InMemoryBackend()
@@ -18,13 +19,14 @@ public struct InMemoryStores: Sendable {
         settings = InMemorySettingsStore(backend: backend)
         targetOverrides = InMemoryTargetOverrideStore(backend: backend)
         holidays = InMemoryHolidayStore(backend: backend)
+        daysOff = InMemoryDayOffStore(backend: backend)
     }
 
     /// The same fakes as the `Stores` bundle features receive.
     public var stores: Stores {
         Stores(
             tags: tags, entries: entries, activeSession: activeSession, settings: settings,
-            targetOverrides: targetOverrides, holidays: holidays)
+            targetOverrides: targetOverrides, holidays: holidays, daysOff: daysOff)
     }
 }
 
@@ -35,6 +37,7 @@ struct InMemorySnapshot: Sendable {
     var session: ActiveSession?
     var settings: [SettingKey: String] = [:]
     var targetOverrides: [DayKey: Duration] = [:]
+    var daysOff: [DayKey: DayOffKind] = [:]
     var holidayCountries: [HolidayCountry] = []
     /// Per country code, per year.
     var holidayYears: [String: [Int: CachedHolidayYear]] = [:]

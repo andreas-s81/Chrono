@@ -70,8 +70,9 @@ enum ScheduleStrings {
     static func timeRange(_ start: String, _ end: String) -> String {
         String(localized: "\(start) — \(end)", bundle: .module)
     }
+    static func dayCount(_ count: Int) -> String { String(localized: "\(count) days", bundle: .module) }
     static func daysSummary(_ count: Int, average: Duration, locale: Locale) -> String {
-        let days = String(localized: "\(count) days", bundle: .module)
+        let days = dayCount(count)
         let pace = decimal(average, locale: locale)
         return String(localized: "\(days) · \(pace)/day avg", bundle: .module)
     }
@@ -106,6 +107,8 @@ enum ScheduleStrings {
         case .invalidCoreWindow:
             String(localized: "The core window must start before it ends.", bundle: .module)
         case .lunchOutOfRange: String(localized: "Check the lunch rule's values.", bundle: .module)
+        case .lunchStartOutOfRange:
+            String(localized: "The lunch break must lie inside the core window.", bundle: .module)
         case .invalidRegion: String(localized: "Choose the country and region again.", bundle: .module)
         case .overtimeSeedOutOfRange:
             String(localized: "Existing overtime must be within 1,000 hours.", bundle: .module)
@@ -158,6 +161,7 @@ enum ScheduleStrings {
             localized: "Suggest deducting \(amount) after \(threshold) hours without a break", bundle: .module)
     }
     static var configure: String { String(localized: "Configure", bundle: .module) }
+    static var lunchStart: String { String(localized: "Lunch break starts", bundle: .module) }
     static func deduct(_ amount: Duration, locale: Locale) -> String {
         SharedStrings.deduct(compact(amount, locale: locale))
     }

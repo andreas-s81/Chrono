@@ -21,6 +21,13 @@ public final class TimerControlsViewModel {
     private var idleTagIDs: [Tag.ID] = []
     /// The lunch, too-short or discard question waiting for an answer.
     public internal(set) var question: TimerQuestion?
+    /// How many committed entries the session overlaps (see `refreshOverlap()`).
+    public private(set) var overlapCount = 0
+    /// The earliest of those entries, so the warning can say which one (and on which day) it means.
+    public private(set) var overlapFirst: TimeEntry?
+    /// The entry the last Log Entry made, until it is dismissed or a new session starts. The tracker uses it to say
+    /// where an entry went that doesn't start today (tracker D1), since today's log can't show it.
+    public internal(set) var lastLogged: TimeEntry?
     /// A command that failed, shown as an alert.
     public var failure: String?
     /// Called when the timer starts, pauses, resumes or stops, so menu items can follow.
@@ -92,6 +99,7 @@ public final class TimerControlsViewModel {
             isTitleDirty = false
             title = new?.title ?? ""
             idleTagIDs = []
+            if new != nil { lastLogged = nil }
         } else if let new, !isTitleDirty {
             title = new.title
         }
@@ -158,6 +166,43 @@ public final class TimerControlsViewModel {
         guard session != nil else { return await start() }
         await flushTitle()
         await perform { try await timer.toggle() }
+    }
+
+    /// Moves the session's start `delta` earlier (negative) or later; the nudge in the hero (spec session-start-edit
+    /// D5). The typed title is saved first: the session is named by its start, so it is a new session to the screen.
+    public func moveStart(by delta: Duration) async {
+        guard let session, let start = movedStart(of: session, by: delta) else { return }
+        await flushTitle()
+        await perform { try await timer.moveStart(to: start, expecting: session.firstStartedAt) }
+    }
+
+    /// Whether the nudge would be accepted: not after now, nor after the open pause (D1).
+    public func canMoveStart(by delta: Duration) -> Bool {
+        session.flatMap { movedStart(of: $0, by: delta) } != nil
+    }
+
+    private func movedStart(of session: ActiveSession, by delta: Duration) -> Date? {
+        let start = session.firstStartedAt.addingTimeInterval(delta / .seconds(1))
+        return (try? TimerRules.movingStart(of: session, to: start, at: time.now)) == nil ? nil : start
+    }
+
+    /// Counts the committed entries the session now overlaps, which its commit will cut or remove (timeline D7).
+    public func refreshOverlap() async {
+        guard let session else {
+            overlapCount = 0
+            overlapFirst = nil
+            return
+        }
+        let end = session.pausedSince ?? max(time.now, session.firstStartedAt)
+        guard end > session.firstStartedAt else {
+            overlapCount = 0
+            overlapFirst = nil
+            return
+        }
+        let found = try? await stores.entries.entries(
+            overlapping: DateInterval(start: session.firstStartedAt, end: end))
+        overlapCount = found?.count ?? 0  // best effort: it is a warning, nothing depends on it
+        overlapFirst = found?.min { $0.startedAt < $1.startedAt }
     }
 
     /// Continues a past entry in a new session (timer-core D2 switches a running one).

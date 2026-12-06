@@ -4,6 +4,9 @@ import Foundation
 public enum ManualEntryProblem: Error, Equatable, Sendable {
     case endNotAfterStart
     case inFuture
+    /// The entry would run over the session in progress, whose span would cut it when the session is logged
+    /// (spec tracker D15a).
+    case overRunningSession
     /// Less active time than `TimerRules.minimumCommittable`.
     case tooShort
 }
@@ -23,12 +26,39 @@ public enum ManualEntry {
         return (max(start, midnight), end)
     }
 
-    /// The first reason a new entry from `startedAt` to `endedAt` can't be saved.
-    public static func problem(startedAt: Date, endedAt: Date, pauses: [Pause], at now: Date)
-        -> ManualEntryProblem?
+    /// Like `defaultSpan(at:calendar:)`, but while a session runs it ends where the session starts (rounded down to
+    /// 5 minutes), because a span ending now would lie inside it. With no room before the session, or a session from
+    /// an earlier day, it is the usual default and the editor shows the refusal (spec tracker D15a).
+    public static func defaultSpan(at now: Date, beforeSessionStarting start: Date?, calendar: Calendar)
+        -> (start: Date, end: Date)
     {
+        let midnight = calendar.startOfDay(for: now)
+        guard let start, start >= midnight else { return defaultSpan(at: now, calendar: calendar) }
+        let minute = calendar.dateInterval(of: .minute, for: start)?.start ?? start
+        let past = calendar.component(.minute, from: minute) % TrackerLimits.manualEntryStepMinutes
+        let end = calendar.date(byAdding: .minute, value: -past, to: minute) ?? minute
+        let first = calendar.date(byAdding: .minute, value: -TrackerLimits.manualEntryMinutes, to: end) ?? end
+        let from = max(first, midnight)
+        let room = Duration.between(from, end)
+        guard room >= .minutes(TrackerLimits.manualEntryStepMinutes) else {
+            return defaultSpan(at: now, calendar: calendar)
+        }
+        return (from, end)
+    }
+
+    /// Whether an entry from `startedAt` to `endedAt` runs over `session`, whose span lasts from its start to now.
+    public static func runsOver(_ session: ActiveSession?, startedAt: Date, endedAt: Date, at now: Date) -> Bool {
+        guard let session else { return false }
+        return startedAt < max(now, session.firstStartedAt) && endedAt > session.firstStartedAt
+    }
+
+    /// The first reason a new entry from `startedAt` to `endedAt` can't be saved.
+    public static func problem(
+        startedAt: Date, endedAt: Date, pauses: [Pause], at now: Date, runningSession: ActiveSession? = nil
+    ) -> ManualEntryProblem? {
         guard endedAt > startedAt else { return .endNotAfterStart }
         guard endedAt <= now else { return .inFuture }
+        if runsOver(runningSession, startedAt: startedAt, endedAt: endedAt, at: now) { return .overRunningSession }
         let active = Duration.between(startedAt, endedAt) - pauses.totalDuration
         return active < TimerRules.minimumCommittable ? .tooShort : nil
     }

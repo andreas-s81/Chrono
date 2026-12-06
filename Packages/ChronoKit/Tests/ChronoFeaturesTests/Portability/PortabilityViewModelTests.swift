@@ -32,7 +32,7 @@ struct PortabilityViewModelTests {
         let stores = Stores(
             tags: memory.tags, entries: memory.entries, activeSession: memory.activeSession,
             settings: ReadOnlySettingsStore(base: memory.settings), targetOverrides: memory.targetOverrides,
-            holidays: memory.holidays)
+            holidays: memory.holidays, daysOff: memory.daysOff)
         let harness = PortabilityHarness(stores: stores)
         await harness.model.choose(frequency: .hourly)
         #expect(harness.model.failure?.contains("backup settings") == true)
@@ -47,7 +47,8 @@ struct PortabilityViewModelTests {
         let memory = InMemoryStores()
         let stores = Stores(
             tags: memory.tags, entries: memory.entries, activeSession: memory.activeSession,
-            settings: FailingSettingsStore(), targetOverrides: memory.targetOverrides, holidays: memory.holidays)
+            settings: FailingSettingsStore(), targetOverrides: memory.targetOverrides, holidays: memory.holidays,
+            daysOff: memory.daysOff)
         let harness = PortabilityHarness(stores: stores)
         await harness.model.load()
         #expect(harness.model.policy == .standard)
@@ -299,6 +300,31 @@ struct PortabilityViewModelTests {
         let root = try #require(JSONSerialization.jsonObject(with: file.data) as? [String: Any])
         #expect((root["entries"] as? [Any])?.count == 4)
         #expect((root["tags"] as? [Any])?.count == 1)
+    }
+
+    @Test("The days off in range are exported by their own day, and the include switches them off")
+    func exportDaysOff() async throws {
+        let harness = PortabilityHarness()
+        try await harness.stores.daysOff.setDaysOff(.vacation, for: [DayKey(year: 2026, month: 12, day: 1)])
+        try await harness.stores.daysOff.setDaysOff(
+            .timeOffInLieu, for: [DayKey(year: 2026, month: 12, day: 7), DayKey(year: 2026, month: 11, day: 2)])
+        harness.model.options = ExportOptions(
+            range: .custom(from: DayKey(year: 2026, month: 12, day: 1), to: DayKey(year: 2026, month: 12, day: 31)))
+
+        let file = try #require(await harness.model.makeExport())
+        let root = try #require(JSONSerialization.jsonObject(with: file.data) as? [String: Any])
+        let marked = try #require(root["daysOff"] as? [[String: String]])
+        #expect(marked.map { $0["day"] } == ["2026-12-01", "2026-12-07"])
+
+        harness.model.options.range = .allTime
+        let all = try #require(await harness.model.makeExport())
+        let allRoot = try #require(JSONSerialization.jsonObject(with: all.data) as? [String: Any])
+        #expect((allRoot["daysOff"] as? [Any])?.count == 3)
+
+        harness.model.options.includeDaysOff = false
+        let off = try #require(await harness.model.makeExport())
+        let offRoot = try #require(JSONSerialization.jsonObject(with: off.data) as? [String: Any])
+        #expect(offRoot["daysOff"] == nil)
     }
 
     @Test("A range limits the export to entries that start inside it")

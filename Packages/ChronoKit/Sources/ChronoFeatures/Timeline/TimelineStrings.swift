@@ -6,17 +6,34 @@ enum TimelineStrings {
     static func loadFailed(_ reason: String) -> String {
         String(localized: "Couldn't load the timeline: \(reason)", bundle: .module)
     }
+    static func dayOffFailed(_ reason: String) -> String {
+        String(localized: "Couldn't change the day off: \(reason)", bundle: .module)
+    }
+    static var markAs: String { String(localized: "Mark as", bundle: .module) }
+    static var removeDayOff: String { String(localized: "Remove Day Off", bundle: .module) }
+    static var markAnywayTitle: String { String(localized: "Mark this day anyway?", bundle: .module) }
+    static var markDay: String { String(localized: "Mark Day", bundle: .module) }
+    static func markAnywayMessage(_ entries: String) -> String {
+        String(localized: "This day already has \(entries). Mark it anyway?", bundle: .module)
+    }
     static func targetFailed(_ reason: String) -> String {
         String(localized: "Couldn't change the target: \(reason)", bundle: .module)
     }
 
-    static var presetReview: String { String(localized: "Review", bundle: .module) }
-    static var presetAudit: String { String(localized: "Audit", bundle: .module) }
-    static var presetSync: String { String(localized: "Sync", bundle: .module) }
-    static var presetDocs: String { String(localized: "Docs", bundle: .module) }
-    /// "+45m Review": no words of its own to translate.
-    static func preset(_ length: String, _ title: String) -> String {
-        String(localized: "timeline.preset", defaultValue: "+\(length) \(title)", bundle: .module)
+    static var defaultWorkday: String { String(localized: "Default Workday", bundle: .module) }
+    static var logDefaultWorkday: String { String(localized: "Log Default Workday", bundle: .module) }
+    static func workdayDetail(_ range: String, _ active: String) -> String {
+        String(localized: "\(range), \(active) of work", bundle: .module)
+    }
+    static func workdayUnavailable(_ refusal: DefaultWorkday.Refusal) -> String {
+        switch refusal {
+        case .future: String(localized: "This day hasn't begun.", bundle: .module)
+        case .noTarget: String(localized: "This isn't a working day.", bundle: .module)
+        case .dayOff(let kind): String(localized: "This day is marked as \(DayOffStrings.name(kind)).", bundle: .module)
+        case .hasEntries: String(localized: "This day already has entries.", bundle: .module)
+        case .timerRunning: String(localized: "A timer is running over this time.", bundle: .module)
+        case .tooEarly: String(localized: "Too early", bundle: .module)
+        }
     }
     static func overlapItem(_ title: String, _ range: String) -> String {
         SharedStrings.withDetail(title, range)

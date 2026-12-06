@@ -24,12 +24,13 @@ enum StoreKind: String, CaseIterable, Sendable, CustomTestStringConvertible {
                 activeSession: GRDBActiveSessionStore(database: database, time: time),
                 settings: GRDBSettingsStore(database: database),
                 targetOverrides: GRDBTargetOverrideStore(database: database),
-                holidays: GRDBHolidayStore(database: database))
+                holidays: GRDBHolidayStore(database: database), daysOff: GRDBDayOffStore(database: database))
         case .inMemory:
             let stores = InMemoryStores()
             return TestStores(
                 tags: stores.tags, entries: stores.entries, activeSession: stores.activeSession,
-                settings: stores.settings, targetOverrides: stores.targetOverrides, holidays: stores.holidays)
+                settings: stores.settings, targetOverrides: stores.targetOverrides, holidays: stores.holidays,
+                daysOff: stores.daysOff)
         }
     }
 }
@@ -41,6 +42,7 @@ struct TestStores {
     let settings: any SettingsStore
     let targetOverrides: any TargetOverrideStore
     let holidays: any HolidayStore
+    let daysOff: any DayOffStore
 
     /// Inserts tags named `names` (sortOrder in list order) and returns them.
     @discardableResult

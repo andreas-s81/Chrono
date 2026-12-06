@@ -20,7 +20,12 @@ public enum TimelineAccessibilityID {
     public static let legendTag = "timeline.legend.tag"
     public static let inspectorDiscard = "timeline.inspector.discard"
     public static let inspector = "timeline.inspector"
-    public static func preset(_ index: Int) -> String { "timeline.preset.\(index)" }
+    public static let logWorkday = "timeline.workday.log"
+    public static let workdayReason = "timeline.workday.reason"
+    public static let dayOffMenu = "timeline.dayOff.menu"
+    public static func dayOffMark(_ kind: DayOffKind) -> String { "timeline.dayOff.mark.\(kind.rawValue)" }
+    public static let dayOffRemove = "timeline.dayOff.remove"
+    public static let dayOffConfirm = "timeline.dayOff.confirm"
 }
 
 /// The timeline's SF Symbols (NFR MN4).

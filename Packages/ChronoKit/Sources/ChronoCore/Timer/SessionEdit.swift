@@ -10,15 +10,19 @@ public struct SessionEdit: Sendable, Equatable {
     /// Finished pauses with a new start or end; their kind stays.
     public var changedPauses: [Pause]
     public var addedPauses: [DateInterval]
+    /// A new `firstStartedAt`, or `nil` to keep it (spec session-start-edit D4). Applied together with the pause
+    /// edits, and the end result is checked once.
+    public var startedAt: Date?
 
     public init(
         session: Date, draft: SessionDraft, removedPauses: [Pause.ID] = [], changedPauses: [Pause] = [],
-        addedPauses: [DateInterval] = []
+        addedPauses: [DateInterval] = [], startedAt: Date? = nil
     ) {
         self.session = session
         self.draft = draft
         self.removedPauses = removedPauses
         self.changedPauses = changedPauses
         self.addedPauses = addedPauses
+        self.startedAt = startedAt
     }
 }

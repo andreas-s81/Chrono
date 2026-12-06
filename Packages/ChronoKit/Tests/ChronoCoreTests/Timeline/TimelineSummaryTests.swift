@@ -76,6 +76,27 @@ struct WeekSummaryTests {
             week: weekDays, entries: entries, session: nil, targets: [:], at: dec(20, 0), calendar: berlin)
         #expect(dayOff.average == nil && dayOff.fraction == 0)
     }
+
+    @Test(
+        "The average skips marked days of every kind, including time off in lieu whose target is kept (spec analytics D18)"
+    )
+    func averageSkipsDaysOff() {
+        let entries = [
+            timelineEntry("mon", dec(7, 9), dec(7, 15)),
+            timelineEntry("tue", dec(8, 9), dec(8, 13)),
+        ]
+        func average(daysOff: Set<DayKey>) -> Duration? {
+            WeekSummary.make(
+                week: weekDays, entries: entries, session: nil, targets: targets, daysOff: daysOff, at: dec(10, 18),
+                calendar: berlin
+            ).average
+        }
+        // Wednesday and Thursday have a target of 8 h and nothing logged: they pull the average down unless marked.
+        #expect(average(daysOff: []) == .minutes(150))
+        #expect(average(daysOff: [decDay(9)]) == .hours(10) / 3)
+        #expect(average(daysOff: [decDay(9), decDay(10)]) == .hours(5))
+        #expect(average(daysOff: Set(weekDays)) == nil)
+    }
 }
 
 @Suite("MonthSummary (spec timeline D19)")
@@ -100,6 +121,20 @@ struct MonthSummaryTests {
         #expect(monday.tagIDs == [order[0], order[1], order[2]])
         #expect(!month[1].reachedTarget)
         #expect(month[2].target == .zero && !month[2].reachedTarget)
+    }
+
+    @Test("A marked day carries its kind and never shows the target-reached mark (spec schedule D30)")
+    func daysOff() {
+        let entries = [timelineEntry("extra", dec(7, 8), dec(7, 17))]
+        let month = MonthSummary.days(
+            [decDay(7), decDay(8)],
+            input: MonthSummary.Input(
+                entries: entries, session: nil, targets: targets,
+                daysOff: [decDay(7): .timeOffInLieu, decDay(8): .vacation], tagOrder: []),
+            at: dec(9, 0), calendar: berlin)
+
+        #expect(month.map(\.dayOff) == [.timeOffInLieu, .vacation])
+        #expect(month[0].logged >= month[0].target && !month[0].reachedTarget)
     }
 
     @Test("The grid starts blank up to the first day's column")

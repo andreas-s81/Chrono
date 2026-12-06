@@ -20,13 +20,13 @@ func weekdayTargets(back days: Int = 400, hours: Int = 8) -> [DayKey: Duration] 
 
 func aggregates(
     _ entries: [TimeEntry], range: AnalyticsRange = .sevenDays, today: DayKey = decDay(9),
-    targets: [DayKey: Duration] = weekdayTargets(), previousWholeTotal: Duration = .zero,
+    targets: [DayKey: Duration] = weekdayTargets(), daysOff: Set<DayKey> = [], previousWholeTotal: Duration = .zero,
     previousLastDay: [TimeEntry] = [], tagOrder: [Tag.ID] = [], calendar: Calendar = mondayFirst
 ) -> AnalyticsAggregates {
     AnalyticsAggregates(
         AnalyticsInput(
             period: .make(range, today: today), entries: entries, previousWholeTotal: previousWholeTotal,
-            previousLastDay: previousLastDay, targets: targets, tagOrder: tagOrder),
+            previousLastDay: previousLastDay, targets: targets, daysOff: daysOff, tagOrder: tagOrder),
         calendar: calendar)
 }
 

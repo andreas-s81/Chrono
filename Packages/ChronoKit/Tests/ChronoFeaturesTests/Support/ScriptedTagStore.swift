@@ -35,6 +35,7 @@ extension InMemoryStores {
     func with(tags: ScriptedTagStore) -> Stores {
         Stores(
             tags: tags, entries: entries, activeSession: activeSession, settings: settings,
-            targetOverrides: targetOverrides, holidays: holidays)
+            targetOverrides: targetOverrides, holidays: holidays,
+            daysOff: daysOff)
     }
 }

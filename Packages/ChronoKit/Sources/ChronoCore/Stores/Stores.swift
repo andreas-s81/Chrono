@@ -7,10 +7,12 @@ public struct Stores: Sendable {
     public let settings: any SettingsStore
     public let targetOverrides: any TargetOverrideStore
     public let holidays: any HolidayStore
+    public let daysOff: any DayOffStore
 
     public init(
         tags: any TagStore, entries: any EntryStore, activeSession: any ActiveSessionStore,
-        settings: any SettingsStore, targetOverrides: any TargetOverrideStore, holidays: any HolidayStore
+        settings: any SettingsStore, targetOverrides: any TargetOverrideStore, holidays: any HolidayStore,
+        daysOff: any DayOffStore
     ) {
         self.tags = tags
         self.entries = entries
@@ -18,5 +20,6 @@ public struct Stores: Sendable {
         self.settings = settings
         self.targetOverrides = targetOverrides
         self.holidays = holidays
+        self.daysOff = daysOff
     }
 }

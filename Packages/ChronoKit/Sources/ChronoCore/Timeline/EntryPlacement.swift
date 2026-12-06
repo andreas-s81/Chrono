@@ -33,7 +33,7 @@ public enum EntryPlacement {
         return interval(from: end.addingTimeInterval(-length), to: end)
     }
 
-    /// What a preset needs to know about its day.
+    /// What a new entry on another day needs to know about it.
     public struct DayContext: Sendable {
         public var entries: [TimeEntry]
         public var coreStart: TimeOfDay
@@ -44,17 +44,13 @@ public enum EntryPlacement {
         }
     }
 
-    /// Today: ending now, not before midnight. A past day: after its last entry, or at the core window's start.
-    public static func preset(
+    /// Add Entry on a day before today: after that day's last entry, or at the core window's start.
+    public static func slot(
         on day: DayKey, length: Duration, context: DayContext, at now: Date, calendar: Calendar
     ) -> DateInterval? {
-        let today = DayKey(now, calendar: calendar)
         let latest = wholeMinute(now, calendar: calendar)
         let seconds = length / .seconds(1)
-        guard day <= today, let midnight = date(on: day, minutes: 0, calendar: calendar) else { return nil }
-        if day == today {
-            return interval(from: max(midnight, latest.addingTimeInterval(-seconds)), to: latest)
-        }
+        guard day < DayKey(now, calendar: calendar) else { return nil }
         let lastEnd = context.entries.filter { DayKey($0.startedAt, calendar: calendar) == day }.map(\.endedAt).max()
         guard let start = lastEnd ?? date(on: day, minutes: context.coreStart.minutes, calendar: calendar) else {
             return nil
@@ -68,12 +64,12 @@ public enum EntryPlacement {
         return DateInterval(start: start, end: end)
     }
 
-    private static func wholeMinute(_ date: Date, calendar: Calendar) -> Date {
+    static func wholeMinute(_ date: Date, calendar: Calendar) -> Date {
         calendar.dateInterval(of: .minute, for: date)?.start ?? date
     }
 
     /// The wall-clock time `minutes` after midnight on `day`; a whole day's worth is the next midnight.
-    private static func date(on day: DayKey, minutes: Int, calendar: Calendar) -> Date? {
+    static func date(on day: DayKey, minutes: Int, calendar: Calendar) -> Date? {
         if minutes >= minutesPerDay {
             return day.adding(days: 1).flatMap { date(on: $0, minutes: minutes - minutesPerDay, calendar: calendar) }
         }

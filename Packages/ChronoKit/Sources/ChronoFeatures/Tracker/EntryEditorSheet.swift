@@ -69,6 +69,17 @@ struct EntryEditorSheet: View {
                 .chronoFont(.monoCaption)
                 .foregroundStyle(theme.colors.textSecondary)
         }
+        if model.overlapCount > 0 {
+            Text(TrackerViewStrings.overlapWarning(model.overlapCount))
+                .chronoFont(.caption)
+                .foregroundStyle(theme.colors.statusWarning)
+                .accessibilityIdentifier(TrackerAccessibilityID.editorOverlap)
+            if let first = model.overlapFirst {
+                Text(TrackerViewStrings.overlapFirst(first, locale: locale, calendar: calendar))
+                    .chronoFont(.caption)
+                    .foregroundStyle(theme.colors.statusWarning)
+            }
+        }
         if let message = model.saveFailure ?? model.problem {
             Text(message)
                 .chronoFont(.caption)
@@ -115,7 +126,7 @@ private struct EditorTimes: View {
             }
         }
         .chronoFont(.caption)
-        .disabled(!model.canEditTimes)
+        .task(id: model.startedAt) { await model.refreshOverlap() }
     }
 }
 

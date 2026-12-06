@@ -50,7 +50,7 @@ struct AutomationCard: View {
             Button(ScheduleStrings.configure) { isConfiguringLunch = true }
                 .buttonStyle(ChronoButtonStyle(.secondary))
                 .popover(isPresented: $isConfiguringLunch) {
-                    LunchEditor(rule: $model.draft.automation.lunch)
+                    LunchEditor(rule: $model.draft.automation.lunch, calendar: model.calendar)
                 }
         }
     }
@@ -116,6 +116,7 @@ struct AutomationCard: View {
 private struct LunchEditor: View {
     @Environment(\.locale) private var locale
     @Binding var rule: LunchRule
+    let calendar: Calendar
 
     var body: some View {
         Form {
@@ -127,6 +128,16 @@ private struct LunchEditor: View {
                 ScheduleStrings.after(rule.threshold, locale: locale), value: $rule.threshold,
                 in: ScheduleLimits.lunchThreshold,
                 step: ScheduleLimits.lunchThresholdStep)
+            Picker(ScheduleStrings.lunchStart, selection: $rule.start) {
+                ForEach(
+                    Array(stride(from: 0, to: ScheduleLimits.minutesPerDay, by: ScheduleLimits.timeStepMinutes)),
+                    id: \.self
+                ) { minutes in
+                    Text(TimeOfDayFormat.text(TimeOfDay(minutes: minutes), calendar: calendar, locale: locale))
+                        .tag(TimeOfDay(minutes: minutes))
+                }
+            }
+            .accessibilityIdentifier(ScheduleAccessibilityID.lunchStart)
         }
         .padding(Spacing.xl)
     }

@@ -40,6 +40,13 @@ struct RestoreCheckTests {
         try RestoreCheck.ensureUsable(copy)
     }
 
+    @Test("A snapshot with days off passes")
+    func daysOffPass() async throws {
+        let (_, copy) = try await tamperedCopy(
+            "INSERT INTO dayOff (day, kind) VALUES ('2026-08-03', 'vacation'), ('2026-08-04', 'timeOffInLieu')")
+        try RestoreCheck.ensureUsable(copy)
+    }
+
     @Test("An older schema with nothing extra passes: it migrates forward to exactly a fresh schema")
     func olderSchemaPasses() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -63,6 +70,8 @@ struct RestoreCheckTests {
             "UPDATE timeEntryTag SET tagId = 'not a uuid'",
             "UPDATE timeEntry SET activeSeconds = -5",
             "UPDATE tag SET name = ''",
+            "INSERT INTO dayOff (day, kind) VALUES ('2026-08-03', 'holiday')",
+            "INSERT INTO dayOff (day, kind) VALUES ('not a day', 'vacation')",
         ])
     func tamperedRefused(_ tamper: String) async throws {
         let (fixture, copy) = try await tamperedCopy(tamper)

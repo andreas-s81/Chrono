@@ -36,8 +36,9 @@ See how your time adds up over weeks and months: how much, how steady, when, and
 | D13 | Chart images and rendering | Each chart card has a "Save as Image" button: the card as a PNG at 2× in the current theme, through the save panel. The PNGs and the PDF come from a dedicated non-scrolling layout of the cards alone (no buttons or menu), with the theme, locale and calendar applied explicitly: `ImageRenderer` neither draws scroll views nor inherits the screen's environment. |
 | D14 | Empty range | Figures show zero or "—"; the cards say "Nothing tracked in this range" with the heatmap grid still drawn; the trend card says it too. Export still works: the CSV has its zero rows and the JSON zero totals (no extra message). A source that fails shows its message above the cards (and the figures stay out until a later start succeeds). |
 | D15 | Window and data | The **entries** loaded cover the range or the 366 days the streak looks back, whichever starts earlier, plus the targets for that span. The previous period's whole days come from `EntryStore.observeTotals(startingIn:)` (no new store method), and only the entries of its last day are loaded, for the same-moment cut (D3). The range, the window and "after today" follow the day: a day change restarts the subscriptions (`DayChangeSource`, as `tracker` does). The store subscriptions start from the screen's `.task` and stop when it goes away (a hidden screen doesn't re-fetch hundreds of days on every commit). The session comes from the active-session store. |
-| D17 **!** | Past targets | Chrono keeps no history of schedule changes: the target of a past day is computed from **today's** schedule, holidays and stored overrides. Changing the workweek therefore changes the goal, consistency, compliance, streak and bar colours of past days. Accepted for V1. |
+| D17 **!** | Past targets | Chrono keeps no history of schedule changes: the target of a past day is computed from **today's** schedule, holidays, stored overrides and day-off markers. Changing the workweek therefore changes the goal, consistency, compliance, streak and bar colours of past days. Accepted for V1. |
 | D16 | Not built | Design's "METRICS /" crumb text beyond the screen title, the user's rank, and any hover tooltip beyond D7. |
+| D18 | Days off | A day marked as vacation, sick or time off in lieu (schedule D27) counts as a day off for the streak, consistency, compliance, daily average and trend (a muted bar and no goal step), **including a time off in lieu whose target is kept**: analytics reads `DailyTargetService.statuses(in:)` and zeroes the target of every marked day in `AnalyticsInput`. The overtime balance (schedule D25) is not computed here and still counts a TOIL day's full target. Time logged on a marked day behaves as on any day off (D11). |
 
 Named constants (NFR MN2) live in `AnalyticsLimits`: ranges, window length 150 min and step 30 min, 12 weeks, heatmap steps, streak share 0.5 and lookback 366, donut rows 5, consistency words' bounds.
 
@@ -73,7 +74,7 @@ No migration, no new store method expected, no new package, no entitlement chang
 ## Success Criteria
 
 1. ⌘3 shows 30D; 7D, 90D and YTD change every card; the previous period follows D3.
-2. Total, change, average and goal, peak window and consistency follow D3–D6, including empty and day-off cases.
+2. Total, change, average and goal, peak window and consistency follow D3–D6, including empty and day-off cases, and marked days of every kind (a week with a TOIL day keeps the streak, consistency and daily average, and its bar is muted).
 3. The trend shows a bar per day with the target line; hovering names a day; VoiceOver reads the trend as one image (title and "Days on target: n of m") and the heatmap cells one by one (D7).
 4. The donut's parts add up to 100% with no tag counted twice; the rows and the centre agree with Total Tracked.
 5. The heatmap shows 12 weeks with the streak of D11.

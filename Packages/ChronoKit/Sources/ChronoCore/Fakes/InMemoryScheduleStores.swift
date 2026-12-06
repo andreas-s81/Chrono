@@ -26,6 +26,25 @@ public struct InMemoryTargetOverrideStore: TargetOverrideStore {
     }
 }
 
+/// In-memory `DayOffStore`.
+public struct InMemoryDayOffStore: DayOffStore {
+    let backend: InMemoryBackend
+
+    public func daysOff(in range: ClosedRange<DayKey>) async throws -> [DayKey: DayOffKind] {
+        await backend.snapshot.daysOff.filter { range.contains($0.key) }
+    }
+
+    public func setDaysOff(_ kind: DayOffKind?, for days: [DayKey]) async throws {
+        try await backend.mutate { (state) throws(PersistenceError) in
+            for day in days { state.daysOff[day] = kind }
+        }
+    }
+
+    public func observeDaysOff(in range: ClosedRange<DayKey>) -> AsyncThrowingStream<[DayKey: DayOffKind], any Error> {
+        backend.observe { $0.daysOff.filter { range.contains($0.key) } }
+    }
+}
+
 /// In-memory `HolidayStore`.
 public struct InMemoryHolidayStore: HolidayStore {
     let backend: InMemoryBackend

@@ -59,7 +59,7 @@ public final class AppDatabase: Sendable {
             activeSession: GRDBActiveSessionStore(database: self, time: time),
             settings: GRDBSettingsStore(database: self),
             targetOverrides: GRDBTargetOverrideStore(database: self),
-            holidays: GRDBHolidayStore(database: self))
+            holidays: GRDBHolidayStore(database: self), daysOff: GRDBDayOffStore(database: self))
     }
 
     /// Writes a consistent copy of the whole database to `url` (SQLite online backup), as one file in

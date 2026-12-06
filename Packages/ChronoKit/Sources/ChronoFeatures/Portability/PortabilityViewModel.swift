@@ -243,8 +243,10 @@ public final class PortabilityViewModel {
             let entries = try await stores.entries.entries(overlapping: window)
                 .filter { entry in interval.map { EntryRules.startsIn(entry, $0) } ?? true }
             let tags = try await stores.tags.tags(includeArchived: true)
+            let daysOff = try await markedDays(in: options.range, today: today)
             let input = ExportInput(
-                entries: entries, tags: tags, range: interval, exportedAt: time.now, calendar: calendar)
+                entries: entries, tags: tags, daysOff: daysOff, range: interval, exportedAt: time.now,
+                calendar: calendar)
             failure = nil
             return ExportFile(
                 data: await Self.encode(input, options: options), fileName: name, format: options.format)
@@ -253,6 +255,17 @@ public final class PortabilityViewModel {
             return nil
         }
     }
+
+    /// The markers whose own day lies in `range` (spec data-portability D7). Only read when the export carries them.
+    private func markedDays(in range: ExportRange, today: DayKey) async throws -> [DayOff] {
+        guard options.includeDaysOff else { return [] }
+        let days = range.dayRange(today: today) ?? (Self.firstDay, Self.lastDay)
+        let marked = try await stores.daysOff.daysOff(in: days.first...days.last)
+        return marked.map { DayOff(day: $0.key, kind: $0.value) }
+    }
+
+    private static let firstDay = DayKey(year: 1, month: 1, day: 1)
+    private static let lastDay = DayKey(year: 9_999, month: 12, day: 31)
 
     /// Encodes away from the main actor: a large export takes a noticeable moment (spec data-portability criterion 8).
     @concurrent

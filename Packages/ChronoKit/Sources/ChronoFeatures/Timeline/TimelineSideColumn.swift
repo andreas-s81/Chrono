@@ -3,7 +3,7 @@ import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-/// The right column: week figures, daily breakdown, quick presets and the inspector (spec timeline D15–D17, D10).
+/// The right column: week figures, daily breakdown, the default workday and the inspector (spec timeline D15–D17, D10).
 struct TimelineSideColumn: View {
     let model: TimelineViewModel
 
@@ -13,7 +13,7 @@ struct TimelineSideColumn: View {
             VStack(spacing: Spacing.lg) {
                 TimelineMetricsCard(model: model, summary: model.summary)
                 TimelineBreakdownCard(model: model)
-                TimelinePresetsCard(model: model)
+                TimelineWorkdayCard(model: model)
                 TimelineInspector(model: model)
                     .id(TimelineAccessibilityID.inspector)
             }
@@ -140,6 +140,7 @@ private struct TimelineBreakdownCard: View {
                         .foregroundStyle(theme.colors.textSecondary)
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
+                    DayOffMenu(model: model)
                     ShortcutHint(keys: TimelineStrings.adjustKeys, label: TimelineStrings.adjust)
                 }
                 ForEach(model.breakdownDays, id: \.self) { day in
@@ -159,7 +160,12 @@ private struct TimelineBreakdownRow: View {
     var body: some View {
         let format = TimelineFormat(locale: locale, calendar: model.calendar)
         let name = [format.weekday(day), format.dayNumber(day)].joined(separator: " ")
-        let figures = SharedStrings.ratio(format.hours(model.logged(on: day)), format.hours(model.target(on: day)))
+        let kind = model.dayOff(on: day)
+        let logged = format.hours(model.logged(on: day))
+        let ratio = SharedStrings.ratio(logged, format.hours(model.target(on: day)))
+        // A day that expects nothing shows only what was logged, with the kind beside it (spec schedule D30).
+        let shown = kind.map { DayOffStrings.marked($0.zeroesTarget ? logged : ratio, kind: $0) } ?? ratio
+        let figures = shown
         let isSelected = day == model.selectedDay
         HStack(spacing: Spacing.sm) {
             Button {
@@ -194,14 +200,11 @@ private struct TimelineBreakdownRow: View {
             Task { await model.adjustTarget(on: day, by: steps) }
         }
         .buttonStyle(.chronoIcon(size: .compact))
+        .disabled(!model.canAdjustTarget(on: day))
     }
 }
 
-private struct TimelinePresetsCard: View {
-    private enum Layout {
-        static let columns = 2
-    }
-
+private struct TimelineWorkdayCard: View {
     @Environment(\.chronoTheme) private var theme
     @Environment(\.locale) private var locale
     let model: TimelineViewModel
@@ -210,37 +213,67 @@ private struct TimelinePresetsCard: View {
         let format = TimelineFormat(locale: locale, calendar: model.calendar)
         ChronoCard {
             VStack(alignment: .leading, spacing: Spacing.sm) {
-                Text(SharedStrings.quickPresets)
+                Text(TimelineStrings.defaultWorkday)
                     .chronoFont(.label)
                     .foregroundStyle(theme.colors.textSecondary)
                     .accessibilityAddTraits(.isHeader)
-                // A `Grid` and not a `LazyVGrid`: a lazy one builds nothing below the visible part of the scroll view,
-                // so the presets would not exist for VoiceOver or a UI test until scrolled to.
-                Grid(horizontalSpacing: Spacing.sm, verticalSpacing: Spacing.sm) {
-                    ForEach(Array(stride(from: 0, to: QuickPreset.all.count, by: Layout.columns)), id: \.self) {
-                        start in
-                        GridRow {
-                            ForEach(start..<min(start + Layout.columns, QuickPreset.all.count), id: \.self) { index in
-                                presetButton(index, format: format)
-                            }
-                        }
-                    }
+                Button {
+                    Task { await model.logDefaultWorkday() }
+                } label: {
+                    Text(TimelineStrings.logDefaultWorkday)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity)
                 }
+                .buttonStyle(ChronoButtonStyle(.secondary, shape: .rounded))
+                .disabled(!model.canLogDefaultWorkday)
+                .accessibilityIdentifier(TimelineAccessibilityID.logWorkday)
+                detail(format)
             }
         }
     }
 
-    private func presetButton(_ index: Int, format: TimelineFormat) -> some View {
-        let preset = QuickPreset.all[index]
-        return Button {
-            Task { await model.apply(preset) }
-        } label: {
-            Text(TimelineStrings.preset(format.compact(preset.length), preset.title))
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
+    /// What it would log, or why it can't.
+    @ViewBuilder private func detail(_ format: TimelineFormat) -> some View {
+        switch model.defaultWorkday {
+        case .success(let plan):
+            Text(
+                TimelineStrings.workdayDetail(
+                    format.range(plan.span.start, plan.span.end), format.hours(plan.activeDuration))
+            )
+            .chronoFont(.caption)
+            .foregroundStyle(theme.colors.textSecondary)
+            .accessibilityIdentifier(TimelineAccessibilityID.workdayReason)
+        case .failure(let refusal):
+            Text(TimelineStrings.workdayUnavailable(refusal))
+                .chronoFont(.caption)
+                .foregroundStyle(theme.colors.textSecondary)
+                .accessibilityIdentifier(TimelineAccessibilityID.workdayReason)
         }
-        .buttonStyle(ChronoButtonStyle(.secondary, shape: .rounded))
-        .disabled(!model.canAddEntry)
-        .accessibilityIdentifier(TimelineAccessibilityID.preset(index))
+    }
+}
+
+/// "Day Off" on the selected day: Mark as ▸ Vacation / Sick day / Time off in lieu, and Remove Day Off (spec schedule D30).
+private struct DayOffMenu: View {
+    let model: TimelineViewModel
+
+    var body: some View {
+        let day = model.selectedDay
+        Menu(ScheduleStrings.dayOff, systemImage: DayOffStrings.symbol(model.dayOff(on: day) ?? .vacation)) {
+            Menu(TimelineStrings.markAs) {
+                ForEach(DayOffKind.allCases, id: \.self) { kind in
+                    Button(DayOffStrings.name(kind), systemImage: DayOffStrings.symbol(kind)) {
+                        Task { await model.markDayOff(kind, on: day) }
+                    }
+                    .accessibilityIdentifier(TimelineAccessibilityID.dayOffMark(kind))
+                }
+            }
+            Button(TimelineStrings.removeDayOff) { Task { await model.removeDayOff(on: day) } }
+                .disabled(model.dayOff(on: day) == nil)
+                .accessibilityIdentifier(TimelineAccessibilityID.dayOffRemove)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .disabled(!model.canMarkDayOff(on: day))
+        .accessibilityIdentifier(TimelineAccessibilityID.dayOffMenu)
     }
 }

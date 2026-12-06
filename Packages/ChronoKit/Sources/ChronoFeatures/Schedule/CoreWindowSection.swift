@@ -76,10 +76,6 @@ struct CoreWindowSection: View {
 
     /// The time in the user's 12 or 24 hour style (NFR MN6).
     private func text(_ time: TimeOfDay) -> String {
-        let components = DateComponents(year: 2000, month: 1, day: 1, hour: time.hour, minute: time.minute)
-        guard let date = calendar.date(from: components) else { return "" }
-        var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)
-        style.timeZone = calendar.timeZone
-        return date.formatted(style)
+        TimeOfDayFormat.text(time, calendar: calendar, locale: locale)
     }
 }

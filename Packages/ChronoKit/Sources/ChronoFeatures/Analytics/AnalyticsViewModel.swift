@@ -25,6 +25,7 @@ public final class AnalyticsViewModel {
     private var previousWholeTotal = Duration.zero
     private var previousLastDay: [TimeEntry] = []
     private var targets: [DayKey: Duration] = [:]
+    private var daysOff: Set<DayKey> = []
     private var waiting = Set(Feed.allCases)
     private var period: AnalyticsPeriod
     /// Counts the follows. A value from an older one is dropped: when the range changes, the view starts a new
@@ -96,8 +97,11 @@ public final class AnalyticsViewModel {
         let entries = stores.entries.observeEntries(overlapping: window)
         async let one: Void = forward(entries, feed: .entries, token: token) { $0.entries = $1 }
         async let two: Void = followPrevious(token: token)
-        let targets = targetService.observeTargets(in: first...period.today)
-        async let three: Void = forward(targets, feed: .targets, token: token) { $0.targets = $1 }
+        let statuses = targetService.observeStatuses(in: first...period.today)
+        async let three: Void = forward(statuses, feed: .targets, token: token) {
+            $0.targets = $1.mapValues(\.target)
+            $0.daysOff = Set($1.filter { $0.value.kind != nil }.keys)
+        }
         let tags = stores.tags.observeTags(includeArchived: true)
         async let four: Void = forward(tags, feed: .tags, token: token) { $0.tags = TagRules.sorted($1) }
         async let five: Void = forwardSession(token: token)
@@ -161,7 +165,7 @@ public final class AnalyticsViewModel {
         aggregates = AnalyticsAggregates(
             AnalyticsInput(
                 period: period, entries: entries, previousWholeTotal: previousWholeTotal,
-                previousLastDay: previousLastDay, targets: targets, tagOrder: tags.map(\.id)),
+                previousLastDay: previousLastDay, targets: targets, daysOff: daysOff, tagOrder: tags.map(\.id)),
             calendar: calendar)
     }
 

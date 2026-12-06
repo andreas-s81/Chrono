@@ -63,16 +63,19 @@ public struct ExportOptions: Sendable, Equatable {
     public var includeTags: Bool
     public var includeNotes: Bool
     public var includePauses: Bool
+    /// The days marked as vacation, sick or time off in lieu (spec data-portability D7). CSV has no place for them.
+    public var includeDaysOff: Bool
 
     public init(
         format: ExportFormat = .json, range: ExportRange = .allTime, includeTags: Bool = true,
-        includeNotes: Bool = true, includePauses: Bool = true
+        includeNotes: Bool = true, includePauses: Bool = true, includeDaysOff: Bool = true
     ) {
         self.format = format
         self.range = range
         self.includeTags = includeTags
         self.includeNotes = includeNotes
         self.includePauses = includePauses
+        self.includeDaysOff = includeDaysOff
     }
 
     /// The suggested file name, `chrono-export-<yyyy-MM-dd>.<ext>`.

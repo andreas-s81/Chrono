@@ -93,6 +93,11 @@ private struct TimelineScroller: View {
 }
 
 private struct TimelineColumnHeaders: View {
+    private enum Layout {
+        /// A marked day is muted, not hidden.
+        static let dayOffOpacity = 0.7
+    }
+
     @Environment(\.chronoTheme) private var theme
     @Environment(\.locale) private var locale
     let model: TimelineViewModel
@@ -119,6 +124,7 @@ private struct TimelineColumnHeaders: View {
     private func header(_ day: DayKey) -> some View {
         let isToday = day == model.today
         let logged = format.hours(model.logged(on: day))
+        let kind = model.dayOff(on: day)
         return Button {
             model.headerClicked(day)
         } label: {
@@ -126,8 +132,14 @@ private struct TimelineColumnHeaders: View {
                 Text(format.weekday(day)).chronoFont(.label)
                 Text(format.monthDay(day)).chronoFont(.caption)
                 Text(logged).chronoFont(.monoCaption)
+                if let kind {
+                    Label(DayOffStrings.chip(kind), systemImage: DayOffStrings.symbol(kind))
+                        .chronoFont(.micro)
+                        .foregroundStyle(theme.colors.textSecondary)
+                }
             }
             .foregroundStyle(isToday ? theme.colors.accentPrimary : theme.colors.textPrimary)
+            .opacity(kind == nil ? 1 : Layout.dayOffOpacity)
             .frame(maxWidth: .infinity)
             .padding(.vertical, Spacing.xs)
             .background(
@@ -135,7 +147,9 @@ private struct TimelineColumnHeaders: View {
                 in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel([format.spokenDay(day), logged].joined(separator: ", "))
+        .accessibilityLabel(
+            ([format.spokenDay(day), logged] + (kind.map { [DayOffStrings.name($0)] } ?? [])).joined(separator: ", ")
+        )
         .accessibilityAddTraits(day == model.selectedDay ? .isSelected : [])
     }
 

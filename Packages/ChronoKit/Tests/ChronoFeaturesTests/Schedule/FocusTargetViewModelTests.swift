@@ -81,6 +81,29 @@ struct FocusTargetViewModelTests {
         #expect(model.value(locale: english).hasSuffix("/ day off"))
     }
 
+    @Test(
+        "A marked day shows its kind: vacation expects nothing, time off in lieu keeps the target (spec schedule D30)")
+    func dayOffKinds() async throws {
+        let model = model
+        let running = Task { await model.run() }
+        defer { running.cancel() }
+        await eventually { model.target == .hours(8) }
+        let today = DayKey(december(7, 15), calendar: scheduleCalendar)
+
+        try await stores.daysOff.setDaysOff(.vacation, for: [today])
+        await eventually { model.dayOffKind == .vacation }
+        #expect(model.value(locale: english) == "0m / Vacation")
+        #expect(model.fraction == 0)
+
+        try await stores.daysOff.setDaysOff(.timeOffInLieu, for: [today])
+        await eventually { model.dayOffKind == .timeOffInLieu && model.target == .hours(8) }
+        #expect(model.value(locale: english) == "0m / 8h · TOIL")
+
+        try await stores.daysOff.setDaysOff(nil, for: [today])
+        await eventually { model.dayOffKind == nil }
+        #expect(model.value(locale: english) == "0m / 8h")
+    }
+
     @Test("Nothing is followed after the view goes away")
     func cancellation() async {
         let model = model

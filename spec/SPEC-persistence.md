@@ -1,6 +1,6 @@
 # Spec: persistence — V1
 
-Status: implemented. Migrations `"v2"` (`SPEC-timer-core.md`), `"v3"` and the totals API (`SPEC-tags.md`), and `"v4"`, two stores and `observeValue` (`SPEC-schedule.md`) come from later modules.
+Status: implemented. Migrations `"v2"` (`SPEC-timer-core.md`), `"v3"` and the totals API (`SPEC-tags.md`), `"v4"`, two stores and `observeValue`, and `"v5"` and the day-off store (`SPEC-schedule.md`) come from later modules.
 Module id: `persistence` (see `spec/capability-map.md`). Depends on: `foundation`.
 Inherits tech stack, commands, layout, code style, testing, boundaries and Non-Functional Requirements from `spec/SPEC-foundation.md`. Only differences and additions are listed here.
 
@@ -97,6 +97,7 @@ CREATE TABLE setting (                                    -- key/value; values a
 `activeSeconds <= span` can't be a portable column `CHECK` on dates stored as text. It is enforced in `ChronoCore` validation and covered by a test.
 
 **Migration rules:**
+- *Migration `"v5"`* (`SPEC-schedule.md`, "Schema v5") adds `dayOff` (`day`, `kind`).
 - *Migration `"v4"`* (`SPEC-schedule.md`, "Schema v4") adds `targetOverride`, `holidayCountry`, `holidayYear` and `publicHoliday`.
 - *Migration `"v3"`* (`SPEC-tags.md`, "Schema v3") adds `tag.shortCode`, `summary`, `kind` and `weeklyTargetSeconds`, with a unique index on `shortCode` ignoring case; `Tag` carries them as optional fields.
 - Migrations are append-only and named `"v1"`, `"v2"`, …, and a migration is never edited after it has run on real data (foundation boundary).
@@ -110,6 +111,7 @@ CREATE TABLE setting (                                    -- key/value; values a
 | `"v2"` | `timer-core` | `activeSessionPause` and `timeEntryPause` (`startedAt`, `endedAt`, `kind`: manual or idle), the `activeSession` rebuild, and dropping the billable columns (see `SPEC-timer-core.md`) |
 | `"v3"` | `tags` | `tag`: `shortCode` (2–4 uppercase letters, optional, unique ignoring case), `summary` (≤ 200 characters), `kind` (free text such as Personal, Ops, Health), `weeklyTargetSeconds` (optional) |
 | `"v4"` | `schedule` | `targetOverride` (`day`, `targetSeconds`) for the timeline's daily-breakdown adjust, and the cached public holidays (`holidayCountry`, `holidayYear`, `publicHoliday`). The other schedule settings are `setting` rows |
+| `"v5"` | `schedule` | `dayOff` (`day`, `kind`: vacation, sick or timeOffInLieu): the days marked as not worked. Backups copy it, and the restore check reads every row back |
 
 `data-portability` adds no migration: snapshot history is read from the backup folder and its settings go in `setting`.
 
@@ -161,7 +163,7 @@ public protocol SettingsStore: Sendable {
     func observeValue<T: Codable & Sendable>(_ type: T.Type, for key: SettingKey) -> AsyncThrowingStream<T?, any Error>
 }
 
-// `schedule` adds TargetOverrideStore and HolidayStore to `Stores`; see `SPEC-schedule.md` "Services and ports".
+// `schedule` adds TargetOverrideStore, HolidayStore and DayOffStore to `Stores`; see `SPEC-schedule.md` "Services and ports".
 
 public enum PersistenceError: Error, Equatable {
     case duplicateTagName(String)

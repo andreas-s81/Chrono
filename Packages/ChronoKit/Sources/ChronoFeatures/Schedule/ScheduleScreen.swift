@@ -76,6 +76,7 @@ public struct ScheduleScreen<Extra: View>: View {
             }
             VStack(spacing: Spacing.xl) {
                 HolidaysCard(model: model)
+                DaysOffCard(model: model.daysOff)
                 CapacityCard(summary: model.capacity, calendar: model.calendar)
                 extra
             }

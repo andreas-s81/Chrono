@@ -68,6 +68,17 @@ public actor TimerService {
         return try await save(session)
     }
 
+    /// Moves the session's start (spec session-start-edit). The new `firstStartedAt` is the session's new name, so
+    /// `expecting` is the old one and every older token is refused afterwards.
+    public func moveStart(to start: Date, expecting: Date? = nil) async throws(TimerError) -> ActiveSession {
+        await turn()
+        defer { endTurn() }
+        let session = try await current(expecting: expecting)
+        let moved = try TimerRules.movingStart(of: session, to: start, at: time.now)
+        logger.notice("Moved the start from \(session.firstStartedAt, privacy: .public) to \(start, privacy: .public)")
+        return try await save(moved)
+    }
+
     /// Turns the session into an entry with `deduction` taken off (the lunch rule) and clears it.
     public func commit(deducting deduction: Duration = .zero, expecting: Date? = nil) async throws(TimerError)
         -> TimeEntry

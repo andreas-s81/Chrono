@@ -36,6 +36,9 @@ struct ShellRouteTests {
             route: .schedule, rawValue: "schedule", group: .preferences, sidebarTitle: "Settings",
             screenTitle: "Schedule & Workweek", symbol: "slider.horizontal.3", keycap: "⌘,"),
         Row(
+            route: .appearance, rawValue: "appearance", group: .preferences, sidebarTitle: "Appearance",
+            screenTitle: "Appearance", symbol: "paintpalette", keycap: nil),
+        Row(
             route: .portability, rawValue: "portability", group: .preferences, sidebarTitle: "Backup & Export",
             screenTitle: "Backup & Export", symbol: "externaldrive", keycap: "⌘E"),
     ]
@@ -83,7 +86,7 @@ struct ShellRouteTests {
         #expect(SidebarGroup.preferences.title == "Preferences")
         #expect(SidebarGroup.workspace.routes == [.tracker, .timeline, .analytics])
         #expect(SidebarGroup.projects.routes == [.tags])
-        #expect(SidebarGroup.preferences.routes == [.schedule, .portability])
+        #expect(SidebarGroup.preferences.routes == [.schedule, .appearance, .portability])
     }
 
     @Test("The screen identifier is the typed constant the UI tests use")
@@ -93,7 +96,7 @@ struct ShellRouteTests {
 
     @Test("The View menu lists every route but Schedule, which is the Settings item")
     func menuRoutes() {
-        #expect(ShellRoute.menuRoutes == [.tracker, .timeline, .analytics, .tags, .portability])
+        #expect(ShellRoute.menuRoutes == [.tracker, .timeline, .analytics, .tags, .appearance, .portability])
     }
 
     @Test("Keycap text spells modifiers first and the key in upper case")
@@ -115,7 +118,7 @@ struct ShellRouteTests {
     }
 }
 
-/// The theme names View › Theme lists and the theme toggle reads (spec "Toolbar", "Menus and Commands").
+/// The theme names View › Theme and the Appearance screen list (spec "Menus and Commands").
 @Suite("Theme names")
 struct ThemeNameTests {
     @Test("Each theme has its full name")
@@ -142,7 +145,7 @@ struct ShellIdentifierTests {
         #expect(ShellAccessibilityID.newTag == "sidebar.newTag")
         #expect(ShellAccessibilityID.search == "toolbar.search")
         #expect(ShellAccessibilityID.date == "toolbar.date")
-        #expect(ShellAccessibilityID.themeToggle == "toolbar.themeToggle")
+        #expect(ShellAccessibilityID.themeCard(.tokyoNight) == "appearance.theme.tokyoNight")
         #expect(ShellAccessibilityID.startupError == "startup.error")
     }
 

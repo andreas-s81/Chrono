@@ -11,4 +11,7 @@ public enum TrackerLimits {
     /// A new manual entry's length, the step its times are rounded to, and the shortest default (D15).
     public static let manualEntryMinutes = 30
     public static let manualEntryStepMinutes = 5
+    /// What the hero's "Started" menu moves the start by, earlier and later, in minutes (spec session-start-edit D5).
+    public static let startEarlierMinutes = [5, 10, 15, 30]
+    public static let startLaterMinutes = [5]
 }

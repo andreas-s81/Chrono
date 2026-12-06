@@ -97,6 +97,25 @@ struct TimelineRenderingTests {
         try draw(harness.model, named: "month", theme: theme)
     }
 
+    @Test("Days off draw in the week, the breakdown and the month", arguments: ThemeID.allCases)
+    func daysOff(theme: ThemeID) async throws {
+        let harness = try await TimelineHarness()
+        try await busyWeek(harness)
+        try await harness.stores.daysOff.setDaysOff(.vacation, for: [DayKey(year: 2026, month: 12, day: 10)])
+        try await harness.stores.daysOff.setDaysOff(.timeOffInLieu, for: [DayKey(year: 2026, month: 12, day: 11)])
+        let following = await harness.following()
+        defer { following.cancel() }
+        await eventually(within: Self.patience) {
+            harness.model.dayOff(on: DayKey(year: 2026, month: 12, day: 11)) == .timeOffInLieu
+                && harness.model.rows.count == 5
+        }
+        try draw(harness.model, named: "daysoff-week", theme: theme)
+        harness.model.select(day: DayKey(year: 2026, month: 12, day: 10))
+        try draw(harness.model, named: "daysoff-selected", theme: theme)
+        harness.model.show(.month)
+        try draw(harness.model, named: "daysoff-month", theme: theme)
+    }
+
     @Test("The editor sheet opens over the screen with a dragged span")
     func dragSheet() async throws {
         let harness = try await TimelineHarness()
