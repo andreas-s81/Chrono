@@ -9,6 +9,8 @@ private struct Rig {
     let source = FakeHolidaySource()
     let days = ManualDayChangeSource()
     let time = ManualTimeSource(monday(9))
+    /// The idle loop takes a turn only when the test steps it, so the clock and the idle time it reads always agree.
+    let pace = ManualSleep()
     let timer: TimerService
     let automation: ScheduleAutomation
 
@@ -17,26 +19,34 @@ private struct Rig {
         automation = ScheduleAutomation(
             stores: stores, timer: timer, reminders: reminders, idle: idle,
             sync: HolidaySync(source: source, stores: stores, time: time, calendar: berlin), days: days, time: time,
-            polling: .init(whileActive: .milliseconds(5), whileIdle: .milliseconds(2)))
+            sleep: { [pace] in try await pace.sleep(for: $0) })
     }
 
-    /// Runs the automation and starts a session at 09:00.
+    /// Runs the automation and starts a session at 09:00; returns with the idle loop asleep after its first turn.
     func started() async throws -> Task<Void, Never> {
         let running = Task { await automation.run() }
         await eventually { idle.listenerCount == 1 && reminders.listenerCount == 1 }
         _ = try await timer.start(SessionDraft(title: "Focus"))
-        await eventually { await automation.isPolling && idle.readCount > 0 }
+        await pace.untilAsleep()
         return running
     }
 
-    /// Waits until the idle loop has read the source again.
+    /// One turn of the idle loop: it reads the clock and the idle time the test has set, and any question it asks is
+    /// shown by the time this returns.
     func polled() async {
-        let before = idle.readCount
-        await eventually { idle.readCount > before + 1 }
+        await pace.step()
+    }
+
+    /// Sends a wake from sleep and returns once it was handled: handling it is the only read while the loop sleeps.
+    func woke(at date: Date) async {
+        let reads = idle.readCount
+        idle.send(.didWake(date))
+        await eventually { idle.readCount > reads }
     }
 
     /// No input from `from` on; the clock moves to `now`.
     func away(from: Date, now: Date) async {
+        await pace.untilAsleep()
         time.now = now
         idle.setIdle(.between(from, now))
         await polled()
@@ -44,6 +54,7 @@ private struct Rig {
 
     /// Input came back at `returned`; the clock stands at `now`.
     func back(at returned: Date, now: Date? = nil) async {
+        await pace.untilAsleep()
         time.now = now ?? returned
         idle.setIdle(.between(returned, now ?? returned))
         await polled()
@@ -109,9 +120,10 @@ struct ScheduleAutomationReminderTests {
         let rig = Rig()
         let running = Task { await rig.automation.run() }
         defer { running.cancel() }
+        // The first plan comes at the end of the reaction to the session and the settings: polling was decided.
         await eventually { rig.reminders.replaceCount > 0 }
-        try await Task.sleep(for: .milliseconds(40))
         #expect(rig.idle.readCount == 0)
+        #expect(rig.pace.sleepCount == 0)
         #expect(await !rig.automation.isPolling)
     }
 
@@ -121,15 +133,14 @@ struct ScheduleAutomationReminderTests {
         var off = ScheduleDefaults.settings
         off.automation.isEnabled = false
         try await ScheduleRepository.save(off, to: rig.stores.settings)
+        _ = try await rig.timer.start(SessionDraft())
         let running = Task { await rig.automation.run() }
         defer { running.cancel() }
-        // The first plan means both the session and the settings have been read.
+        // The first plan comes at the end of the reaction to the running session and the settings.
         await eventually { rig.reminders.replaceCount > 0 }
 
-        _ = try await rig.timer.start(SessionDraft())
-        try await Task.sleep(for: .milliseconds(40))
-
         #expect(rig.idle.readCount == 0)
+        #expect(rig.pace.sleepCount == 0)
         #expect(rig.reminders.planned.isEmpty)
         #expect(await !rig.automation.isPolling)
     }
@@ -259,9 +270,8 @@ struct ScheduleAutomationIdleTests {
         defer { running.cancel() }
         rig.time.now = monday(12)
         rig.idle.send(.willSleep(monday(12)))
-        await rig.polled()
         rig.time.now = monday(12, 20)
-        rig.idle.send(.didWake(monday(12, 20)))
+        await rig.woke(at: monday(12, 20))
 
         let question = try #require(await rig.question())
         #expect(question.period == IdlePeriod(start: monday(12), end: monday(12, 20)))
@@ -277,7 +287,7 @@ struct ScheduleAutomationIdleTests {
         await rig.away(from: monday(11, 45), now: monday(11, 55))
         await rig.back(at: monday(12))
 
-        await eventually { rig.reminders.shownPrompts.count == 2 }
+        #expect(rig.reminders.shownPrompts.count == 2)
         let second = try #require(rig.reminders.shownPrompts.last)
         #expect(second.period == IdlePeriod(start: monday(11), end: monday(12)))
         let before = try await rig.session()
@@ -306,8 +316,9 @@ struct ScheduleAutomationIdleTests {
         await rig.away(from: monday(13), now: monday(13, 10))
         _ = try await rig.timer.pause()
         await eventually { await !rig.automation.isPolling }
+        // The loop is gone, so nothing reads this return.
         rig.idle.setIdle(.zero)
-        try await Task.sleep(for: .milliseconds(30))
+        #expect(!rig.pace.isOccupied)
         #expect(rig.reminders.shownPrompts.count == 1)
     }
 
@@ -323,7 +334,6 @@ struct ScheduleAutomationIdleTests {
         rig.time.now = monday(13)
         rig.idle.setIdle(.zero)
         _ = try await rig.timer.resume()
-        await eventually { await rig.automation.isPolling }
         await rig.polled()
         #expect(rig.reminders.shownPrompts.isEmpty)
     }
@@ -336,7 +346,8 @@ struct ScheduleAutomationIdleTests {
         await rig.away(from: monday(11), now: monday(11, 4))
         await rig.back(at: monday(11, 4))
         rig.idle.send(.willSleep(monday(11, 5)))
-        rig.idle.send(.didWake(monday(11, 7)))
+        rig.time.now = monday(11, 7)
+        await rig.woke(at: monday(11, 7))
         await rig.polled()
 
         #expect(rig.reminders.shownPrompts.isEmpty)

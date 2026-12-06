@@ -13,6 +13,8 @@ struct IdlePromptViewModelTests {
     private let time = ManualTimeSource(december(7, 9))
     private let idle = FakeIdleSource()
     private let reminders = FakeReminderCenter()
+    /// The idle loop takes a turn only when the test steps it, so the clock and the idle time it reads always agree.
+    private let pace = ManualSleep()
 
     private var prompt: IdlePrompt {
         IdlePrompt(period: IdlePeriod(start: december(7, 11), end: december(7, 11, 32)))
@@ -22,8 +24,7 @@ struct IdlePromptViewModelTests {
         ScheduleAutomation(
             stores: stores, timer: timer, reminders: reminders, idle: idle,
             sync: HolidaySync(source: FakeHolidaySource(), stores: stores, time: time, calendar: scheduleCalendar),
-            days: ManualDayChangeSource(), time: time,
-            polling: .init(whileActive: .milliseconds(5), whileIdle: .milliseconds(2)))
+            days: ManualDayChangeSource(), time: time, sleep: { [pace] in try await pace.sleep(for: $0) })
     }
 
     @Test("The question and its notification say how long and when")
@@ -52,14 +53,14 @@ struct IdlePromptViewModelTests {
         await eventually { idle.listenerCount == 1 }
         #expect(model.message(locale: english).isEmpty)
         _ = try await timer.start(SessionDraft())
-        await eventually { idle.readCount > 0 }
+        await pace.untilAsleep()
 
         time.now = december(7, 11, 30)
         idle.setIdle(.minutes(30))
-        let before = idle.readCount
-        await eventually { idle.readCount > before + 1 }
+        await pace.step()
         time.now = december(7, 11, 32)
         idle.setIdle(.zero)
+        await pace.step()
         await eventually { model.prompt != nil }
         let question = try #require(model.prompt)
         #expect(model.message(locale: english) == "You were away 32m (11:00–11:32).")

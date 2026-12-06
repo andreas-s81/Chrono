@@ -6,7 +6,7 @@ import Testing
 
 /// Spec schedule criterion 12 (Debug build, this Mac): a year of daily targets with 50 overrides and two years of
 /// cached holidays, and the same with 50 days off through `statuses(in:)` (spec schedule D29).
-@Suite("Schedule performance", .serialized)
+@Suite("Schedule performance", .serialized, .measuredOnAMac)
 struct SchedulePerformanceTests {
     private static let overrideCount = 50
     private static let holidaysPerYear = 14
@@ -50,13 +50,13 @@ struct SchedulePerformanceTests {
 
         print("PERF year of targets: \(elapsed)")
         #expect(targets.count == 365)
-        #expect(elapsed < .milliseconds(20) * budgetScale)
+        #expect(elapsed < .milliseconds(20))
 
         var statuses: [DayKey: DayStatus] = [:]
         let statusElapsed = try await fastest { statuses = try await service.statuses(in: year) }
         print("PERF year of statuses: \(statusElapsed)")
         #expect(statuses.count == 365)
         #expect(statuses.values.filter { $0.kind == .vacation }.count == Self.overrideCount)
-        #expect(statusElapsed < .milliseconds(20) * budgetScale)
+        #expect(statusElapsed < .milliseconds(20))
     }
 }

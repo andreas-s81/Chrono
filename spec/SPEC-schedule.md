@@ -199,7 +199,7 @@ public protocol TargetOverrideStore: Sendable {
 - `HolidaySync` (`actor`, `ChronoCore/Schedule`): the only caller of `HolidaySource`. It performs D17's fetches, writes the cache, and publishes the state the screen shows (idle, fetching, failed with the last success time). Concurrent requests for the same country-year share one fetch.
 - `DailyTargetService` (`actor`, `ChronoCore/Schedule`): combines settings, overrides, day-off markers and cached holidays into `target(on:)`, `status(on:)`, `statuses(in:)`, `targets(in:)`, `weeklyTarget(containing:)`, `observeTargets(in:)` and `observeStatuses(in:)` for every consumer module. It is the one public way to ask for a target. It never fetches: it reads the cache only.
 - `ScheduleAutomation` (`actor`, `ChronoCore/Schedule`): started once by the composition root. It observes the session and the settings; re-plans break reminders (D13); runs the idle loop only while a session runs (D10); turns answers into `TimerService` calls (D11); and asks `HolidaySync` for the daily check (D17 d) on launch and day change.
-- `IdleMonitor`'s polling uses `Task.sleep` on a `ContinuousClock`. This is **not** timekeeping (timer-core's "Never" is about counting active time): every time comes from `TimeSource`, and the loop exists only while a session runs.
+- `IdleMonitor`'s polling waits with an injected `sleep`: `Task.sleep` on a `ContinuousClock` in the app, `ManualSleep` in tests, which step the loop one turn at a time. This is **not** timekeeping (timer-core's "Never" is about counting active time): every time comes from `TimeSource`, and the loop exists only while a session runs.
 
 ## Schema v4 (migration `"v4"`)
 

@@ -7,7 +7,7 @@ import Testing
 
 /// Spec persistence criterion 10 and tags criterion 10 (Debug build, this Mac): 10,000 entries over two years with
 /// 50 tags.
-@Suite("Performance", .serialized)
+@Suite("Performance", .serialized, .measuredOnAMac)
 struct PerformanceTests {
     private static let entryCount = 10_000
     private static let days = 730
@@ -55,9 +55,9 @@ struct PerformanceTests {
         )
         #expect(yearEntries.count == 5_000)
         #expect(totals.count == Self.tagCount)
-        #expect(insertTime < .seconds(3) * budgetScale)
-        #expect(fetchTime < .milliseconds(150) * budgetScale)
-        #expect(totalsTime < .milliseconds(50) * budgetScale)
+        #expect(insertTime < .seconds(3))
+        #expect(fetchTime < .milliseconds(150))
+        #expect(totalsTime < .milliseconds(50))
     }
 
     @Test("Everything the tags screen reads first arrives well within the 100 ms it has (tags criterion 10)")
@@ -83,7 +83,7 @@ struct PerformanceTests {
         #expect(loadedTags?.count == Self.tagCount)
         #expect(loadedWeek != nil)
         #expect(loadedAll?.overall.entryCount == Self.entryCount)
-        #expect(elapsed < .milliseconds(100) * budgetScale)
+        #expect(elapsed < .milliseconds(100))
     }
 
     @Test("The tracker's day, 50 entries in 10,000, arrives well within 100 ms (tracker criterion 11)")
@@ -117,7 +117,7 @@ struct PerformanceTests {
         #expect(rows.count >= 50)
         #expect(!sections.isEmpty)
         #expect(stats?.sessionCount == rows.count)
-        #expect(elapsed < .milliseconds(100) * budgetScale)
+        #expect(elapsed < .milliseconds(100))
     }
 
     @Test("A week's and a month's timeline, among 10,000 entries, arrive within 100 and 150 ms (timeline criterion 10)")
@@ -162,8 +162,8 @@ struct PerformanceTests {
         )
         #expect(weekData.blocks > 50)
         #expect(monthData.blocks > 300)
-        #expect(weekTime < .milliseconds(100) * budgetScale)
-        #expect(monthTime < .milliseconds(150) * budgetScale)
+        #expect(weekTime < .milliseconds(100))
+        #expect(monthTime < .milliseconds(150))
     }
 
     @Test(
@@ -206,8 +206,8 @@ struct PerformanceTests {
         var yearDays = 0
         let year = try await fastest { yearDays = try await load(.yearToDate) }
         print("PERF analytics 90D: \(ninety) (\(ninetyDays) days), YTD: \(year) (\(yearDays) days)")
-        #expect(ninety < .milliseconds(150) * budgetScale)
-        #expect(year < .milliseconds(250) * budgetScale)
+        #expect(ninety < .milliseconds(150))
+        #expect(year < .milliseconds(250))
     }
 
     @Test("What the command palette reads when it opens, all 10,000 entries and the tags, takes under 150 ms")
@@ -225,6 +225,6 @@ struct PerformanceTests {
         }
         print("PERF palette load: \(time) (\(entries.count) entries, \(tags.count) tags)")
         #expect(entries.count == Self.entryCount)
-        #expect(time < .milliseconds(150) * budgetScale)
+        #expect(time < .milliseconds(150))
     }
 }

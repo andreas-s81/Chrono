@@ -4,7 +4,11 @@ import Foundation
 /// runs, turns the user's answer into timer commands and runs the daily holiday check. Started once by the
 /// composition root. It changes a session only after an answer.
 public actor ScheduleAutomation {
-    /// How often the idle time is read (D10). `Task.sleep` here schedules checks; it measures no time.
+    /// Waits between two idle checks; `Task.sleep` in the app, `ManualSleep` in tests. It schedules checks and
+    /// measures no time.
+    public typealias Sleep = @Sendable (Duration) async throws -> Void
+
+    /// How often the idle time is read (D10).
     public struct Polling: Sendable {
         public var whileActive: Duration
         public var whileIdle: Duration
@@ -23,6 +27,7 @@ public actor ScheduleAutomation {
     private let sync: HolidaySync
     private let days: any DayChangeSource
     private let polling: Polling
+    private let sleep: Sleep
     let logger = LogCategory.schedule.logger
 
     /// `nil` until both have been read once; nothing is planned before that.
@@ -37,7 +42,8 @@ public actor ScheduleAutomation {
 
     public init(
         stores: Stores, timer: TimerService, reminders: any ReminderCenter, idle: any IdleSource, sync: HolidaySync,
-        days: any DayChangeSource, time: any TimeSource, polling: Polling = Polling()
+        days: any DayChangeSource, time: any TimeSource, polling: Polling = Polling(),
+        sleep: @escaping Sleep = { try await Task.sleep(for: $0) }
     ) {
         self.stores = stores
         self.timer = timer
@@ -47,6 +53,7 @@ public actor ScheduleAutomation {
         self.days = days
         self.time = time
         self.polling = polling
+        self.sleep = sleep
     }
 
     /// Whether the idle time is being read; only while a session runs with automation on.
@@ -149,11 +156,11 @@ public actor ScheduleAutomation {
 
     private func startPolling() {
         guard poller == nil else { return }
-        poller = Task { [weak self] in
+        poller = Task { [weak self, sleep] in
             while !Task.isCancelled {
                 guard let pause = await self?.pollOnce() else { return }
                 // try? best effort: cancelling the loop is the only error, and the condition above ends it.
-                try? await Task.sleep(for: pause)
+                try? await sleep(pause)
             }
         }
     }
