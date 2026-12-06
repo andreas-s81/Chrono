@@ -13,7 +13,7 @@ the rule is wrong, change it openly and say so in the commit message.
 
 - After edits: `make check-fast`. When a task is done: `make check-task`. Work goes through pull requests: CI runs
   the full checks (`make check-full`) on each PR, so there is no full check before every commit.
-- Specs live in `spec/` (`SPEC-foundation.md` has the conventions and boundaries); the plan of a module in progress lives in `tasks/`.
+- Specs live in `spec/` (`SPEC-foundation.md` has the conventions and boundaries); the plan of a module in progress lives in `tasks/` (git-ignored, local only).
 - A PostToolUse hook (`.claude/settings.json`) runs `make check-fast` after every Edit or Write to a code or
   config file in this repo: Swift, shell, Python, YAML, `Makefile`, entitlements, `.swift-format` and
   `CONSTRAINTS.md`. Docs and specs skip it.
@@ -83,8 +83,8 @@ Testing patterns:
 ## Workflow
 
 V1 is split into 13 modules (`spec/capability-map.md`, with the build order). Each module goes through
-spec → plan → tasks → implement. The module in progress has `tasks/plan.md` and `tasks/todo.md`; when it is
-finished, delete them (git keeps them). Module specs (`spec/SPEC-<module>.md`) inherit the foundation conventions
+spec → plan → tasks → implement. The module in progress has `tasks/plan.md` and `tasks/todo.md`: local scratch
+notes that git ignores; delete them when the module is finished. Module specs (`spec/SPEC-<module>.md`) inherit the foundation conventions
 and record only where they differ. Update a spec before you change agreed behaviour, and keep each change within
 one module.
 

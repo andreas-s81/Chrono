@@ -113,7 +113,7 @@ the app with `-ChronoInMemoryStore YES` and never touch real data.
 | Path | What is in it |
 |---|---|
 | `spec/` | The capability map, one `SPEC-<module>.md` per module, and the design sources |
-| `tasks/` | Only while a module is in progress: its `plan.md` and `todo.md`, deleted when it is done |
+| `tasks/` | Git-ignored scratch notes: the `plan.md` and `todo.md` of the module in progress, deleted when it is done |
 | `CONSTRAINTS.md` | The automated quality rules, with their reasons |
 | `CLAUDE.md` | Guidance for Claude Code working in this repo |
 | `scripts/` | The floor guard, the boundary check and the coverage report |

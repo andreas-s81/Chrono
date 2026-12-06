@@ -80,7 +80,7 @@ chrono/
 │       ├── ChronoDataTests/
 │       └── ChronoFeaturesTests/   → view-model tests (no rendering)
 └── spec/                          → capability map, module specs, design sources
-    tasks/                         → plan.md / todo.md of the module in progress (deleted when it is done)
+    tasks/                         → plan.md / todo.md of the module in progress (git-ignored; deleted when it is done)
 ```
 
 **Target dependency rule:** arrows point one way only.
