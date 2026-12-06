@@ -157,16 +157,25 @@ struct TrackerViewModelTests {
 struct EntryEditorViewModelTests {
     @Test("A second Save while the first is under way does nothing, so the entry is stored once")
     func saveTwice() async throws {
-        let harness = try await TrackerHarness()
-        harness.time.now = december(7, 14, 7)
-        harness.model.presentNewEntry()
-        let editor = try #require(harness.model.editor)
-        async let first = editor.save()
-        async let second = editor.save()
-        let results = await [first, second]
-        #expect(results.sorted { !$0 && $1 } == [false, true])
+        let memory = InMemoryStores()
+        let (stores, sessions) = memory.withHeldSession()
+        let time = ManualTimeSource(december(7, 14, 7))
+        let timer = TimerService(activeSession: stores.activeSession, time: time)
+        let editor = EntryEditorViewModel(
+            mode: .newEntry,
+            context: .init(stores: stores, timer: timer, time: time, calendar: scheduleCalendar, session: nil))
+
+        // The first Save stops at its first read, so the second certainly arrives while it is under way.
+        sessions.hold()
+        let first = Task { await editor.save() }
+        await eventually { sessions.waitingCount == 1 }
+        #expect(await editor.save() == false)
+        sessions.release()
+
+        #expect(await first.value)
         #expect(editor.saveFailure == nil)
-        #expect(try await harness.timerHarness.entries.count == 1)
+        let day = DateInterval(start: december(7), end: december(8))
+        #expect(try await memory.entries.entries(overlapping: day).count == 1)
     }
 
     @Test("A new entry starts with the last half hour; each impossible one says why")

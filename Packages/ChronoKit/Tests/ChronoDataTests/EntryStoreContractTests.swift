@@ -260,8 +260,8 @@ struct EntryStoreTotalsAndObservationTests {
         consumer.cancel()
         _ = await consumer.result  // returns only once iteration has stopped
 
+        // The consumer has finished, so a value now would have nowhere to go; no wait is needed to see that.
         try await stores.entries.insert(makeEntry())
-        try await Task.sleep(for: .milliseconds(100))
         #expect(await received.values == [0])
     }
 }
@@ -272,9 +272,9 @@ private actor Received {
     func append(_ value: Int) { values.append(value) }
 }
 
-/// Polls `condition` every 10 ms for up to `limit`.
+/// Polls `condition` every 10 ms for up to `limit`: a guard against a hang, not a latency check (that is `nextValue`'s).
 private func waitUntil(
-    _ limit: Duration = .seconds(1), _ condition: @Sendable () async -> Bool
+    _ limit: Duration = .seconds(10), _ condition: @Sendable () async -> Bool
 ) async throws {
     let deadline = ContinuousClock.now + limit
     while await !condition() {

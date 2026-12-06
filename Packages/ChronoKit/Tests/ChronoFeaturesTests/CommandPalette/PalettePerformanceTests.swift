@@ -7,7 +7,7 @@ import Testing
 /// Spec command-palette criterion 5 (Debug build, this Mac): 10,000 entries indexed when the palette opens, and a
 /// keystroke filtering them. The fetch from the database is measured in `ChronoDataTests.PerformanceTests`.
 @MainActor
-@Suite("Palette performance", .serialized)
+@Suite("Palette performance", .serialized, .measuredOnAMac)
 struct PalettePerformanceTests {
     private static let entryCount = 10_000
 
@@ -39,7 +39,7 @@ struct PalettePerformanceTests {
         print("PERF palette index 10k: \(loadTime), keystroke: \(keyTime)")
         #expect(found > 0)
         #expect(model.sections.isEmpty)
-        #expect(loadTime < .milliseconds(150) * budgetScale)
-        #expect(keyTime < .milliseconds(50) * budgetScale)
+        #expect(loadTime < .milliseconds(150))
+        #expect(keyTime < .milliseconds(50))
     }
 }
