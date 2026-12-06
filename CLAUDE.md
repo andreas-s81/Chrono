@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Chrono
 
 A macOS 27 time tracker (SwiftUI, Swift 6 language mode with complete strict concurrency, GRDB on SQLite). It is
-for personal use, ad-hoc signed, with no git remote and no CI. User data stays on the Mac; the only network access
+for personal use, ad-hoc signed. GitHub Actions (`.github/workflows/`) runs the checks on every PR and push to `main`, and pushing a `vX.Y.Z` tag publishes a DMG release (`scripts/make-dmg.sh`). User data stays on the Mac; the only network access
 is a keyless public-holiday fetch from `nagerholidays.com` (`spec/SPEC-schedule.md` D15–D17).
 
 Read `CONSTRAINTS.md` before writing code. Don't loosen a rule quietly to make a change pass: fix the code, or, if

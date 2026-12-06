@@ -57,4 +57,4 @@ are stable; gaps are rules that were dropped.
 | When a task is done | `make check-task` | check-fast, unit tests, coverage, UI smoke tests |
 | Before commit | `make check-full` | check-task, Release build |
 
-There is no CI and no git remote, so `make check-full` before committing is the last gate.
+`make check-full` before committing is the gate. `.github/workflows/ci.yml` runs the same steps on every PR and push to `main`.

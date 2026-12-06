@@ -10,7 +10,9 @@ clean:
 	rm -rf build $(PACKAGE)/.build
 
 PROJECT := Chrono.xcodeproj
-XCODEBUILD := xcodebuild -quiet -project $(PROJECT) -scheme Chrono -destination 'platform=macOS' -derivedDataPath build
+# Extra xcodebuild arguments, e.g. BUILD_SETTINGS="MARKETING_VERSION=1.2.3" (the release workflow sets the version).
+BUILD_SETTINGS ?=
+XCODEBUILD := xcodebuild -quiet -project $(PROJECT) -scheme Chrono -destination 'platform=macOS' -derivedDataPath build $(BUILD_SETTINGS)
 
 .PHONY: bootstrap generate build run release test test-ui
 

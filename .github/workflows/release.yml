@@ -1,0 +1,73 @@
+# Publishes a DMG as a GitHub release when a version tag is pushed: `git tag v1.2.3 && git push origin v1.2.3`.
+# The version comes from the tag: MARKETING_VERSION is the tag without the "v", the build number is the run number.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # create the release and upload the DMG
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+
+jobs:
+  release:
+    name: Build and publish DMG
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read the version from the tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          # CFBundleShortVersionString must be dotted digits, so only vMAJOR.MINOR.PATCH is accepted.
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Tag '$TAG' is not of the form vMAJOR.MINOR.PATCH"
+            exit 1
+          fi
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+
+      - run: make bootstrap
+      - run: make test-unit
+
+      - name: Build the Release app with the tag's version
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: make release BUILD_SETTINGS="MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=$BUILD_NUMBER"
+
+      - name: Verify the bundle
+        run: |
+          app=build/Build/Products/Release/Chrono.app
+          actual=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")
+          [ "$actual" = "$VERSION" ] || { echo "::error::App version is $actual, expected $VERSION"; exit 1; }
+          codesign --verify --strict --verbose=2 "$app"
+          # The hardened runtime must be on in a release (ad-hoc signed, so the flags read "adhoc,runtime").
+          codesign -dvv "$app" 2>&1 | grep -E '^CodeDirectory .*flags=.*runtime' || { echo "::error::Hardened runtime is off"; exit 1; }
+
+      - name: Create the DMG
+        run: |
+          scripts/make-dmg.sh build/Build/Products/Release/Chrono.app "Chrono-$VERSION.dmg"
+          shasum -a 256 "Chrono-$VERSION.dmg" > "Chrono-$VERSION.dmg.sha256"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat > notes.md <<'NOTES'
+          Chrono is ad-hoc signed and not notarized. On first launch macOS blocks it: open System Settings →
+          Privacy & Security and choose **Open Anyway**, or run
+          `xattr -dr com.apple.quarantine /Applications/Chrono.app`. Requires macOS 27.
+          NOTES
+          # A re-run of the workflow replaces the files of the release that already exists.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "Chrono-$VERSION.dmg" "Chrono-$VERSION.dmg.sha256" --clobber
+          else
+            gh release create "$TAG" "Chrono-$VERSION.dmg" "Chrono-$VERSION.dmg.sha256" \
+              --title "Chrono $VERSION" --generate-notes --notes-file notes.md --verify-tag
+          fi

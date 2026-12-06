@@ -1,0 +1,88 @@
+# PR validation, mirroring `make check-full` from CONSTRAINTS.md. Also runs on pushes to main, because the
+# project is developed straight on main until V1.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a PR supersedes the older run. Runs on main always finish: the floor guard looks at each push.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Match the local toolchain: `swift format` and the compiler differ between Xcode versions.
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+
+jobs:
+  floor:
+    name: Floor guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the guard diffs against a base commit
+      - name: Check the diff for quietly lowered standards
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: |
+          # A manual run, or the first push of a branch, has no base: fall back to the default (origin/main).
+          # A force-push can leave a base commit this clone never fetched: same fallback.
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            python3 scripts/floor_guard.py
+          else
+            python3 scripts/floor_guard.py --base "$BASE"
+          fi
+
+  lint:
+    name: Lint
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: make lint
+
+  unit-tests:
+    name: Unit tests and coverage
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: make test-unit
+      - run: make coverage
+
+  build:
+    name: Build (Debug and Release)
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: make bootstrap
+      - run: make build
+      # The only configuration with the hardened runtime.
+      - run: make release
+
+  ui-tests:
+    name: UI tests
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: make bootstrap
+      - run: make test-ui
+      - name: Keep the test results when the run fails
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-test-results
+          path: build/Logs/Test
+          if-no-files-found: ignore
