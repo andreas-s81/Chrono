@@ -12,29 +12,29 @@ final class ShellWindowTests: XCTestCase {
         let app = AppLaunch.launch()
         XCTAssertFalse(app.element("toolbar.themeToggle").exists, "the theme is chosen on the Appearance screen")
         let row = app.element("sidebar.appearance")
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.waitForExistence(timeout: Wait.long))
         row.click()
 
         let obsidian = app.element("appearance.theme.obsidian")
         let tokyoNight = app.element("appearance.theme.tokyoNight")
-        XCTAssertTrue(obsidian.waitForExistence(timeout: 5))
+        XCTAssertTrue(obsidian.waitForExistence(timeout: Wait.short))
         XCTAssertTrue(obsidian.isSelected)
         XCTAssertFalse(tokyoNight.isSelected)
 
         tokyoNight.click()
 
         let switched = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: tokyoNight)
-        wait(for: [switched], timeout: 5)
+        wait(for: [switched], timeout: Wait.short)
         XCTAssertFalse(obsidian.isSelected)
     }
 
     @MainActor
     func testClosingKeepsChronoRunningAndTheWindowComesBack() throws {
         let app = AppLaunch.launch()
-        XCTAssertTrue(app.windows["Chrono"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.windows["Chrono"].waitForExistence(timeout: Wait.long))
 
         app.typeKey("w", modifierFlags: .command)
-        XCTAssertTrue(app.windows["Chrono"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.windows["Chrono"].waitForNonExistence(timeout: Wait.short))
         // With no window, Chrono may drop to the background; the requirement is only that it keeps running.
         XCTAssertTrue(
             [.runningForeground, .runningBackground].contains(app.state), "closing the window must not quit Chrono")
@@ -42,14 +42,15 @@ final class ShellWindowTests: XCTestCase {
         let windowMenu = app.menuBars.firstMatch.menuBarItems["Window"]
         windowMenu.click()
         windowMenu.menus.firstMatch.menuItems["Chrono"].click()
-        XCTAssertTrue(app.windows["Chrono"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.windows["Chrono"].waitForExistence(timeout: Wait.short))
 
         app.typeKey("w", modifierFlags: .command)
-        XCTAssertTrue(app.windows["Chrono"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.windows["Chrono"].waitForNonExistence(timeout: Wait.short))
         app.typeKey("2", modifierFlags: .command)
-        XCTAssertTrue(app.element("screen.timeline").waitForExistence(timeout: 5), "⌘2 should reopen the window")
+        XCTAssertTrue(
+            app.element("screen.timeline").waitForExistence(timeout: Wait.short), "⌘2 should reopen the window")
 
         app.typeKey("w", modifierFlags: .command)
-        XCTAssertTrue(app.windows["Chrono"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.windows["Chrono"].waitForNonExistence(timeout: Wait.short))
     }
 }

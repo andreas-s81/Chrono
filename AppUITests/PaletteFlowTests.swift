@@ -11,36 +11,37 @@ final class PaletteFlowTests: XCTestCase {
     @MainActor
     func testFindingAScreenAndAnEntry() throws {
         let app = AppLaunch.launch(["-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
-        XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: Wait.long))
 
         app.typeKey("n", modifierFlags: .command)
         let save = app.element("tracker.editor.save")
-        XCTAssertTrue(save.waitForExistence(timeout: 5), "⌘N opens the editor")
+        XCTAssertTrue(save.waitForExistence(timeout: Wait.short), "⌘N opens the editor")
         save.click()
-        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(save.waitForNonExistence(timeout: Wait.short))
 
         app.typeKey("k", modifierFlags: .command)
         let field = app.element("palette.field")
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "⌘K opens the palette")
+        XCTAssertTrue(field.waitForExistence(timeout: Wait.short), "⌘K opens the palette")
         app.typeText("tags")
         try app.auditAccessibility(behindSheet: true)
         app.typeKey(.return, modifierFlags: [])
-        XCTAssertTrue(app.element("screen.tags").waitForExistence(timeout: 5), "Return goes to Projects & Tags")
-        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(
+            app.element("screen.tags").waitForExistence(timeout: Wait.short), "Return goes to Projects & Tags")
+        XCTAssertTrue(field.waitForNonExistence(timeout: Wait.short))
 
         app.typeKey("k", modifierFlags: .command)
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.waitForExistence(timeout: Wait.short))
         let entry = app.descendants(matching: .any).matching(identifier: "palette.row.entry").firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 5), "the entry made with ⌘N is listed")
+        XCTAssertTrue(entry.waitForExistence(timeout: Wait.short), "the entry made with ⌘N is listed")
         entry.click()
         let cancel = app.element("tracker.editor.cancel")
-        XCTAssertTrue(cancel.waitForExistence(timeout: 5), "choosing an entry opens it in the editor")
+        XCTAssertTrue(cancel.waitForExistence(timeout: Wait.short), "choosing an entry opens it in the editor")
         cancel.click()
-        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: Wait.short))
 
         app.typeKey("k", modifierFlags: .command)
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.waitForExistence(timeout: Wait.short))
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Esc closes the palette")
+        XCTAssertTrue(field.waitForNonExistence(timeout: Wait.short), "Esc closes the palette")
     }
 }

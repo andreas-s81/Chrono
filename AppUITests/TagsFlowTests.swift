@@ -10,11 +10,11 @@ final class TagsFlowTests: XCTestCase {
     @MainActor
     func testCreateArchiveAndUnarchiveATag() throws {
         let app = AppLaunch.launch()
-        XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: Wait.long))
 
         app.typeKey("t", modifierFlags: .command)
         let name = app.element("tags.sheet.name")
-        XCTAssertTrue(name.waitForExistence(timeout: 5), "⌘T opens the create sheet")
+        XCTAssertTrue(name.waitForExistence(timeout: Wait.short), "⌘T opens the create sheet")
         XCTAssertTrue(app.element("screen.tags").exists, "on the Projects & Tags screen")
 
         name.click()
@@ -25,17 +25,18 @@ final class TagsFlowTests: XCTestCase {
         app.element("tags.sheet.target").typeText("4")
         app.typeKey(.return, modifierFlags: [])
 
-        XCTAssertTrue(app.element("tags.card.deep-work").waitForExistence(timeout: 5), "↵ saves; the card shows")
+        XCTAssertTrue(
+            app.element("tags.card.deep-work").waitForExistence(timeout: Wait.short), "↵ saves; the card shows")
         let row = app.element("sidebar.tag.deep-work")
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "and the sidebar row")
+        XCTAssertTrue(row.waitForExistence(timeout: Wait.short), "and the sidebar row")
         XCTAssertFalse(name.exists, "the sheet closed")
         try app.auditAccessibility()
 
         app.element("sidebar.newTag").click()
-        XCTAssertTrue(name.waitForExistence(timeout: 5), "the sidebar + opens the sheet too")
+        XCTAssertTrue(name.waitForExistence(timeout: Wait.short), "the sidebar + opens the sheet too")
         try app.auditAccessibility(behindSheet: true)
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(name.waitForNonExistence(timeout: 5), "Esc closes it without saving")
+        XCTAssertTrue(name.waitForNonExistence(timeout: Wait.short), "Esc closes it without saving")
 
         archiveAndUnarchive(in: app, row: row)
     }
@@ -44,13 +45,14 @@ final class TagsFlowTests: XCTestCase {
     private func archiveAndUnarchive(in app: XCUIApplication, row: XCUIElement) {
         app.element("tags.menu.deep-work").click()
         app.menuItems["Archive"].firstMatch.click()
-        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "an archived tag leaves the sidebar")
-        XCTAssertTrue(app.element("tags.card.deep-work").waitForNonExistence(timeout: 5), "and the grid")
+        XCTAssertTrue(row.waitForNonExistence(timeout: Wait.short), "an archived tag leaves the sidebar")
+        XCTAssertTrue(app.element("tags.card.deep-work").waitForNonExistence(timeout: Wait.short), "and the grid")
 
         app.element("tags.showArchived").click()
-        XCTAssertTrue(app.element("tags.card.deep-work").waitForExistence(timeout: 5), "Show Archived brings it back")
+        XCTAssertTrue(
+            app.element("tags.card.deep-work").waitForExistence(timeout: Wait.short), "Show Archived brings it back")
         app.element("tags.menu.deep-work").click()
         app.menuItems["Unarchive"].firstMatch.click()
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "Unarchive puts it back")
+        XCTAssertTrue(row.waitForExistence(timeout: Wait.short), "Unarchive puts it back")
     }
 }

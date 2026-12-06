@@ -17,12 +17,12 @@ final class LaunchSmokeTests: XCTestCase {
             "-ChronoOpenMenuBarPanel", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
         ])
 
-        XCTAssertTrue(app.windows["Chrono"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.windows["Chrono"].waitForExistence(timeout: Wait.long))
         let openWindow = app.element("menubar.openWindow")
-        XCTAssertTrue(openWindow.waitForExistence(timeout: 10), "the panel is open")
+        XCTAssertTrue(openWindow.waitForExistence(timeout: Wait.long), "the panel is open")
         try app.auditAccessibility()
         openWindow.click()
-        XCTAssertTrue(openWindow.waitForNonExistence(timeout: 5), "Open Full Window closes the panel")
+        XCTAssertTrue(openWindow.waitForNonExistence(timeout: Wait.short), "Open Full Window closes the panel")
         XCTAssertTrue(app.windows["Chrono"].exists, "and shows the window")
     }
 }

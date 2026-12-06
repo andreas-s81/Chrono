@@ -76,6 +76,8 @@ jobs:
     env:
       # xcodebuild hands `TEST_RUNNER_*` variables to the test runner without the prefix (see AccessibilityAudit.swift).
       TEST_RUNNER_CHRONO_SKIP_CONTRAST_AUDIT: "1"
+      # The runner is slow: every UI wait lasts three times as long (see Timing.swift).
+      TEST_RUNNER_CHRONO_UI_WAIT_SCALE: "3"
     steps:
       - uses: actions/checkout@v7
       - run: make bootstrap

@@ -26,7 +26,7 @@ final class TimelineFlowTests: XCTestCase {
         let app = launchTimelineWithEntry()
         saveSelectedEntry(in: app)
         app.buttons["Month"].click()
-        XCTAssertTrue(app.element("timeline.monthDay").waitForExistence(timeout: 5), "Month shows the days")
+        XCTAssertTrue(app.element("timeline.monthDay").waitForExistence(timeout: Wait.short), "Month shows the days")
         try app.auditAccessibility()
     }
 
@@ -35,11 +35,12 @@ final class TimelineFlowTests: XCTestCase {
         let app = launchTimelineWithEntry()
         saveSelectedEntry(in: app)
         app.buttons["Month"].click()
-        XCTAssertTrue(app.element("timeline.monthDay").waitForExistence(timeout: 5), "Month shows the days")
+        XCTAssertTrue(app.element("timeline.monthDay").waitForExistence(timeout: Wait.short), "Month shows the days")
         // A day in the middle: the first ones can sit under the toolbar.
         let days = app.descendants(matching: .any).matching(identifier: "timeline.monthDay")
         days.matching(NSPredicate(format: "label CONTAINS ' 15, '")).firstMatch.click()
-        XCTAssertTrue(app.element("timeline.monthDay").waitForNonExistence(timeout: 5), "a day opens in Day view")
+        XCTAssertTrue(
+            app.element("timeline.monthDay").waitForNonExistence(timeout: Wait.short), "a day opens in Day view")
         try app.auditAccessibility()
     }
 
@@ -48,13 +49,14 @@ final class TimelineFlowTests: XCTestCase {
     @MainActor
     private func launchTimelineWithEntry() -> XCUIApplication {
         let app = AppLaunch.launch(["-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
-        XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: Wait.long))
         app.typeKey("2", modifierFlags: .command)
-        XCTAssertTrue(app.element("screen.timeline").waitForExistence(timeout: 5), "⌘2 shows the timeline")
+        XCTAssertTrue(app.element("screen.timeline").waitForExistence(timeout: Wait.short), "⌘2 shows the timeline")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "timeline.block").count, 0)
 
         logDefaultWorkday(in: app)
-        XCTAssertTrue(app.element("timeline.inspector.edit").waitForExistence(timeout: 5), "the new entry is selected")
+        XCTAssertTrue(
+            app.element("timeline.inspector.edit").waitForExistence(timeout: Wait.short), "the new entry is selected")
         return app
     }
 
@@ -81,8 +83,8 @@ final class TimelineFlowTests: XCTestCase {
     private func saveSelectedEntry(in app: XCUIApplication) {
         app.element("timeline.inspector.edit").click()
         let save = app.element("tracker.editor.save")
-        XCTAssertTrue(save.waitForExistence(timeout: 5), "Edit opens the tracker's editor")
+        XCTAssertTrue(save.waitForExistence(timeout: Wait.short), "Edit opens the tracker's editor")
         save.click()
-        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(save.waitForNonExistence(timeout: Wait.short))
     }
 }

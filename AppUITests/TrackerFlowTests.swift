@@ -20,18 +20,18 @@ final class TrackerFlowTests: XCTestCase {
             "-ChronoSeedSessionMinutes", String(Self.seededMinutes), "-AppleLanguages", "(en)", "-AppleLocale",
             "en_US",
         ])
-        XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: Wait.long))
         let toggle = app.element("tracker.toggle")
         expect(toggle, toBeLabelled: "Pause")
 
         // Spec session-start-edit: the "Started" menu moves the start, here 5 minutes earlier.
         let startMenu = app.element("tracker.startMenu")
-        XCTAssertTrue(startMenu.waitForExistence(timeout: 5))
+        XCTAssertTrue(startMenu.waitForExistence(timeout: Wait.short))
         let startedBefore = startMenu.value as? String ?? ""
         startMenu.click()
         app.menuItems["Earlier by 5 min"].click()
         let moved = NSPredicate(format: "value != %@", startedBefore)
-        wait(for: [XCTNSPredicateExpectation(predicate: moved, object: startMenu)], timeout: 5)
+        wait(for: [XCTNSPredicateExpectation(predicate: moved, object: startMenu)], timeout: Wait.short)
 
         let field = app.element("tracker.title")
         field.click()
@@ -54,16 +54,16 @@ final class TrackerFlowTests: XCTestCase {
 
         app.typeKey("n", modifierFlags: .command)
         let save = app.element("tracker.editor.save")
-        XCTAssertTrue(save.waitForExistence(timeout: 5), "⌘N opens the editor")
+        XCTAssertTrue(save.waitForExistence(timeout: Wait.short), "⌘N opens the editor")
         save.click()
         expect(rows, toNumber: 3)
 
         rows.element(boundBy: 0).click()
         let cancel = app.element("tracker.editor.cancel")
-        XCTAssertTrue(cancel.waitForExistence(timeout: 5), "a row opens in the editor")
+        XCTAssertTrue(cancel.waitForExistence(timeout: Wait.short), "a row opens in the editor")
         try app.auditAccessibility(behindSheet: true)
         cancel.click()
-        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: Wait.short))
         try app.auditAccessibility()
     }
 
@@ -80,12 +80,12 @@ final class TrackerFlowTests: XCTestCase {
     @MainActor
     private func expect(_ element: XCUIElement, toBeLabelled label: String) {
         let labelled = NSPredicate(format: "exists == TRUE AND label == %@", label)
-        wait(for: [XCTNSPredicateExpectation(predicate: labelled, object: element)], timeout: 5)
+        wait(for: [XCTNSPredicateExpectation(predicate: labelled, object: element)], timeout: Wait.short)
     }
 
     @MainActor
     private func expect(_ query: XCUIElementQuery, toNumber count: Int) {
         let counted = NSPredicate(format: "count == %d", count)
-        wait(for: [XCTNSPredicateExpectation(predicate: counted, object: query)], timeout: 5)
+        wait(for: [XCTNSPredicateExpectation(predicate: counted, object: query)], timeout: Wait.short)
     }
 }
