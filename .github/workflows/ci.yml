@@ -54,10 +54,11 @@ jobs:
   unit-tests:
     name: Unit tests and coverage
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - run: make test-unit
+      # A run takes about two minutes. The script stops a hung one after 8 and prints where it hangs.
+      - run: scripts/test-unit-ci.sh
       - run: make coverage
 
   build:
