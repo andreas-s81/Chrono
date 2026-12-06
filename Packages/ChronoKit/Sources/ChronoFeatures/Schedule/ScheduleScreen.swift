@@ -72,6 +72,7 @@ public struct ScheduleScreen<Extra: View>: View {
                 WorkweekCard(model: model)
                 AutomationCard(model: model)
                 NewEntriesCard(model: model)
+                OvertimeCard(model: model)
             }
             VStack(spacing: Spacing.xl) {
                 HolidaysCard(model: model)

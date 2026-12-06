@@ -10,6 +10,7 @@ public enum ScheduleValidationError: Error, Equatable, Sendable {
     case lunchOutOfRange
     case invalidRegion
     case defaultTitleTooLong
+    case overtimeSeedOutOfRange
 }
 
 extension ScheduleSettings {
@@ -23,6 +24,9 @@ extension ScheduleSettings {
         try validateLunch()
         if let region = holidays.region, !region.isValid { throw .invalidRegion }
         guard defaultTitle.count <= TimeEntry.maximumTitleLength else { throw .defaultTitleTooLong }
+        guard ScheduleLimits.overtimeSeed.contains(overtimeSeed), overtimeSeed.components.attoseconds == 0 else {
+            throw .overtimeSeedOutOfRange
+        }
         return self
     }
 

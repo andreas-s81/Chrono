@@ -25,6 +25,7 @@ public struct FocusTargetCard: View {
 
     private var card: some View {
         let value = model.value(locale: locale)
+        let overtime = model.overtimeText(locale: locale)
         return HStack(spacing: Spacing.lg) {
             Image(systemName: ScheduleSymbol.focus)
                 .foregroundStyle(theme.colors.accentPrimary)
@@ -35,6 +36,11 @@ public struct FocusTargetCard: View {
                 Text(value)
                     .chronoFont(.monoCaption)
                     .foregroundStyle(theme.colors.textPrimary)
+                if let overtime = model.overtimeText(locale: locale) {
+                    Text(overtime)
+                        .chronoFont(.caption)
+                        .foregroundStyle(theme.colors.textSecondary)
+                }
             }
             Spacer(minLength: Spacing.md)
             Circle()
@@ -47,7 +53,8 @@ public struct FocusTargetCard: View {
         .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel(ScheduleStrings.focusTarget)
         .accessibilityValue(
-            [value, model.isRunning ? SharedStrings.recording : ScheduleStrings.notRecording].joined(separator: ", ")
+            [value, overtime, model.isRunning ? SharedStrings.recording : ScheduleStrings.notRecording]
+                .compactMap { $0 }.joined(separator: ", ")
         )
         .accessibilityAddTraits(.isStaticText)
         .accessibilityIdentifier(ScheduleAccessibilityID.footer)

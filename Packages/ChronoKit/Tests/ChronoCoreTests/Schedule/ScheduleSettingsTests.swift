@@ -118,6 +118,21 @@ struct ScheduleSettingsTests {
         #expect(failure(settings { $0.defaultTitle = String(repeating: "x", count: 501) }) == .defaultTitleTooLong)
     }
 
+    @Test("The overtime seed is stored only when set, reads back, and stays within 1,000 hours (D25)")
+    func overtimeSeed() throws {
+        let plain = try SettingsCoding.encode(ScheduleDefaults.settings, for: .schedule)
+        #expect(!plain.contains("overtimeSeed"))
+        #expect(try SettingsCoding.decode(ScheduleSettings.self, from: plain, for: .schedule).overtimeSeed == .zero)
+
+        let owed = settings { $0.overtimeSeed = .minutes(-330) }
+        let json = try SettingsCoding.encode(owed, for: .schedule)
+        #expect(json.contains("\"overtimeSeedSeconds\":-19800"))
+        #expect(try SettingsCoding.decode(ScheduleSettings.self, from: json, for: .schedule) == owed)
+        #expect(failure(settings { $0.overtimeSeed = .hours(1_000) }) == nil)
+        #expect(failure(settings { $0.overtimeSeed = .hours(-1_001) }) == .overtimeSeedOutOfRange)
+        #expect(failure(settings { $0.overtimeSeed = .milliseconds(1_500) }) == .overtimeSeedOutOfRange)
+    }
+
     @Test("Flexible days and a region survive a round trip")
     func roundTrip() throws {
         let value = settings {

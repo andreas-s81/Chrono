@@ -8,7 +8,9 @@ import Observation
 @Observable
 public final class ScheduleScreenViewModel {
     /// What the screen shows and edits.
-    public var draft = ScheduleDefaults.settings
+    public var draft = ScheduleDefaults.settings {
+        didSet { if draft.overtimeSeed != oldValue.overtimeSeed, !isTypingSeed { syncSeedText() } }
+    }
     /// What is stored (the defaults while nothing is).
     public private(set) var saved = ScheduleDefaults.settings
     /// The stored value couldn't be used; saving replaces it.
@@ -18,6 +20,15 @@ public final class ScheduleScreenViewModel {
     public private(set) var authorization = ReminderAuthorization.notDetermined
     /// The Statutory Holidays card.
     public let holidays: HolidaysViewModel
+    /// The overtime balance behind the Overtime card.
+    public let overtime: OvertimeViewModel
+    /// What is typed in the existing-overtime field; `overtimeSeedIsInvalid` while it isn't a time.
+    public var overtimeSeedText = "" {
+        didSet { if !isSyncingSeedText { applySeedText() } }
+    }
+    public private(set) var overtimeSeedIsInvalid = false
+    private var isSyncingSeedText = false
+    private var isTypingSeed = false
 
     private let stores: Stores
     private let reminders: any ReminderCenter
@@ -36,6 +47,8 @@ public final class ScheduleScreenViewModel {
         self.time = time
         self.calendar = calendar
         holidays = HolidaysViewModel(stores: stores, sync: sync, time: time, calendar: calendar)
+        overtime = OvertimeViewModel(
+            stores: stores, targets: DailyTargetService(stores: stores, calendar: calendar), calendar: calendar)
     }
 
     // MARK: What is shown
@@ -52,7 +65,12 @@ public final class ScheduleScreenViewModel {
         }
     }
 
-    public var canSave: Bool { (hasUnsavedChanges || isStoredUnreadable) && issue == nil }
+    public var canSave: Bool {
+        (hasUnsavedChanges || isStoredUnreadable) && issue == nil && !overtimeSeedIsInvalid
+    }
+
+    /// The balance with the draft's seed, so typing shows its effect before Save (D25).
+    public var overtimeTotal: Duration { overtime.accrued + draft.overtimeSeed }
 
     /// The weekdays in the calendar's order (D2).
     public var weekdays: [Weekday] { Weekday.ordered(firstWeekday: calendar.firstWeekday) }
@@ -89,11 +107,13 @@ public final class ScheduleScreenViewModel {
     /// Follows the stored schedule until cancelled; called from the view's `.task`.
     public func run() async {
         async let holidayStatus: Void = holidays.run()
+        async let balance: Void = overtime.follow(today: DayKey(time.now, calendar: calendar))
         await refreshAuthorization()
         for await loaded in ScheduleRepository.observe(stores.settings) {
             apply(loaded)
         }
         await holidayStatus
+        await balance
     }
 
     public func refreshAuthorization() async {
@@ -140,6 +160,30 @@ public final class ScheduleScreenViewModel {
     private func fetchHolidays(of country: String?) async {
         guard let country else { return }
         await holidays.downloadIfMissing(countryCode: country)
+    }
+
+    private var locale: Locale { calendar.locale ?? .autoupdatingCurrent }
+
+    /// The field's text became the draft's seed, if it reads as a time.
+    private func applySeedText() {
+        guard let seed = OvertimeSeedText.duration(overtimeSeedText, locale: locale) else {
+            overtimeSeedIsInvalid = true
+            return
+        }
+        overtimeSeedIsInvalid = false
+        guard seed != draft.overtimeSeed else { return }
+        // The text stays as typed: only a change from elsewhere rewrites it.
+        isTypingSeed = true
+        defer { isTypingSeed = false }
+        draft.overtimeSeed = seed
+    }
+
+    /// The draft changed under the field (reset, or a newly stored value): the field shows it.
+    private func syncSeedText() {
+        isSyncingSeedText = true
+        defer { isSyncingSeedText = false }
+        overtimeSeedText = OvertimeSeedText.text(draft.overtimeSeed)
+        overtimeSeedIsInvalid = false
     }
 
     /// Fills the draft with the defaults; nothing is written until Save.

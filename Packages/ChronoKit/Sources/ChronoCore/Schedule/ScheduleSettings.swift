@@ -16,12 +16,15 @@ public struct ScheduleSettings: Sendable, Equatable {
     public var holidays: HolidaySettings
     /// The title a new entry or session gets when none was typed; blank means the built-in "Work" (D24).
     public var defaultTitle: String
+    /// Overtime from before Chrono, added to the balance; negative for time owed (D25).
+    public var overtimeSeed: Duration
 
     public init(
         activeDays: Set<Weekday>, weeklyTarget: Duration, distribution: Distribution, coreWindow: CoreWindow,
-        automation: Automation, holidays: HolidaySettings, defaultTitle: String = ""
+        automation: Automation, holidays: HolidaySettings, defaultTitle: String = "", overtimeSeed: Duration = .zero
     ) {
         self.defaultTitle = defaultTitle
+        self.overtimeSeed = overtimeSeed
         self.activeDays = activeDays
         self.weeklyTarget = weeklyTarget
         self.distribution = distribution

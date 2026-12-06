@@ -13,6 +13,8 @@ public final class FocusTargetViewModel {
     private var generation = 0
     /// Today's target; zero on a day off.
     public private(set) var target = Duration.zero
+    /// The overtime balance shown under the progress (spec schedule D25).
+    public let overtime: OvertimeViewModel
 
     private let stores: Stores
     private let targets: DailyTargetService
@@ -26,6 +28,7 @@ public final class FocusTargetViewModel {
     ) {
         self.stores = stores
         self.targets = targets
+        overtime = OvertimeViewModel(stores: stores, targets: targets, calendar: calendar)
         self.days = days
         self.time = time
         self.calendar = calendar
@@ -49,6 +52,12 @@ public final class FocusTargetViewModel {
         let logged = logged.formatted(style)
         guard target > .zero else { return ScheduleStrings.dayOffTarget(logged) }
         return SharedStrings.ratio(logged, target.formatted(style))
+    }
+
+    /// "Overtime +2h 5m"; `nil` while there is none, or the balance isn't worked out yet.
+    public func overtimeText(locale: Locale) -> String? {
+        guard overtime.isLoaded, overtime.total != .zero else { return nil }
+        return ScheduleStrings.overtime(overtime.total, locale: locale)
     }
 
     /// Follows today until cancelled, moving on at every day change.
@@ -76,7 +85,8 @@ public final class FocusTargetViewModel {
         async let first: Void = forward(entryValues, token: token) { $0.entries = $1 }
         async let second: Void = forward(sessionValues, token: token) { $0.session = $1 }
         async let third: Void = forward(targetValues, token: token) { $0.target = $1[key] ?? .zero }
-        _ = await (first, second, third)
+        async let balance: Void = overtime.follow(today: key)
+        _ = await (first, second, third, balance)
     }
 
     private func forward<Value: Sendable>(

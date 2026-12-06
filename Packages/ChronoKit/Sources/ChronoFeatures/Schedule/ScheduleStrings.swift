@@ -107,8 +107,32 @@ enum ScheduleStrings {
             String(localized: "The core window must start before it ends.", bundle: .module)
         case .lunchOutOfRange: String(localized: "Check the lunch rule's values.", bundle: .module)
         case .invalidRegion: String(localized: "Choose the country and region again.", bundle: .module)
+        case .overtimeSeedOutOfRange:
+            String(localized: "Existing overtime must be within 1,000 hours.", bundle: .module)
         case .defaultTitleTooLong: String(localized: "The default title is too long.", bundle: .module)
         }
+    }
+
+    // Overtime card (D25).
+    static var overtimeTitle: String { String(localized: "Overtime", bundle: .module) }
+    static var overtimeSubtitle: String {
+        String(localized: "Logged time beyond the targets, since your first entry", bundle: .module)
+    }
+    static var overtimeSeedLabel: String { String(localized: "Existing overtime", bundle: .module) }
+    static var overtimeSeedDetail: String {
+        String(localized: "Hours from before Chrono, as 37:20 or 37.5. Negative if you owe time.", bundle: .module)
+    }
+    static var overtimeSeedInvalid: String { String(localized: "Enter hours, such as 12:30 or -2.5.", bundle: .module) }
+    static var overtimeTotalLabel: String { String(localized: "Total overtime", bundle: .module) }
+    /// "Overtime +2h 5m", "Overtime −45m".
+    static func overtime(_ value: Duration, locale: Locale) -> String {
+        String(localized: "Overtime \(signed(value, locale: locale))", bundle: .module)
+    }
+    /// "+2h 5m", "−45m", "0m".
+    static func signed(_ value: Duration, locale: Locale) -> String {
+        let magnitude = (value < .zero ? .zero - value : value).formatted(DurationFormat.compact.locale(locale))
+        guard value != .zero else { return magnitude }
+        return (value < .zero ? "−" : "+") + magnitude
     }
 
     // New entries card.

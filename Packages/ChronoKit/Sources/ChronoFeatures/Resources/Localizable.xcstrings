@@ -795,6 +795,9 @@
     "Ends" : {
       "extractionState" : "manual"
     },
+    "Enter hours, such as 12:30 or -2.5." : {
+      "extractionState" : "manual"
+    },
     "Entries" : {
       "extractionState" : "manual"
     },
@@ -814,6 +817,12 @@
       "extractionState" : "manual"
     },
     "Everything in Chrono (entries, tags, schedule, settings and the running timer) will be replaced by what this backup holds: %lld entries. Chrono first saves your current data as a “Before Restore” snapshot, then quits. The restore finishes the next time you open Chrono." : {
+      "extractionState" : "manual"
+    },
+    "Existing overtime" : {
+      "extractionState" : "manual"
+    },
+    "Existing overtime must be within 1,000 hours." : {
       "extractionState" : "manual"
     },
     "Export Format" : {
@@ -894,6 +903,9 @@
       "extractionState" : "manual"
     },
     "Hourly" : {
+      "extractionState" : "manual"
+    },
+    "Hours from before Chrono, as 37:20 or 37.5. Negative if you owe time." : {
       "extractionState" : "manual"
     },
     "Hours per day" : {
@@ -985,6 +997,9 @@
       "extractionState" : "manual"
     },
     "Logged Today" : {
+      "extractionState" : "manual"
+    },
+    "Logged time beyond the targets, since your first entry" : {
       "extractionState" : "manual"
     },
     "Lower Saxony" : {
@@ -1178,6 +1193,12 @@
       "extractionState" : "manual"
     },
     "Overlaps with %@" : {
+      "extractionState" : "manual"
+    },
+    "Overtime" : {
+      "extractionState" : "manual"
+    },
+    "Overtime %@" : {
       "extractionState" : "manual"
     },
     "Pause" : {
@@ -1653,6 +1674,9 @@
       "extractionState" : "manual"
     },
     "Total breaks per day" : {
+      "extractionState" : "manual"
+    },
+    "Total overtime" : {
       "extractionState" : "manual"
     },
     "Tracked" : {

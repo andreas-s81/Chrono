@@ -1,0 +1,119 @@
+import ChronoCore
+import Foundation
+import Testing
+
+@testable import ChronoFeatures
+
+private let english = Locale(identifier: "en_US_POSIX")
+
+@Suite("Overtime (spec schedule D25)")
+@MainActor
+struct OvertimeViewModelTests {
+    private let stores = InMemoryStores().stores
+
+    /// Thursday 9 h and Saturday 1 h logged, Friday empty; today is Monday 7 December.
+    private func logWeek() async throws {
+        for (day, hours) in [(3, 9), (5, 1)] {
+            try await stores.entries.insert(
+                TimeEntry(
+                    title: "Work", startedAt: december(day, 9), endedAt: december(day, 9 + hours),
+                    activeDuration: .hours(hours)))
+        }
+    }
+
+    @Test(
+        "Typed times read as hours and minutes; anything else is refused",
+        arguments: [
+            ("37:20", Duration.minutes(2_240)), ("-5:30", .minutes(-330)), ("−5:30", .minutes(-330)),
+            ("12.5", .minutes(750)), ("-2.25", .minutes(-135)), (" 8 ", .hours(8)), ("", .zero), ("0:05", .minutes(5)),
+        ])
+    func parses(text: String, expected: Duration) {
+        #expect(OvertimeSeedText.duration(text, locale: english) == expected)
+    }
+
+    @Test("Wrong text is nil, and a duration reads back as the same text", arguments: ["abc", "1:75", "1:2:3", "-"])
+    func refuses(text: String) {
+        #expect(OvertimeSeedText.duration(text, locale: english) == nil)
+        #expect(OvertimeSeedText.text(.minutes(2_240)) == "37:20")
+        #expect(OvertimeSeedText.text(.minutes(-330)) == "-5:30")
+        #expect(OvertimeSeedText.text(.minutes(65)) == "1:05")
+        #expect(OvertimeSeedText.text(.zero).isEmpty)
+    }
+
+    @Test("The balance is the seed plus logged minus target up to yesterday, and follows a new seed")
+    func balance() async throws {
+        try await logWeek()
+        let model = OvertimeViewModel(
+            stores: stores, targets: DailyTargetService(stores: stores, calendar: scheduleCalendar),
+            calendar: scheduleCalendar)
+        let running = Task { await model.follow(today: DayKey(year: 2026, month: 12, day: 7)) }
+        defer { running.cancel() }
+
+        // Thursday +1, the empty Friday −8, Saturday +1, Sunday nothing.
+        await eventually { model.isLoaded && model.accrued == .hours(-6) }
+        #expect(model.total == .hours(-6))
+
+        var saved = ScheduleDefaults.settings
+        saved.overtimeSeed = .minutes(750)
+        try await ScheduleRepository.save(saved, to: stores.settings)
+        await eventually { model.total == .minutes(390) }
+    }
+
+    @Test("No entries before today means no balance but the seed")
+    func empty() async throws {
+        var saved = ScheduleDefaults.settings
+        saved.overtimeSeed = .hours(3)
+        try await ScheduleRepository.save(saved, to: stores.settings)
+        let model = OvertimeViewModel(
+            stores: stores, targets: DailyTargetService(stores: stores, calendar: scheduleCalendar),
+            calendar: scheduleCalendar)
+        let running = Task { await model.follow(today: DayKey(year: 2026, month: 12, day: 7)) }
+        defer { running.cancel() }
+
+        await eventually { model.isLoaded && model.total == .hours(3) }
+        #expect(model.accrued == .zero)
+    }
+
+    @Test("The footer says how much overtime there is, and nothing while it is zero")
+    func footer() async throws {
+        try await logWeek()
+        let time = ManualTimeSource(december(7, 15))
+        let footer = FocusTargetViewModel(
+            stores: stores, targets: DailyTargetService(stores: stores, calendar: scheduleCalendar),
+            days: ManualDayChangeSource(), time: time, calendar: scheduleCalendar)
+        #expect(footer.overtimeText(locale: english) == nil)
+        let running = Task { await footer.run() }
+        defer { running.cancel() }
+
+        await eventually { footer.overtimeText(locale: english) != nil }
+        #expect(footer.overtimeText(locale: english) == "Overtime −6h")
+    }
+
+    @Test("Typing the seed edits the draft, wrong text blocks Save, Reset Defaults clears the field")
+    func screen() async throws {
+        let harness = ScheduleHarness()
+        let model = harness.model
+        let running = Task { await model.run() }
+        defer { running.cancel() }
+
+        model.overtimeSeedText = "12:30"
+        #expect(model.draft.overtimeSeed == .minutes(750))
+        #expect(model.overtimeSeedText == "12:30")
+        #expect(model.canSave)
+        #expect(model.overtimeTotal == .minutes(750))
+
+        model.overtimeSeedText = "12:3x"
+        #expect(model.overtimeSeedIsInvalid)
+        #expect(!model.canSave)
+
+        model.overtimeSeedText = "-2.5"
+        #expect(model.draft.overtimeSeed == .minutes(-150))
+        #expect(!model.overtimeSeedIsInvalid)
+        await model.save()
+        #expect(try await harness.storedSettings?.overtimeSeed == .minutes(-150))
+
+        model.resetDefaults()
+        #expect(model.draft.overtimeSeed == .zero)
+        #expect(model.overtimeSeedText.isEmpty)
+    }
+}

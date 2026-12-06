@@ -11,6 +11,9 @@ public enum ScheduleLimits {
     public static let lunchDeductionStep = Duration.minutes(5)
     public static let lunchThreshold = Duration.hours(3)...Duration.hours(8)
     public static let lunchThresholdStep = Duration.minutes(30)
+    /// The overtime seed, either way (D25).
+    public static let overtimeSeed = Duration.zero - overtimeSeedLimit...overtimeSeedLimit
+    private static let overtimeSeedLimit = Duration.hours(1_000)
     /// A per-day override may also be zero.
     public static let targetOverride = Duration.zero...Duration.hours(16)
 
