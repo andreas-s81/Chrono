@@ -477,6 +477,9 @@
     "Capacity Summary" : {
       "extractionState" : "manual"
     },
+    "Catppuccin Mocha" : {
+      "extractionState" : "manual"
+    },
     "Category Allocation" : {
       "extractionState" : "manual"
     },

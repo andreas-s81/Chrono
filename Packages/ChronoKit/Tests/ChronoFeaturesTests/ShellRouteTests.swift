@@ -122,11 +122,13 @@ struct ThemeNameTests {
     func names() {
         #expect(AppearanceTheme.obsidian.menuTitle == "Obsidian Chrono")
         #expect(AppearanceTheme.tokyoNight.menuTitle == "Tokyo Night Storm")
+        #expect(AppearanceTheme.catppuccin.menuTitle == "Catppuccin Mocha")
     }
 
     @Test("The menu gives each theme its full name, in the order of AppearanceTheme")
     func menuTitles() {
-        #expect(AppearanceTheme.allCases.map(\.menuTitle) == ["Obsidian Chrono", "Tokyo Night Storm"])
+        #expect(
+            AppearanceTheme.allCases.map(\.menuTitle) == ["Obsidian Chrono", "Tokyo Night Storm", "Catppuccin Mocha"])
     }
 }
 

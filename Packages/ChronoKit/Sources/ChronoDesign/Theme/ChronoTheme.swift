@@ -1,7 +1,8 @@
-/// The two shipped themes. Saving the choice belongs to `app-shell`.
+/// The shipped themes. Saving the choice belongs to `app-shell`.
 public enum ThemeID: String, CaseIterable, Codable, Sendable {
     case obsidian
     case tokyoNight
+    case catppuccin
 }
 
 /// A complete theme. Components read it from the environment and never hard-code colours.
@@ -63,10 +64,39 @@ public struct ChronoTheme: Sendable, Equatable {
         )
     )
 
+    /// Catppuccin Mocha. Its colours come from the theme's `DESIGN.md` prose, not a token matrix (spec Resolved
+    /// Decision 6).
+    public static let catppuccin = ChronoTheme(
+        id: .catppuccin,
+        colors: ColorTokens(
+            rgba: ColorValues(
+                surfaceDim: RGBA(0x11111b),
+                surfaceBase: RGBA(0x1e1e2e),
+                surfaceLow: RGBA(0x181825),
+                surfaceContainer: RGBA(0x313244),
+                surfaceHigh: RGBA(0x45475a),
+                accentPrimary: RGBA(0xcba6f7),
+                accentSecondary: RGBA(0x89dceb),
+                accentTertiary: RGBA(0xfab387),
+                textPrimary: RGBA(0xcdd6f4),
+                textSecondary: RGBA(0xbac2de),
+                // Lightened from the design's #6c7086 to pass WCAG AA on surfaceHigh (spec Resolved Decision 6).
+                textMuted: RGBA(0xaeb6d1),
+                borderSubtle: RGBA(0x45475a),
+                statusSuccess: RGBA(0xa6e3a1),
+                statusWarning: RGBA(0xf9e2af),
+                statusDanger: RGBA(0xf38ba8),
+                // Dark text on accent fills: the theme's surfaceBase (spec Resolved Decision 2).
+                onAccent: RGBA(0x1e1e2e)
+            )
+        )
+    )
+
     public static func theme(for id: ThemeID) -> ChronoTheme {
         switch id {
         case .obsidian: .obsidian
         case .tokyoNight: .tokyoNight
+        case .catppuccin: .catppuccin
         }
     }
 }

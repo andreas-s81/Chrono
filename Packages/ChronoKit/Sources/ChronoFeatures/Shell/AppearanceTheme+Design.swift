@@ -12,6 +12,7 @@ extension AppearanceTheme {
         switch self {
         case .obsidian: .obsidian
         case .tokyoNight: .tokyoNight
+        case .catppuccin: .catppuccin
         }
     }
 
@@ -20,6 +21,7 @@ extension AppearanceTheme {
         switch self {
         case .obsidian: ShellStrings.obsidianChrono
         case .tokyoNight: ShellStrings.tokyoNightStorm
+        case .catppuccin: ShellStrings.catppuccinMocha
         }
     }
 }
@@ -30,6 +32,7 @@ extension ThemeID {
         switch self {
         case .obsidian: .obsidian
         case .tokyoNight: .tokyoNight
+        case .catppuccin: .catppuccin
         }
     }
 }

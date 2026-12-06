@@ -132,15 +132,28 @@ struct RootViewModelTests {
         #expect(model.saveError == nil)
     }
 
-    @Test("Toggling switches between the two themes")
-    func toggleAlternates() async {
+    @Test("Toggling steps through every theme and wraps back to the first")
+    func toggleCycles() async {
+        let model = model()
+        var seen = [model.theme]
+
+        for _ in AppearanceTheme.allCases {
+            await model.toggleTheme()
+            seen.append(model.theme)
+        }
+
+        #expect(seen == AppearanceTheme.allCases + [AppearanceTheme.allCases[0]])
+        #expect(Set(seen).count == AppearanceTheme.allCases.count)
+    }
+
+    @Test("A stored Catppuccin choice loads")
+    func storedCatppuccinLoads() async throws {
+        try await settings.setValue(ThemeID.catppuccin, for: RootViewModel.themeKey)
         let model = model()
 
-        await model.toggleTheme()
-        #expect(model.theme == .tokyoNight)
+        await model.load()
 
-        await model.toggleTheme()
-        #expect(model.theme == .obsidian)
+        #expect(model.theme == .catppuccin)
     }
 
     @Test("A load that finishes after the user chose a theme doesn't undo the choice")

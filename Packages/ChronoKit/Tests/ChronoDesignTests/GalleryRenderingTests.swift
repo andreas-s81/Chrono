@@ -80,7 +80,10 @@ struct GalleryRenderingTests {
 
     @Test(
         "PNG file names match the spec",
-        arguments: [(ThemeID.obsidian, "gallery-obsidian.png"), (.tokyoNight, "gallery-tokyo-night.png")])
+        arguments: [
+            (ThemeID.obsidian, "gallery-obsidian.png"), (.tokyoNight, "gallery-tokyo-night.png"),
+            (.catppuccin, "gallery-catppuccin.png"),
+        ])
     func fileNames(id: ThemeID, expected: String) {
         #expect(Self.fileName(for: id) == expected)
     }
@@ -89,6 +92,7 @@ struct GalleryRenderingTests {
         switch id {
         case .obsidian: "gallery-obsidian.png"
         case .tokyoNight: "gallery-tokyo-night.png"
+        case .catppuccin: "gallery-catppuccin.png"
         }
     }
 

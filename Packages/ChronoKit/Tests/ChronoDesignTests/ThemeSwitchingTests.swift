@@ -9,9 +9,13 @@ struct ThemeSwitchingTests {
         #expect(ChronoTheme.theme(for: id).id == id)
     }
 
-    @Test("The two themes differ")
+    @Test("Every theme differs from the others")
     func themesDiffer() {
-        #expect(ChronoTheme.obsidian != ChronoTheme.tokyoNight)
+        let themes = ThemeID.allCases.map { ChronoTheme.theme(for: $0) }
+
+        for (index, theme) in themes.enumerated() {
+            #expect(!themes.dropFirst(index + 1).contains(theme), "\(theme.id) matches a later theme")
+        }
     }
 
     @Test("The environment defaults to Obsidian")

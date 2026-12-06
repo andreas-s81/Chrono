@@ -43,6 +43,7 @@ enum ShellStrings {
     // Theme names.
     static var obsidianChrono: String { String(localized: "Obsidian Chrono", bundle: .module) }
     static var tokyoNightStorm: String { String(localized: "Tokyo Night Storm", bundle: .module) }
+    static var catppuccinMocha: String { String(localized: "Catppuccin Mocha", bundle: .module) }
 
     // Alerts and startup failure.
     static var themeSaveFailedTitle: String { String(localized: "Chrono couldn't save the theme", bundle: .module) }

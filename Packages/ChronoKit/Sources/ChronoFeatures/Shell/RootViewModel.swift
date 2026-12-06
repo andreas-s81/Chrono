@@ -71,9 +71,11 @@ public final class RootViewModel {
         }
     }
 
-    /// Switches to the other theme.
+    /// Switches to the next theme, and from the last one back to the first.
     public func toggleTheme() async {
-        await choose(theme == .obsidian ? .tokyoNight : .obsidian)
+        let themes = AppearanceTheme.allCases
+        let current = themes.firstIndex(of: theme) ?? themes.startIndex
+        await choose(themes[(current + 1) % themes.count])
     }
 
     /// Clears `saveError` once the alert is dismissed.

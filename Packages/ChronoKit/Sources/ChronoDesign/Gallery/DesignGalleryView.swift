@@ -119,6 +119,7 @@ public struct DesignGalleryView: View {
         switch id {
         case .obsidian: "Obsidian Chrono"
         case .tokyoNight: "Tokyo Night Storm"
+        case .catppuccin: "Catppuccin Mocha"
         }
     }
 
@@ -151,5 +152,10 @@ public struct DesignGalleryView: View {
 
 #Preview("Gallery – Tokyo Night") {
     ScrollView { DesignGalleryView(theme: .tokyoNight) }
+        .task { ChronoFonts.register() }
+}
+
+#Preview("Gallery – Catppuccin") {
+    ScrollView { DesignGalleryView(theme: .catppuccin) }
         .task { ChronoFonts.register() }
 }

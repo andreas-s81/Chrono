@@ -18,7 +18,7 @@ Chrono needs **macOS 27** and **Xcode 27** (Swift 6 language mode, complete stri
   prompt, and public holidays.
 - **Backup & Export**: automatic snapshots with retention, restore, and export as JSON, CSV, SQLite or Markdown.
 - **Command palette** (⌘K) over entries, tags and screens.
-- Two themes, **Obsidian** (default) and **Tokyo Night Storm**, switchable at runtime.
+- Three themes, **Obsidian** (default), **Tokyo Night Storm** and **Catppuccin Mocha**, switchable at runtime.
 
 | Shortcut | Action |
 |---|---|
@@ -55,7 +55,7 @@ Other commands (run from the repo root):
 | `make lint` / `make format` | `swift format` lint or in-place format, plus the import-boundary check |
 | `make coverage` | Per-target line coverage from the last `make test-unit` run |
 | `make floor` | Diff-scoped guard against silenced checks, stubs, skipped tests, weaker compiler settings and secrets |
-| `make gallery` | Render the design gallery and shell in both themes to `build/gallery/` |
+| `make gallery` | Render the design gallery and shell in every theme to `build/gallery/` |
 
 Checks come in three stages: `make check-fast` after each edit, `make check-task` when a task is done, and
 `make check-full` before committing. GitHub Actions runs the same steps on every PR and push to `main` (`.github/workflows/ci.yml`).

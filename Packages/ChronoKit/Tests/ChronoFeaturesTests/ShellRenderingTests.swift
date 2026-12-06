@@ -10,7 +10,7 @@ import Testing
 @MainActor
 @Suite("Shell rendering")
 struct ShellRenderingTests {
-    @Test("The root view lays out and draws on every route in both themes", arguments: AppearanceTheme.allCases)
+    @Test("The root view lays out and draws on every route in every theme", arguments: AppearanceTheme.allCases)
     func rootViewDraws(theme: AppearanceTheme) async throws {
         let scratch = try ScratchDefaults()
         for route in ShellRoute.allCases {
@@ -25,7 +25,7 @@ struct ShellRenderingTests {
         }
     }
 
-    @Test("Every slot draws in its place, in both themes", arguments: AppearanceTheme.allCases)
+    @Test("Every slot draws in its place, in every theme", arguments: AppearanceTheme.allCases)
     func filledSlotsDraw(theme: AppearanceTheme) async throws {
         let scratch = try ScratchDefaults()
         var content = ShellContent()
@@ -51,7 +51,7 @@ struct ShellRenderingTests {
     }
 
     @Test(
-        "In a window, the root view builds its toolbar and draws it in both themes", arguments: AppearanceTheme.allCases
+        "In a window, the root view builds its toolbar and draws it in every theme", arguments: AppearanceTheme.allCases
     )
     func rootViewToolbarInWindow(theme: AppearanceTheme) async throws {
         let scratch = try ScratchDefaults()

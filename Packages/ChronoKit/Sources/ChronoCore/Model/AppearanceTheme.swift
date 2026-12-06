@@ -4,4 +4,5 @@
 public enum AppearanceTheme: String, CaseIterable, Codable, Sendable {
     case obsidian
     case tokyoNight
+    case catppuccin
 }

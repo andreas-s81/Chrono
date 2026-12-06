@@ -54,12 +54,12 @@ coverage:
 
 .PHONY: gallery
 
-# Renders DesignGalleryView in both themes to build/gallery/ for visual review against the designs.
+# Renders DesignGalleryView in every theme to build/gallery/ for visual review against the designs.
 gallery:
 	mkdir -p build/gallery
 	CHRONO_GALLERY_DIR="$(CURDIR)/build/gallery" swift test --package-path $(PACKAGE) \
 		--filter 'ChronoDesignTests.GalleryRenderingTests|ChronoFeaturesTests.ShellRenderingTests'
-	@echo "Wrote build/gallery/gallery-{obsidian,tokyo-night}.png and build/gallery/shell-{obsidian,tokyoNight}.png"
+	@echo "Wrote build/gallery/gallery-{obsidian,tokyo-night,catppuccin}.png and build/gallery/shell-{obsidian,tokyoNight,catppuccin}.png"
 
 # Constraint checks (CONSTRAINTS.md lists them with their reasons).
 .PHONY: floor check-fast check-task check-full install-hooks
