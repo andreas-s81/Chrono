@@ -72,6 +72,14 @@ public final class HolidaysViewModel {
         await loadCachedYears()
     }
 
+    /// D17 (b) and (e): the current and next year of `countryCode`, unless both are cached already.
+    public func downloadIfMissing(countryCode: String) async {
+        let cached = (try? await stores.holidays.cachedYears(countryCode: countryCode)) ?? [:]
+        let year = currentYear
+        guard cached[year] == nil || cached[year + 1] == nil else { return }
+        await refresh(countryCode: countryCode)
+    }
+
     private func loadCountries() async {
         do {
             countries = try await stores.holidays.countries()

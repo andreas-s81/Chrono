@@ -65,7 +65,7 @@ struct CountryPicker: View {
 
     private func row(_ name: String, code: String?) -> some View {
         Button {
-            model.selectCountry(code)
+            Task { await model.chooseCountry(code) }
             isChoosing = false
             query = ""
         } label: {

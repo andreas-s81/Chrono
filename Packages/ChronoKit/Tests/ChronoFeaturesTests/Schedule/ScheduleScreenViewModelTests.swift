@@ -223,6 +223,34 @@ struct HolidaysViewModelTests {
         #expect(harness.source.requests.count == 2)
     }
 
+    @Test("Choosing a country downloads it at once, so its regions can be picked before Save (D17 e)")
+    func chooseDownloads() async throws {
+        let harness = ScheduleHarness()
+        let model = harness.model
+        let holidays = model.holidays
+        let running = Task { await model.run() }
+        let following = Task { await holidays.follow("DE") }
+        defer {
+            running.cancel()
+            following.cancel()
+        }
+
+        await model.chooseCountry("DE")
+        await eventually { holidays.subdivisions.contains("DE-BY") }
+
+        #expect(model.draft.holidays.region == HolidayRegion(countryCode: "DE"))
+        #expect(model.hasUnsavedChanges)
+        #expect(harness.source.requests.count == 2)
+        #expect(try await harness.storedSettings == nil)
+
+        model.selectSubdivision("DE-BY")
+        await model.save()
+        #expect(harness.source.requests.count == 2)
+
+        await model.chooseCountry(nil)
+        #expect(harness.source.requests.count == 2)
+    }
+
     @Test("A failed refresh is shown while the cache stays")
     func failure() async {
         let harness = ScheduleHarness()

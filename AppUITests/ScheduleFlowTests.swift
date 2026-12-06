@@ -31,10 +31,9 @@ final class ScheduleFlowTests: XCTestCase {
         wait(for: [XCTNSPredicateExpectation(predicate: shows, object: footer)], timeout: 5)
         try app.auditAccessibility()
 
-        // The region list comes from the country's data, which is fetched on Save (spec D15), so the country is saved
-        // first and the region after it.
+        // The region list comes from the country's data, which is fetched as soon as the country is picked (spec
+        // D17 e), so the region can be chosen before anything is saved.
         chooseGermany(in: app)
-        save.click()
         let status = app.element("schedule.holidays.status")
         let updated = NSPredicate(format: "value BEGINSWITH %@", "Updated")
         wait(for: [XCTNSPredicateExpectation(predicate: updated, object: status)], timeout: 5)

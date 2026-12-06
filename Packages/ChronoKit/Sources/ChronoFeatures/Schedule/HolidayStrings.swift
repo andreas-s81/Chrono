@@ -31,7 +31,6 @@ enum HolidayStrings {
     static func updateFailed(lastUpdated date: String) -> String {
         String(localized: "Couldn't update holidays · Last updated \(date)", bundle: .module)
     }
-    static var saveToDownload: String { String(localized: "Save to download the holidays", bundle: .module) }
     static var notDownloaded: String { String(localized: "Holidays not downloaded yet", bundle: .module) }
     static var credit: String { String(localized: "Holiday data: Nager.Date", bundle: .module) }
     static func yearRange(_ first: String, _ last: String) -> String {

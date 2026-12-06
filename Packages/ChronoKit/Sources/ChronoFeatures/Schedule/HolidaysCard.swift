@@ -139,7 +139,6 @@ private struct HolidayStatusRow: View {
     let model: ScheduleScreenViewModel
 
     private var country: String? { model.draft.holidays.region?.countryCode }
-    private var isSaved: Bool { country == model.saved.holidays.region?.countryCode }
     private var updated: String? {
         model.holidays.lastUpdated.map { $0.formatted(Date.FormatStyle(date: .abbreviated, locale: locale)) }
     }
@@ -150,8 +149,7 @@ private struct HolidayStatusRow: View {
         case .failed:
             updated.map { HolidayStrings.updateFailed(lastUpdated: $0) } ?? HolidayStrings.updateFailed
         case .idle:
-            updated.map(HolidayStrings.updated)
-                ?? (isSaved ? HolidayStrings.notDownloaded : HolidayStrings.saveToDownload)
+            updated.map(HolidayStrings.updated) ?? HolidayStrings.notDownloaded
         }
     }
 
@@ -166,7 +164,7 @@ private struct HolidayStatusRow: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier(ScheduleAccessibilityID.holidayStatus)
             Spacer(minLength: Spacing.md)
-            if isSaved, let country, model.holidays.status != .fetching {
+            if let country, model.holidays.status != .fetching {
                 Button(model.holidays.status == .failed ? HolidayStrings.retry : HolidayStrings.refresh) {
                     Task { await model.holidays.refresh(countryCode: country) }
                 }

@@ -115,11 +115,10 @@ public final class ScheduleScreenViewModel {
     // MARK: Actions
 
     /// Writes the draft. Then, only after a user's Save: asks for notifications when automation is on (D14) and
-    /// downloads the holidays of a newly chosen country (D17 b).
+    /// downloads the holidays of the saved country if choosing it didn't (D17 b).
     public func save() async {
         guard canSave else { return }
         let settings = draft
-        let previousCountry = saved.holidays.region?.countryCode
         do {
             try await ScheduleRepository.save(settings, to: stores.settings)
         } catch {
@@ -129,7 +128,7 @@ public final class ScheduleScreenViewModel {
         }
         saved = settings
         isStoredUnreadable = false
-        async let fetched: Void = fetchHolidays(of: settings.holidays.region?.countryCode, unless: previousCountry)
+        async let fetched: Void = fetchHolidays(of: settings.holidays.region?.countryCode)
         if settings.automation.isEnabled {
             await setAuthorization(await reminders.requestAuthorization())
             let result = String(describing: authorization)
@@ -138,9 +137,9 @@ public final class ScheduleScreenViewModel {
         await fetched
     }
 
-    private func fetchHolidays(of country: String?, unless previous: String?) async {
-        guard let country, country != previous else { return }
-        await holidays.refresh(countryCode: country)
+    private func fetchHolidays(of country: String?) async {
+        guard let country else { return }
+        await holidays.downloadIfMissing(countryCode: country)
     }
 
     /// Fills the draft with the defaults; nothing is written until Save.
@@ -153,6 +152,13 @@ public final class ScheduleScreenViewModel {
     public func selectCountry(_ countryCode: String?) {
         guard countryCode != draft.holidays.region?.countryCode else { return }
         draft.holidays.region = countryCode.map { HolidayRegion(countryCode: $0) }
+    }
+
+    /// `selectCountry`, then downloads the new country's holidays so its regions can be chosen before Save (D17 e).
+    public func chooseCountry(_ countryCode: String?) async {
+        selectCountry(countryCode)
+        guard let countryCode, countryCode == draft.holidays.region?.countryCode else { return }
+        await holidays.downloadIfMissing(countryCode: countryCode)
     }
 
     public func selectSubdivision(_ code: String?) {
