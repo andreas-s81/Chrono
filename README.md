@@ -89,7 +89,7 @@ the app with `-ChronoInMemoryStore YES` and never touch real data.
 | Path | What is in it |
 |---|---|
 | `spec/` | The capability map, one `SPEC-<module>.md` per module, and the design sources |
-| `tasks/` | The plan and todo of the module in progress; finished ones are in `tasks/done/` |
+| `tasks/` | Only while a module is in progress: its `plan.md` and `todo.md`, deleted when it is done |
 | `CONSTRAINTS.md` | The automated quality rules, with their reasons |
 | `CLAUDE.md` | Guidance for Claude Code working in this repo |
 | `scripts/` | The floor guard, the boundary check and the coverage report |

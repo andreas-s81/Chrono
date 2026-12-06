@@ -1,6 +1,6 @@
 # Spec: tags — V1
 
-Status: approved (2026-12-05); implemented. Deviations found while building are in "Implementation notes".
+Status: approved; implemented.
 Module id: `tags` (see `spec/capability-map.md`). Depends on: `persistence`, `app-shell` (and `timer-core`'s `TimerService` for "Start", which `persistence` already sits under).
 Inherits tech stack, commands, layout, code style, testing, boundaries and Non-Functional Requirements from `spec/SPEC-foundation.md`. Only differences and additions are listed here.
 
@@ -22,9 +22,9 @@ Done looks like this:
 
 **Not in scope** (owned elsewhere): picking tags for an entry or session (`tracker`, `timeline`, `menu-bar`); tag colours in charts (`analytics`); comparing tag targets with the schedule's weekly target (`schedule` could add it later; not in V1); merging two tags (deferred).
 
-## Decisions taken in this spec (2026-12-05)
+## Decisions taken in this spec
 
-Approved 2026-12-05. You decided D6 (archive, and delete with confirmation); the others were proposed and approved as written.
+You decided D6 (archive, and delete with confirmation); the others were proposed and approved as written.
 
 | # | Question | Decision |
 |---|---|---|
@@ -210,15 +210,14 @@ public struct TagProgress: Sendable, Equatable {
 - **Reordering in the sidebar or the table by drag:** grid drag and Move Up/Down cover it.
 - **Hierarchical tags or tag groups by type:** `kind` is a label only.
 
-## Implementation notes (written autonomously, for your review)
+## Implementation notes
 
 - **Reordering is off while a filter is typed:** Move Up/Down and drag would otherwise move a card past neighbours you can't see.
 - **Drag payload:** the dragged item is the tag's id as plain text (`String` is `Transferable`), so no custom type needs declaring in the app's Info.plist.
 - **The sheet reads the tags before opening.** ⌘T from another screen arrived before the screen had loaded any, which gave the wrong default colour and no type suggestions.
 - **Accessibility audit exemptions** (`AppUITests/AccessibilityAudit.swift`): unnamed AppKit wrapper groups, "action missing" on a system menu button, parent/child findings naming no element, and contrast while a sheet dims the window. Everything else fails.
-- **Found by the audit and fixed:** sidebar rows had lost their press action (VoiceOver could not activate them), gauges and tiles had no accessibility role, and one muted label was below contrast.
 - **Criterion 10's "cards within 100 ms of ⌘4"** is measured as the data the screen needs arriving from SQLite (10 ms); the drawing itself was not instrumented.
-- **Criterion 6's drag by mouse** is not covered by a test; the model behind it is.
+- **Unverified, by hand:** criterion 6's drag by mouse is not covered by a test (the model behind it is): drag a card onto another, relaunch, and check the order stayed. The sidebar context menu (Start, Edit, Archive) is built but no test opens it.
 
 ## Open Questions
 

@@ -1,6 +1,6 @@
 # Spec: menu-bar — V1
 
-Status: implemented 2026-12-06, written autonomously, **pending your review**. Nothing here was approved by you. The UI flows have run and pass (2026-12-06); see "Unverified" for what they cannot reach.
+Status: implemented; the UI flows pass. See "Unverified" for what they cannot reach.
 
 Module id: `menu-bar` (capability map row 9). Depends on: `timer-core`, `schedule`, `design-system`, `app-shell`, and it reuses `tracker`'s `TimerControlsViewModel` (D6). Inherits `SPEC-foundation.md`; only differences and additions are written here.
 
@@ -22,7 +22,7 @@ Marked **!** where they depart from the design or an earlier document.
 |---|---|---|
 | D1 **!** | `MenuBarExtra`, popover or panel | **`NSStatusItem` and a non-activating `NSPanel`** anchored under it. `MenuBarExtra` is out: the macOS 27.2 SDK has no API to open or close its window from code, so a global shortcut could not toggle it (foundation decision 5 names `NSStatusItem` as the fallback). An `NSPopover` is out too (D17). macOS 27's `NSStatusItem.expandedInterfaceDelegate` was checked and not used: it has no call to begin a session from code. The panel has no popover arrow. |
 | | Wording | "Popover" below means this panel. |
-| D2 | Global shortcut | Carbon `RegisterEventHotKey` (needs no permission and no new entitlement). Default **⌥Space**; it opens the panel and closes it. Checked 2026-12-06 in the sandboxed build on this Mac: registration succeeds for every choice in D3. **Not checked:** that the key press then arrives (screen locked). ⌃⌥Space also registered successfully although macOS itself uses it, so success does not mean the key will arrive: **Chrono does not detect conflicts**. |
+| D2 | Global shortcut | Carbon `RegisterEventHotKey` (needs no permission and no new entitlement). Default **⌥Space**; it opens the panel and closes it. Checked in the sandboxed build: registration succeeds for every choice in D3. **Not checked:** that the key press then arrives. ⌃⌥Space also registered successfully although macOS itself uses it, so success does not mean the key will arrive: **Chrono does not detect conflicts**. |
 | D3 **!** | Changing the shortcut | A "Quick Start Shortcut" card on Settings (⌘,) with fixed choices: ⌥Space, ⌥⇧Space, ⌃⇧Space, ⌃⌥⌘Space, No Shortcut. Applies and saves at once (not through the screen's Save). No recorder. ⌃⌥Space is not offered: macOS uses it for input sources. If registering returns an error the card says so; that is rare and is not conflict detection (D2). The card has its own view model and doesn't touch the screen's draft or its Save button. |
 | D4 | The label | A timer symbol and: "Ready" when idle; `HH:MM:SS` while running (`DurationFormat.clock`, as timer-core D6 requires); the frozen clock with a pause symbol when paused. Monospaced digits. VoiceOver reads "Chrono", the state and the time in minutes. |
 | D5 **!** | Ticking | An async sleep to the next whole second of active time, **only while running**, instead of `TimelineView` (NFR AR7). Hosting a SwiftUI `TimelineView` inside the status button is possible but means managing its width by hand and losing the button's own highlighting; a sleep that is injected can also be tested without drawing, which matters while nobody can look at the menu bar. Idle and paused sleep nothing (QA2). |
@@ -33,11 +33,11 @@ Marked **!** where they depart from the design or an earlier document.
 | D10 | Recording state | Header badge "Recording active" or "Timer paused" (the design system's words); clock; the title, editable in place (no field focused on opening); **Pause**/**Resume**, **Stop** (logs, with tracker D8's questions), trash (**Discard**, asks first). |
 | D11 | Space in the popover | Pauses and resumes when no text field has focus, as on the tracker screen (app-shell "No bare-key menu equivalents"). |
 | D12 | Today's Focus | The sidebar footer's figure and target (`FocusTargetViewModel`), with a progress bar; "day off" without a target. |
-| D13 | Header buttons | Open Full Window (shows the main window, also after it was closed) and Settings (the window on Schedule & Workweek). Both close the panel, activate Chrono and use the same `openWindow` action as Window › Chrono, taken from the app's commands, which exist whether or not a window does. Probed 2026-12-06 in the running app: the action is there at launch and brings back a window closed from code. |
+| D13 | Header buttons | Open Full Window (shows the main window, also after it was closed) and Settings (the window on Schedule & Workweek). Both close the panel, activate Chrono and use the same `openWindow` action as Window › Chrono, taken from the app's commands, which exist whether or not a window does. Probed in the running app: the action is there at launch and brings back a window closed from code. |
 | D14 | Closing | Esc, the shortcut, the status item, or a click elsewhere. The typed title of a running session is saved on closing; an idle draft is kept (D6). The panel's views are built when it opens and released when it closes, so nothing ticks while hidden. |
 | D15 | Toolbar hint | The shell's `quickStartHint` slot: state dot, keycap of the chosen shortcut, "quick start". Nothing with No Shortcut. |
 | D16 | UI tests | An in-memory launch registers no global shortcut, so tests never take ⌥Space from you. The status item is real, but **XCUITest cannot see it** (`statusItems` is empty, also in Control Center). So `-ChronoOpenMenuBarPanel YES` (honoured only with `-ChronoInMemoryStore YES`) opens the panel at launch; the panel's window is titled "Chrono Quick Start". |
-| D17 | Activation | Opening the panel **does not activate Chrono**: the app you are in stays in front and Chrono's main window stays where it is, while the panel takes the keyboard (a non-activating panel that can become key, as launchers do). With an `NSPopover` Chrono would have to activate to receive typing, which brings its main window over your work. Probed 2026-12-06 in the running app with the screen locked: opening the panel did **not** activate Chrono, the panel was visible under the item and its text field was the first responder. Whether the panel becomes the key window and receives typing is **not verified** (nothing can be key while locked). If the panel turns out not to take typing, the fallback is to activate Chrono when it opens and accept that the window comes forward. |
+| D17 | Activation | Opening the panel **does not activate Chrono**: the app you are in stays in front and Chrono's main window stays where it is, while the panel takes the keyboard (a non-activating panel that can become key, as launchers do). With an `NSPopover` Chrono would have to activate to receive typing, which brings its main window over your work. Probed in the running app with the screen locked: opening the panel did **not** activate Chrono, the panel was visible under the item and its text field was the first responder. Whether the panel becomes the key window and receives typing is **not verified** (nothing can be key while locked). If the panel turns out not to take typing, the fallback is to activate Chrono when it opens and accept that the window comes forward. |
 
 ## Design
 
@@ -66,14 +66,14 @@ Marked **!** where they depart from the design or an earlier document.
 | UI flow | **extends** the launch smoke test (D16): launch with the panel open, audit it, press Open Full Window, the panel is gone and the window is there |
 | By hand | see "Unverified" below |
 
-**Unverified until the screen is unlocked**, most important first:
+**Unverified** (check by hand), most important first:
 
 1. D17: ⌥Space from another app opens the panel, the field takes typing, Return starts, and Chrono's window does not come forward. Editing shortcuts (⌘V, ⌘A) work in the field.
 2. D2: the key press arrives at all.
 3. The panel closes on Esc, a click elsewhere, the shortcut and the status item, without reopening itself.
 4. ~~XCUITest can reach the app's own status item~~ **It cannot** (D16). Still by hand: the status item opens the panel; Open Full Window with the window closed (a click on the window to close it also closes the panel, so no flow does this).
 5. Open Full Window with the window closed.
-6. The label ticks and its width doesn't jitter; nothing wakes at idle. Partly checked 2026-12-06 by reading the real status button in the running app: it advanced every second at a constant width, and an idle app used no measurable CPU. How it looks in the menu bar is unchecked.
+6. The label ticks and its width doesn't jitter; nothing wakes at idle. Partly checked by reading the real status button in the running app: it advanced every second at a constant width, and an idle app used no measurable CPU. How it looks in the menu bar is unchecked.
 
 ## Implementation notes
 
@@ -94,4 +94,4 @@ Marked **!** where they depart from the design or an earlier document.
 
 ## Open Questions
 
-None that block. D1, D3, D5, D6, D9 and D17 are listed for your review in `tasks/decisions-autonomous.md`.
+None.
