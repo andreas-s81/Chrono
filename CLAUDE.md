@@ -27,12 +27,13 @@ Run everything from the repo root.
 | `make bootstrap` / `make generate` | Install XcodeGen if missing, then generate `Chrono.xcodeproj` from `project.yml` |
 | `make build` / `make run` | Debug build into `build/`, then open the app |
 | `make release` | Release build (the only configuration with the hardened runtime) |
-| `make test-unit` | `swift test` on `Packages/ChronoKit`, with coverage |
+| `make test-unit` | `swift test` on `Packages/ChronoKit`, with coverage (on a Mac it includes the performance budgets) |
+| `make test-perf` | Only the `*PerformanceTests` wall-clock budgets; CI turns them off, so they run on a Mac before every push |
 | `make test-ui` | XCUITest smoke flows (`ChronoUITests`) through `xcodebuild` |
 | `make lint` / `make format` | `swift format --strict` lint or in-place format, plus `scripts/check-boundaries.sh` (boundary rules) |
 | `make coverage` | Per-target line coverage from the last `make test-unit` run |
 | `make floor` | `scripts/floor_guard.py`: diff-scoped check for suppressions, stubs, skipped tests, weaker compiler settings, entitlements, secrets |
-| `make install-hooks` | Optional: a git pre-commit hook that runs `make floor` (not installed by default) |
+| `make install-hooks` | A git pre-push hook that runs `make test-perf`; install it on every clone |
 
 Run a single suite or test (Swift Testing; `--filter` takes a regex over `Target.Suite/test`):
 
@@ -79,6 +80,11 @@ Testing patterns:
   `Date.testReference` live in `Tests/ChronoDataTests/Support/StoreKind.swift`.
 - UI tests launch the app with `-ChronoInMemoryStore YES` (parsed by `AppConfiguration`), so they never touch
   real data. macOS may ask to grant Accessibility access to `ChronoUITests-Runner`.
+- Async tests never rely on how tasks interleave (`spec/SPEC-foundation.md` Testing Strategy, Concurrency): step
+  polling loops with `ManualSleep`, hold a first call at a gate to test a second one, and wait with `eventually`
+  only for states that stay.
+- Wall-clock budgets go in a `*PerformanceTests` suite with `.measuredOnAMac`; run `make test-perf` before you
+  push or open a pull request.
 
 ## Workflow
 

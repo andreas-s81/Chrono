@@ -1,13 +1,18 @@
 PACKAGE := Packages/ChronoKit
 SWIFT_SOURCES := App AppUITests $(PACKAGE)/Package.swift $(PACKAGE)/Sources $(PACKAGE)/Tests
 
-.PHONY: test-unit clean
+.PHONY: test-unit test-perf clean
 
 # Extra `swift test` arguments, e.g. TEST_FLAGS=--no-parallel (CI runs the tests one at a time).
 TEST_FLAGS ?=
 
 test-unit:
 	swift test --package-path $(PACKAGE) --enable-code-coverage $(TEST_FLAGS)
+
+# Only the wall-clock budgets (`*PerformanceTests`). They are part of `make test-unit` on a Mac and turned off on CI
+# (foundation resolved decision 10), so the pre-push hook runs them before anything reaches a pull request.
+test-perf:
+	swift test --package-path $(PACKAGE) --filter PerformanceTests
 
 clean:
 	rm -rf build $(PACKAGE)/.build
@@ -79,8 +84,8 @@ check-task: check-fast test-unit coverage test-ui
 # What CI runs on a pull request: also prove the Release build (hardened runtime) compiles.
 check-full: check-task release
 
-# Optional, never run by another target: a git pre-commit hook that runs the floor guard. Overwrites an existing
-# pre-commit hook.
+# The git pre-push hook that runs the performance budgets, which CI does not measure. Overwrites an existing pre-push
+# hook. `git push --no-verify` skips it.
 install-hooks:
-	hook="$$(git rev-parse --git-path hooks)/pre-commit"; \
-	printf '#!/bin/sh\nexec make floor\n' > "$$hook" && chmod +x "$$hook" && echo "Installed $$hook"
+	hook="$$(git rev-parse --git-path hooks)/pre-push"; \
+	printf '#!/bin/sh\nexec make test-perf\n' > "$$hook" && chmod +x "$$hook" && echo "Installed $$hook"

@@ -6,7 +6,7 @@ import Testing
 @testable import ChronoData
 
 /// Spec data-portability criterion 8 (Debug build, this Mac): a snapshot and a JSON export of 10,000 entries.
-@Suite("Portability performance", .serialized, .timeLimit(.minutes(2)))
+@Suite("Portability performance", .serialized, .measuredOnAMac, .timeLimit(.minutes(2)))
 struct PortabilityPerformanceTests {
     private static let entryCount = 10_000
 
@@ -43,7 +43,7 @@ struct PortabilityPerformanceTests {
         print("PERF snapshot 10k: \(snapshotTime) (\(snapshot.byteCount) bytes), JSON export: \(exportTime)")
         #expect(all.count == Self.entryCount)
         #expect(json.utf8.count > Self.entryCount)
-        #expect(snapshotTime < .seconds(1) * budgetScale)
-        #expect(exportTime < .seconds(1) * budgetScale)
+        #expect(snapshotTime < .seconds(1))
+        #expect(exportTime < .seconds(1))
     }
 }
