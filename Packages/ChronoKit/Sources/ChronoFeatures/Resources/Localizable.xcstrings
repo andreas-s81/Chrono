@@ -1079,6 +1079,10 @@
     "Logged Today" : {
       "extractionState" : "manual"
     },
+    "Logged on %@, %@ (%@). Today's log lists only entries that start today; the Timeline shows it." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
     "Logged time beyond the targets, since your first entry" : {
       "extractionState" : "manual"
     },
@@ -1675,6 +1679,10 @@
     },
     "The file was made by a newer version of Chrono." : {
       "extractionState" : "manual"
+    },
+    "The first is %@, %@, %@." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
     },
     "The holiday data isn't valid." : {
       "extractionState" : "manual"

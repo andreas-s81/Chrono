@@ -76,6 +76,11 @@ struct HeroCard: View {
                     .chronoFont(.caption)
                     .foregroundStyle(theme.colors.statusWarning)
                     .accessibilityIdentifier(TrackerAccessibilityID.startOverlap)
+                if let first = controls.overlapFirst {
+                    Text(TrackerViewStrings.overlapFirst(first, locale: locale, calendar: model.calendar))
+                        .chronoFont(.caption)
+                        .foregroundStyle(theme.colors.statusWarning)
+                }
             }
         }
     }

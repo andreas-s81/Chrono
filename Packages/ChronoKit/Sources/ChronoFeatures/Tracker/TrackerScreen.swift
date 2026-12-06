@@ -20,6 +20,7 @@ public struct TrackerScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.xxl) {
                     HeroCard(model: model)
+                    LoggedElsewhereNotice(model: model)
                     // The running session moves the figures; once a minute is as fine as they are shown.
                     TimelineView(.everyMinute(while: model.controls.isRunning)) { _ in
                         TrackerTiles(stats: model.stats)

@@ -311,5 +311,6 @@ struct StartNudgeTests {
         await model.refreshOverlap()
 
         #expect(model.overlapCount == 1)
+        #expect(model.overlapFirst?.title == "Earlier")
     }
 }

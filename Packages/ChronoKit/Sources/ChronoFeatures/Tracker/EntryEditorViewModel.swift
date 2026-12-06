@@ -45,6 +45,8 @@ public final class EntryEditorViewModel: Identifiable {
     /// How many committed entries the session would run over with the start as set; 0 for other modes (spec
     /// session-start-edit D7). Refreshed by `refreshOverlap()`.
     public private(set) var overlapCount = 0
+    /// The earliest of those entries, so the warning can say which one (and on which day) it means.
+    public private(set) var overlapFirst: TimeEntry?
     /// The entry Delete was pressed for. The screen asks for confirmation once the sheet has gone.
     public private(set) var deletionRequested: TimeEntry?
 
@@ -173,10 +175,12 @@ public final class EntryEditorViewModel: Identifiable {
         let end = session.pausedSince ?? max(time.now, startedAt)
         guard end > startedAt else {
             overlapCount = 0
+            overlapFirst = nil
             return
         }
         let overlapping = try? await stores.entries.entries(overlapping: DateInterval(start: startedAt, end: end))
         overlapCount = overlapping?.count ?? 0  // best effort: the warning is advice, Save doesn't depend on it
+        overlapFirst = overlapping?.min { $0.startedAt < $1.startedAt }
     }
 
     // MARK: Edits

@@ -79,10 +79,12 @@ struct SessionStartEditorTests {
         editor.startedAt = december(7, 6, 30)
         await editor.refreshOverlap()
         #expect(editor.overlapCount == 2)
+        #expect(editor.overlapFirst?.startedAt == december(7, 6), "the warning can name the earliest one")
 
         editor.startedAt = december(7, 9)
         await editor.refreshOverlap()
         #expect(editor.overlapCount == 0)
+        #expect(editor.overlapFirst == nil)
     }
 
     @Test("Save with a new start and a new pause applies both")

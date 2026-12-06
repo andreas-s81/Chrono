@@ -53,6 +53,13 @@ public final class TrackerViewModel {
 
     public var now: Date { time.now }
 
+    /// The entry just logged, when it starts on another day than today: today's log can't show it (D1), so the
+    /// screen says where it went.
+    public var loggedElsewhere: TimeEntry? {
+        guard let entry = controls.lastLogged, !calendar.isDate(entry.startedAt, inSameDayAs: now) else { return nil }
+        return entry
+    }
+
     public var rows: [LogRow] {
         DayLog.rows(entries: entries, session: controls.session, at: time.now, calendar: calendar)
     }

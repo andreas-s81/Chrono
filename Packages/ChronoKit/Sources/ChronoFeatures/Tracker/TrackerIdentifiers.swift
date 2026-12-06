@@ -23,6 +23,8 @@ public enum TrackerAccessibilityID {
     public static let editorStart = "tracker.editor.start"
     public static let startMenu = "tracker.startMenu"
     public static let startOverlap = "tracker.startOverlap"
+    public static let loggedElsewhere = "tracker.loggedElsewhere"
+    public static let loggedElsewhereDismiss = "tracker.loggedElsewhere.dismiss"
     public static let editorOverlap = "tracker.editor.overlap"
     public static let editorEnd = "tracker.editor.end"
     public static let editorNotes = "tracker.editor.notes"

@@ -71,6 +71,15 @@ enum TrackerViewStrings {
             localized: "Entries overlapped: \(count). They will be cut or removed when you log this session.",
             bundle: .module)
     }
+    static func overlapFirst(_ title: String, day: String, times: String) -> String {
+        String(localized: "The first is \(title), \(day), \(times).", bundle: .module)
+    }
+    static func loggedElsewhere(_ day: String, _ times: String, _ duration: String) -> String {
+        String(
+            localized:
+                "Logged on \(day), \(times) (\(duration)). Today's log lists only entries that start today; the Timeline shows it.",
+            bundle: .module)
+    }
     static func startEarlier(_ minutes: Int) -> String {
         String(localized: "Earlier by \(minutes) min", bundle: .module)
     }

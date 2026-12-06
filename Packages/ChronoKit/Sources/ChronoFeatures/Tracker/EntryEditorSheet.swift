@@ -74,6 +74,11 @@ struct EntryEditorSheet: View {
                 .chronoFont(.caption)
                 .foregroundStyle(theme.colors.statusWarning)
                 .accessibilityIdentifier(TrackerAccessibilityID.editorOverlap)
+            if let first = model.overlapFirst {
+                Text(TrackerViewStrings.overlapFirst(first, locale: locale, calendar: calendar))
+                    .chronoFont(.caption)
+                    .foregroundStyle(theme.colors.statusWarning)
+            }
         }
         if let message = model.saveFailure ?? model.problem {
             Text(message)
