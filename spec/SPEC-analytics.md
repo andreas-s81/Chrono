@@ -1,6 +1,6 @@
 # Spec: analytics — V1
 
-Status: implemented 2026-12-06, written autonomously, **pending your review**. Nothing here was approved by you. The UI flow has run and passes (2026-12-06), except what XCUITest cannot see: see "Unverified".
+Status: implemented; the UI flow passes, except what XCUITest cannot see: see "Unverified".
 
 Module id: `analytics` (capability map row 11). Depends on: `persistence`, `tags`, `schedule`, `app-shell`; it reuses `ChronoCore/Timeline` helpers (spans, the active-time-per-row rule) and, like `timeline`, reads the running session from the store, not from `tracker`. Inherits `SPEC-foundation.md`; only differences and additions are written here.
 
@@ -14,7 +14,7 @@ See how your time adds up over weeks and months: how much, how steady, when, and
 
 **Not in scope:** exporting entries or a backup (`data-portability`); editing anything; comparing tags with their weekly targets; custom date ranges; the design's percentile ("Top 2%"), "deep work" classification and "High Density Modality" label (they need data Chrono doesn't have).
 
-## Decisions (made without you, review these)
+## Decisions
 
 **!** marks a departure from the design or an earlier document.
 
@@ -74,7 +74,7 @@ No migration, no new store method expected, no new package, no entitlement chang
 
 1. ⌘3 shows 30D; 7D, 90D and YTD change every card; the previous period follows D3.
 2. Total, change, average and goal, peak window and consistency follow D3–D6, including empty and day-off cases.
-3. The trend shows a bar per day with the target line; hovering names a day; VoiceOver reads the trend as one image (title and "Days on target: n of m") and the heatmap cells one by one (D7 revised 2026-12-06).
+3. The trend shows a bar per day with the target line; hovering names a day; VoiceOver reads the trend as one image (title and "Days on target: n of m") and the heatmap cells one by one (D7).
 4. The donut's parts add up to 100% with no tag counted twice; the rows and the centre agree with Total Tracked.
 5. The heatmap shows 12 weeks with the streak of D11.
 6. CSV and PDF are saved where chosen; JSON is on the pasteboard; each chart saves as an image; their figures equal the screen's.
@@ -82,24 +82,24 @@ No migration, no new store method expected, no new package, no entitlement chang
 8. The data for 90D arrives within 150 ms and for YTD within 250 ms in a database of 10,000 entries over two years.
 9. `make check-task` green; `ChronoCore` coverage ≥ 95%, view-model files ≥ 90%; catalog, typed identifiers, previews and rendering in both themes; charts and cells labelled for VoiceOver; no new boundary or floor finding.
 
-## Implementation notes (2026-12-06)
+## Implementation notes
 
 - **Data:** `AnalyticsAggregates` is built from finished entries on store emissions, and the report is a read pass at `now`; a property test proves that reading the aggregates with a running or paused session equals a from-scratch report that treats the session as an entry ending then (morning, just after the target, just after midnight). The view model waits for all five sources (entries, previous total, previous last day, targets, tags) before showing a period, so a range change never mixes periods.
-- **Two traps found at Checkpoint A (advisor):** YTD on 1 January has no whole earlier day, and a `nil` interval means all time to the store, so it is never passed; the previous period's last day is fetched by overlap, which returns entries that began the evening before, so they are filtered to those that start in the day (already counted in the whole-day total).
+- **Two traps:** YTD on 1 January has no whole earlier day, and a `nil` interval means all time to the store, so it is never passed; the previous period's last day is fetched by overlap, which returns entries that began the evening before, so they are filtered to those that start in the day (already counted in the whole-day total).
 - **Peak window ties** go to the earliest window that starts on tracked time (D5 reworded).
 - **Files:** `ReportLayout` (PDF, 1000 pt wide, one page) and `ChartImage` (760 pt, PNG at 2×) draw the cards with theme, locale and calendar applied explicitly; checked by rendering them to files and looking at them. `AnalyticsExporter` holds the file for `.fileExporter`; JSON goes through a closure from `App/AnalyticsWiring.swift`.
 - **Trend:** Swift Charts bars with one rule per working day for the target; the chart is **one accessibility element** (an image with the days-on-target value), since the bars' own per-day elements had no role and failed the accessibility audit; hover via `onContinuousHover` on the chart overlay.
 - **Coverage:** `AnalyticsViewModel.swift` 96.6%; `ChronoCore` 97.5%.
-- **Measured:** the data for 90D arrives and is reduced in 45 ms, YTD in 52 ms, among 10,000 entries over two years (budgets 150 and 250 ms). Release build with the screen open (in memory, measured with the Mac locked, so the window counts as unseen, as for the timeline): idle 0.01 s CPU per 20 s, with a running session 0.32 s (the status item's clock and the tracker account for most of it). Release build with the screen open (in memory, measured with the Mac locked, so the window counts as unseen, as for the timeline): idle 0.01 s CPU per 20 s, with a running session 0.32 s (the status item's clock and the tracker account for most of it). Probed in the running app (in-memory): opening the screen subscribes and loads, a range change reloads for 90 days.
+- **Measured:** the data for 90D arrives and is reduced in 45 ms, YTD in 52 ms, among 10,000 entries over two years (budgets 150 and 250 ms). Release build with the screen open (in memory, measured with the Mac locked, so the window counts as unseen, as for the timeline): idle 0.01 s CPU per 20 s, with a running session 0.32 s (the status item's clock and the tracker account for most of it). Probed in the running app (in-memory): opening the screen subscribes and loads, a range change reloads for 90 days.
 
-**Unverified until the screen is unlocked:**
+**Unverified** (check by hand): open ⌘3, choose each range and look at the figures with your own data (consistency and peak focus, D5, D6).
 
-1. `ShellNavigationTests`' analytics steps ran and pass: the range control is a segmented control (`90D` is a button). XCUITest **cannot see the items of the Export pop-up menu**, so the flow only checks the button and Esc; the three exports are by hand.
+1. XCUITest **cannot see the items of the Export pop-up menu**, so the flow only checks the button and Esc; try the three exports by hand (Copy Raw JSON, then paste it somewhere) and Save as Image on each chart.
 2. The save panel from `.fileExporter` (CSV, PDF, PNG): its default file name and that the file arrives where chosen; only the bytes are tested.
 3. Hovering a trend bar names its day (the hover area is unit-tested only through the binding, not by moving a pointer).
-4. VoiceOver over the trend chart (one element, per-day bar navigation was dropped, see the decisions log) and the heatmap cells: labelled, not listened to.
+4. VoiceOver over the trend chart (one element, per-day bar navigation was dropped) and the heatmap cells: labelled, not listened to.
 5. How the cards look at other window widths: drawn at 1056 and 700 points wide.
 
 ## Open Questions
 
-None that block. D5, D6, D8, D9, D12 and D17 are listed for your review in `tasks/decisions-autonomous.md`.
+None.

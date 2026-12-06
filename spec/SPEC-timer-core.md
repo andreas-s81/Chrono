@@ -1,6 +1,6 @@
 # Spec: timer-core — V1
 
-Status: implemented (2026-12-05).
+Status: implemented.
 Module id: `timer-core` (see `spec/capability-map.md`). Depends on: `persistence`.
 Inherits tech stack, commands, layout, code style, testing, boundaries and Non-Functional Requirements from `spec/SPEC-foundation.md`. Only differences and additions are listed here.
 
@@ -22,7 +22,7 @@ Done looks like this:
 
 **Not in scope** (owned elsewhere): every view, keyboard shortcut and menu handler (`tracker`, `menu-bar`; the shell's Timer menu items stay disabled until `tracker` registers them). Also out of scope: detecting idle time, the idle threshold and prompt, and deciding a lunch deduction (`schedule`); the entry editor and undo (`tracker`); manual entries (`tracker`, `timeline`); drawing pauses (`timeline`); exporting them (`data-portability`); the pause list UI, which `tracker`'s entry editor and `timeline`'s inspector show and which calls the rules below.
 
-## Decisions taken in this spec (2026-12-05)
+## Decisions taken in this spec
 
 | # | Question | Decision |
 |---|---|---|
@@ -31,12 +31,12 @@ Done looks like this:
 | D3 | Quit or shutdown with a running timer? | **It keeps running.** It counts through the quit the same way it counts through sleep (map interpretation 4). Nothing happens at termination. |
 | D4 | Who owns idle handling? | **timer-core provides the operations** (`removeIdle`, `splitAtIdle`). `schedule` owns detection, the threshold and the prompt. Idle time removed from a session is stored as a pause of kind `idle` (D10). This confirms map interpretation 4 for timer-core. |
 | D5 | What does "drift-free" mean? | Active time is **computed from saved wall-clock timestamps** (`TimeSource`), never counted by ticks. `ContinuousClock` doesn't survive a reboot, so it isn't used. If the clock goes backwards, the running part counts as 0 and never goes negative. |
-| D6 | Precision | Nothing is accumulated. Active time = span − sum of pauses, computed from timestamps stored at millisecond precision, so pausing never rounds. A committed entry's `activeDuration` is truncated **once** to whole seconds, the same value the clock showed. This also removes today's bug: `ActiveSession.validated()` cuts `accumulated` to whole seconds on every save, losing up to 1 s per pause. **Revision 3 (2026-12-06):** the store keeps a time by cutting it to the millisecond, and reads it back with a little floating-point noise, so a sub-millisecond `Date.now` never comes back equal. Two rules follow: the clock (`SystemTimeSource`) hands out times **a tenth of a millisecond into their millisecond**, so the store's cut lands on the same millisecond the command computed with (span and active time agree before and after saving); and every command returns the session **as the store reads it back**, so the value a screen holds equals what the next observation delivers and `expecting:` checks never fail on precision. |
+| D6 | Precision | Nothing is accumulated. Active time = span − sum of pauses, computed from timestamps stored at millisecond precision, so pausing never rounds. A committed entry's `activeDuration` is truncated **once** to whole seconds, the same value the clock showed. The store keeps a time by cutting it to the millisecond, and reads it back with a little floating-point noise, so a sub-millisecond `Date.now` never comes back equal. Two rules follow: the clock (`SystemTimeSource`) hands out times **a tenth of a millisecond into their millisecond**, so the store's cut lands on the same millisecond the command computed with (span and active time agree before and after saving); and every command returns the session **as the store reads it back**, so the value a screen holds equals what the next observation delivers and `expecting:` checks never fail on precision. |
 | D7 | What follows `splitAtIdle`? | **An empty session** (no title, no tags, no notes) started at the return time. The user names the new work; it isn't assumed to continue. |
-| D8 | Billable flag | **Removed from Chrono** (2026-12-05, this review). No `isBillable` on entries or sessions, no `isDefaultBillable` on tags. Migration `"v2"` drops the three v1 columns; `TimeEntry`, `Tag` and `ActiveSession` lose the fields. The capability map (interpretation 3), `SPEC-persistence.md` and `SPEC-design-system.md` are updated to match. |
+| D8 | Billable flag | **Removed from Chrono.** No `isBillable` on entries or sessions, no `isDefaultBillable` on tags. Migration `"v2"` drops the three v1 columns; `TimeEntry`, `Tag` and `ActiveSession` lose the fields. The capability map (interpretation 3) says the same. |
 | D9 | Minimum length of an entry | **1 minute** (`TimerRules.minimumCommittable = .minutes(1)`). A commit with less active time is refused with `.tooShort`, and the UI offers Discard. A switch or split discards a shorter session instead of committing it. |
-| D10 | Store the pauses? | **Yes** (2026-12-05, this review). The session and every entry carry their pauses as `[Pause]` (start, end, kind). Kinds in V1: `manual` (the user paused) and `idle` (removed through `removeIdle`). This brings the persistence spec's deferred "Storing pause segments" into V1. |
-| D11 | Edit pauses by hand? | **Yes** (2026-12-05, this review): add, edit (start, end) and delete finished pauses on the session and on entries. A pause added by hand has kind `manual`; editing keeps the kind. The open pause (`pausedSince`) isn't edited: Resume ends it. Each pause gets an `id` so an editor can address it. An editor's Save applies all its pause changes at once and the **final** list is checked once (revision 3, 2026-12-06): a set of edits that is valid in the end is never refused for a state in between. `splitAtIdle` and `removeIdle` take `expecting:` too, so an idle answer can't act on a session that started after the question was asked. |
+| D10 | Store the pauses? | **Yes.** The session and every entry carry their pauses as `[Pause]` (start, end, kind). Kinds in V1: `manual` (the user paused) and `idle` (removed through `removeIdle`). |
+| D11 | Edit pauses by hand? | **Yes:** add, edit (start, end) and delete finished pauses on the session and on entries. A pause added by hand has kind `manual`; editing keeps the kind. The open pause (`pausedSince`) isn't edited: Resume ends it. Each pause gets an `id` so an editor can address it. An editor's Save applies all its pause changes at once and the **final** list is checked once: a set of edits that is valid in the end is never refused for a state in between. `splitAtIdle` and `removeIdle` take `expecting:` too, so an idle answer can't act on a session that started after the question was asked. |
 
 ## Domain Model
 
@@ -101,9 +101,9 @@ For a session, the *end* is `pausedSince` if set; otherwise it is open. For an e
 | `removeIdle(from: idleStart, until: returned, at: now)` | running | appends `Pause(max(idleStart, last boundary), min(returned, effective now), .idle)` unless it has zero length; keeps running. `returned` defaults to `now` |
 | `splitAtIdle(from: idleStart, resumingAt: returned, at: now)` | running | the entry for the session ended at `max(idleStart, last boundary)` (as if paused there), plus a new **empty** session started at the return time (D7): `returned`, kept between that end and `now`, and `now` by default. If the part before that point is shorter than `minimumCommittable`, there is no entry: the old session is discarded and the empty one starts |
 | `resuming(entry, at: now)` | — | new session with the entry's title and tags (not its notes or pauses), starting `now` |
-| `activeDuration(of: entry, upTo: moment)` | — | *(added 2026-12-06 by `tracker`)* what a committed entry had counted by `moment`: `moment` − `startedAt` less the paused time before `moment`, between 0 and the entry's `activeDuration`; from `endedAt` on, the whole `activeDuration` |
+| `activeDuration(of: entry, upTo: moment)` | — | what a committed entry had counted by `moment`: `moment` − `startedAt` less the paused time before `moment`, between 0 and the entry's `activeDuration`; from `endedAt` on, the whole `activeDuration` |
 
-**Answering late (added 2026-12-06, while building `schedule`).** The idle prompt may be answered minutes after the user is back, so both idle operations take the return time. Without it, `removeIdle` would also drop the work done since returning, and `splitAtIdle` would start the new session at the answer instead of "at the return time" (D7).
+**Answering late.** The idle prompt may be answered minutes after the user is back, so both idle operations take the return time. Without it, `removeIdle` would also drop the work done since returning, and `splitAtIdle` would start the new session at the answer instead of "at the return time" (D7).
 
 Pause and resume are **idempotent**: pausing a paused session or resuming a running one returns it unchanged and writes nothing, so a double press in the window and the menu bar is harmless. Both idle operations throw `.notRunning` on a paused session: paused time never counts, so there is nothing to remove.
 
@@ -168,8 +168,8 @@ public enum TimerError: Error, Equatable, Sendable {
 }
 ```
 
-**Added 2026-12-06 while building `tracker`:**
-- **One command at a time.** Swift actors are reentrant: while one command waits for the store, another could read the session before the first saved it, and be overwritten. Each command now takes a turn, and the next starts only after it finished.
+**Guarding against a stale view:**
+- **One command at a time.** Swift actors are reentrant: while one command waits for the store, another could read the session before the first saved it, and be overwritten. Each command takes a turn, and the next starts only after it finished.
 - **Naming the session.** A view that was opened on one session must not act on its successor. `updateDraft`, `commit(deducting:)` and `discard` take an optional `expecting: Date` (the session's `firstStartedAt`); if the current session is another or none, they throw `.sessionChanged` and change nothing.
 - **`apply(_ edit: SessionEdit)`**: the editor's Save for the current session: new title, tags and notes plus pauses removed, changed and added, for the session named by `edit.session`, in one turn and one save. All or nothing.
 
@@ -332,4 +332,4 @@ public enum TimerRules {
 
 ## Open Questions
 
-None. Resolved in review on 2026-12-05: the follow-on session after a split is empty (D7), the billable flag is removed (D8), the minimum entry length is 1 min (D9), pauses are stored (D10), and they can be added, edited and deleted by hand (D11).
+None. Settled: the follow-on session after a split is empty (D7), the billable flag is removed (D8), the minimum entry length is 1 min (D9), pauses are stored (D10), and they can be added, edited and deleted by hand (D11).

@@ -1,6 +1,6 @@
 # Spec: tracker — V1
 
-Status: implemented (2026-12-06; the UI flow ran and passes, 2026-12-06). Written autonomously, **pending your review**: nothing here was approved by you.
+Status: implemented; the UI flow passes.
 
 Module id: `tracker` (capability map row 8). Depends on: `timer-core`, `schedule`, `tags`, `app-shell`. Inherits `SPEC-foundation.md`; only differences and additions are written here.
 
@@ -14,29 +14,29 @@ The screen you work from: start, pause and log the timer without leaving the key
 
 **Not in scope:** other days than today in the log (`timeline`); drawing pauses, overlap warnings, duplicate (`timeline`); the menu-bar popover (`menu-bar`); export (`data-portability`); search (`command-palette`); undo.
 
-## Decisions (made without you, review these)
+## Decisions
 
 | # | Question | Decision |
 |---|---|---|
 | D1 | Which day does something belong to? | The day it **starts** (schedule D21): today's log, the three tiles and the subtotals count entries that start today, plus the current session if it started today. A session that started yesterday still runs in the hero but isn't counted today. |
-| D2 **!** | "+38m vs yesterday pace" | Logged today minus what yesterday's entries had logged **by the same time of day**. Yesterday means the calendar day before, working day or not. With nothing logged by then: "Nothing by this time yesterday". The sum needs an entry's active time up to a moment, which is timer maths, so it is **added to `timer-core`** (`TimerRules.activeDuration(of entry:, upTo:)`, `SPEC-timer-core.md` updated first): the time up to the moment less the pauses up to it, never more than the entry's active time. |
+| D2 | "+38m vs yesterday pace" | Logged today minus what yesterday's entries had logged **by the same time of day**. Yesterday means the calendar day before, working day or not. With nothing logged by then: "Nothing by this time yesterday". The sum needs an entry's active time up to a moment, which is timer maths, so it is **added to `timer-core`** (`TimerRules.activeDuration(of entry:, upTo:)`, `SPEC-timer-core.md` updated first): the time up to the moment less the pauses up to it, never more than the entry's active time. |
 | D3 | Focus Sessions (interpretation 5) | The number of today's **committed** entries (manual ones too) and their mean active time. One dash per session, at least 4 dashes shown, at most 12. Dashes aren't tag-coloured: that would change a design-system component. |
-| D4 **!** | Daily Target tile | `DailyTargetService.target(today)`. Percent = logged / target; `ProgressRing` as it is (past 100% it draws its overflow arc), the target in its centre. Below: "36m remaining for 6h goal", or "36m past your 6h goal". Target 0: "—", "Day off", empty ring. **The design shows an 8h goal beside "Logged Today" and a 6h goal on this tile; Chrono has one daily target and uses it for both.** |
+| D4 | Daily Target tile | `DailyTargetService.target(today)`. Percent = logged / target; `ProgressRing` as it is (past 100% it draws its overflow arc), the target in its centre. Below: "36m remaining for 6h goal", or "36m past your 6h goal". Target 0: "—", "Day off", empty ring. **The design shows an 8h goal beside "Logged Today" and a 6h goal on this tile; Chrono has one daily target and uses it for both.** |
 | D5 | Focus item field | While a session exists it is the session's title, written on Return, when the field loses focus, and before any timer command, not on every keystroke. While idle it is a draft; Return or Start starts with it. A title changed elsewhere replaces the field only if you haven't typed since. Cut at 500 characters. |
-| D6 | Tag chips and ⌥T | Chips: the draft's tags, then other unarchived tags in sidebar order, up to 5 in all; click toggles. "+ Tag" and ⌥T open a picker with a search field and every unarchived tag; Return toggles the first match; Esc closes. No creating tags in the picker: "New Tag…" opens the tags sheet (⌘T). ⌥T stays a menu shortcut (revision 3, 2026-12-06): it must work while the title field has focus, which a key monitor would not allow, so "†" can't be typed in the main window, and with an editor sheet open the key does nothing. |
+| D6 | Tag chips and ⌥T | Chips: the draft's tags, then other unarchived tags in sidebar order, up to 5 in all; click toggles. "+ Tag" and ⌥T open a picker with a search field and every unarchived tag; Return toggles the first match; Esc closes. No creating tags in the picker: "New Tag…" opens the tags sheet (⌘T). ⌥T stays a menu shortcut: it must work while the title field has focus, which a key monitor would not allow, so "†" can't be typed in the main window, and with an editor sheet open the key does nothing. |
 | D7 | Space | Starts when idle, otherwise pauses or resumes. Only on the tracker screen and only while no text field, picker, sheet or alert has focus; elsewhere Space types or does what macOS does. The focus field must not grab focus when the screen appears. A button focused with the keyboard must not toggle a second time. |
 | D8 | Log Entry (⌘↩) | Commits. If `schedule`'s lunch rule proposes a deduction, it asks first: **Deduct 45m** / **Keep Full Time** / **Cancel** (`TimerService.commit(deducting:)`; no pause is added). A session too short to keep asks **Discard** / **Keep Running**. The entry ends when you answer. The questions are attached to the main window's root (like the idle question), so ⌘↩ works from every screen without switching. |
 | D9 | Discard | From the current session's "…" menu, with a confirmation. The hero has no Discard button, as in the design. |
 | D10 | Day blocks | Morning (before 12:00), Afternoon (12:00–17:59), Evening (from 18:00), by start time. Latest block first, latest entry first. Subtotals count what the filter shows. The current session is the top row of its block. |
 | D11 | Filters | "All" plus one chip per tag used today. A chip filters the log only, not the tiles. The chosen filter isn't saved; it falls back to All when its tag no longer appears. |
-| D12 **!** | The export icon | The design's "Export CSV" button on the log opens Backup & Export (⌘E) instead of exporting by itself. No second export path. |
-| D13 **!** | Row actions | Resume (the play button; starts a new session with that title and tags, switching per timer-core D2), Edit, and "…" with Edit, Resume, Delete. Delete asks first. **No undo in V1**: `persistence` and `timer-core` left undo to this module (and `timeline`) and I did not build it. |
+| D12 | The export icon | The design's "Export CSV" button on the log opens Backup & Export (⌘E) instead of exporting by itself. No second export path. |
+| D13 | Row actions | Resume (the play button; starts a new session with that title and tags, switching per timer-core D2), Edit, and "…" with Edit, Resume, Delete. Delete asks first. **No undo in V1**: `persistence` and `timer-core` left undo to this module (and `timeline`) and I did not build it. |
 | D14 | Editor | One sheet for a new manual entry, a committed entry and the current session. Changes apply on Save; Cancel and Esc drop them. Entries: title, tags, start, end, notes, pauses; active time is shown, computed, not typed. Pause and time rules are `PauseEditing`'s; nothing here repeats timer maths. Current session: title, tags, notes and finished pauses only (the start can't be edited, timer-core deferred); if the session ended meanwhile, Save says so and changes nothing (D19). |
 | D15 | New manual entry (⌘N) | Defaults: ends now rounded down to 5 minutes, starts 30 minutes before, **not before today's midnight**; if that leaves under 5 minutes, midnight to now. No tags. Must end after it starts, not later than now, and last at least `TimerRules.minimumCommittable`. Overlapping other entries is allowed. ⌘N from any screen shows the tracker with the sheet. |
 | D16 | Row's second line | "14:18 – 15:02", then the first line of the notes if there are any. "– Present · In Progress" or "· Paused" for the current session. The design's "billable/internal" labels are not built (no money features). |
 | D17 | Shortcut bar | Space Toggle timer · ⌘↩ Log session · ⌘N New entry · ⌥T Tags. The design's "Cloud Sync" status is not built (interpretation 10). |
 | D18 | Recording dot | On Timer in the sidebar: accent while running, muted while paused, the clock symbol when idle. |
-| D19 **!** | Acting on the right session | The editor, the commit questions and the focus field name the session they were opened on, and `timer-core` refuses to act on another (`SPEC-timer-core.md`, "Added 2026-12-06 while building `tracker`"). The editor's Save is one command, not several. An answer or edit for a session that has ended changes nothing and says so. While building this I found that `timer-core` did not really run commands one at a time; fixed there too. |
+| D19 | Acting on the right session | The editor, the commit questions and the focus field name the session they were opened on, and `timer-core` refuses to act on another (`SPEC-timer-core.md`, "Guarding against a stale view"). The editor's Save is one command, not several. An answer or edit for a session that has ended changes nothing and says so. While building this I found that `timer-core` did not really run commands one at a time; fixed there too. |
 
 Constants (NFR MN2) are named in `TrackerLimits` (`ChronoCore/Tracker`): block boundaries 12:00 and 18:00, dashes 4 to 12, chips 5, manual entry 30 min long and rounded to 5 min.
 
@@ -100,16 +100,15 @@ Constants (NFR MN2) are named in `TrackerLimits` (`ChronoCore/Tracker`): block b
 - **Other days** in the log, duplicate, overlap warnings, drag to move (`timeline`).
 - **A remembered log filter** (D11).
 
-## Implementation notes (2026-12-06)
+## Implementation notes
 
 - **D7, Space:** a local `NSEvent` monitor in the tracker screen (`SpaceKeyMonitor`), not SwiftUI `onKeyPress`. `onKeyPress` only fires while keyboard focus is inside the screen, so Space would stop working after a click on the sidebar or empty space; a bare-Space `keyboardShortcut` would take spaces out of text fields. Proven with real events in `TrackerKeyboardTests`.
 - **While the editor sheet is open**, ⌘N, ⌥T and ⌘↩ do nothing: they would replace typed changes or ask a question behind the sheet.
 - **`-ChronoSeedSessionMinutes`** writes the session straight to the in-memory `ActiveSessionStore`, since `TimerService` cannot start in the past. It is the one place a session is not changed through `TimerService`, and it is unreachable with the real database.
 - **Tiles:** all three have the ring's footer height; each is read by VoiceOver as one element including its footnote (`StatTile` alone reads only title and value).
 - **Measured:** the screen's data for a day with 63 rows in about 10,000 entries arrives in 5 ms (budget 100 ms).
-- **Added for `timeline` (2026-12-06):** `EntryPrefill` and `EntryEditorViewModel(prefill:)` open a new entry with times, title, tags and notes; `TrackerViewModel.otherEditorIsOpen` lets another screen's sheet count as open. ⌘N, ⌥T and ⌘↩ then do nothing while *any* sheet is open. The tracker's sheet closes (like Cancel) when you leave the screen, so it can't stay open unseen and block them; the navigation guard asks only about another screen's sheet.
-- **Not yet run:** `TrackerFlowTests`. Open points it should settle are listed in `tasks/done/tracker-todo.md`.
+- **Added for `timeline`:** `EntryPrefill` and `EntryEditorViewModel(prefill:)` open a new entry with times, title, tags and notes; `TrackerViewModel.otherEditorIsOpen` lets another screen's sheet count as open. ⌘N, ⌥T and ⌘↩ then do nothing while *any* sheet is open. The tracker's sheet closes (like Cancel) when you leave the screen, so it can't stay open unseen and block them; the navigation guard asks only about another screen's sheet.
 
 ## Open Questions
 
-None that block. D2, D4, D12 and D13 are listed for your review in `tasks/decisions-autonomous.md`.
+None.

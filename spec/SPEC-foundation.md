@@ -1,6 +1,6 @@
 # Spec: foundation — V1
 
-Status: implemented (2026-12-05). Revised 2026-12-05: Non-Functional Requirements added; menu bar moves to `MenuBarExtra`; one network exception for public holidays (resolved decision 8).
+Status: implemented.
 Module id: `foundation` (see `spec/capability-map.md`). Depends on: —
 
 ## Objective
@@ -15,7 +15,7 @@ User: the developer (you, plus agents working on the repo). Done looks like this
 |---|---|
 | OS target | macOS 27.0 (deployment target = latest; no back-deployment) |
 | Toolchain | Xcode 27.2, Swift 6.4, **Swift 6 language mode, strict concurrency = complete** |
-| UI | SwiftUI scenes first: `Window` (main window), `MenuBarExtra` with `.menuBarExtraStyle(.window)` (menu bar companion), `Commands` (menus). AppKit only where SwiftUI has no API (global hotkey, app activation, Dock reopen), wrapped in a `ChronoSystem` adapter or kept in `App/` |
+| UI | SwiftUI scenes first: `Window` (main window), `Commands` (menus); the menu bar companion is an `NSStatusItem` with a non-activating `NSPanel` in `ChronoSystem` (decision 5). AppKit only where SwiftUI has no API (global hotkey, app activation, Dock reopen), wrapped in a `ChronoSystem` adapter or kept in `App/` |
 | State | Observation (`@Observable`), `@MainActor` view models, dependencies injected through initializers and `Environment` |
 | Persistence | GRDB.swift 7.x (SwiftPM; exact version pinned in `Package.resolved`) on SQLite with WAL |
 | Project generation | XcodeGen (`project.yml` is the source of truth; `Chrono.xcodeproj` is generated and git-ignored) |
@@ -80,7 +80,7 @@ chrono/
 │       ├── ChronoDataTests/
 │       └── ChronoFeaturesTests/   → view-model tests (no rendering)
 └── spec/                          → capability map, module specs, design sources
-    tasks/                         → plan.md / todo.md per module (created in the Plan phase)
+    tasks/                         → plan.md / todo.md of the module in progress (git-ignored; deleted when it is done)
 ```
 
 **Target dependency rule:** arrows point one way only.
@@ -106,7 +106,7 @@ App  →  ChronoFeatures, ChronoData, ChronoSystem, ChronoDesign   (wires concre
 | schedule | ChronoCore/Schedule + ChronoSystem (holiday API client, notifications, idle time) + ChronoFeatures/Schedule |
 | tags | ChronoFeatures/Tags (+ repository in ChronoData) |
 | tracker | ChronoFeatures/Tracker |
-| menu-bar | ChronoFeatures/MenuBar + ChronoSystem (hotkey) + App (`MenuBarExtra` scene wiring) |
+| menu-bar | ChronoFeatures/MenuBar + ChronoSystem (status item, panel, hotkey) + App (wiring) |
 | timeline | ChronoCore/Timeline (layout, overlap math) + ChronoFeatures/Timeline |
 | analytics | ChronoCore/Analytics + ChronoFeatures/Analytics |
 | data-portability | ChronoCore/Export + ChronoData/Backup + ChronoFeatures/Portability |
@@ -212,14 +212,14 @@ Conventions:
 
 ## Non-Functional Requirements
 
-Added 2026-12-05. Every module inherits these, just like the conventions above. A module spec may tighten a rule; it can loosen one only through a Resolved Decision that names the rule and the reason.
+Every module inherits these, just like the conventions above. A module spec may tighten a rule; it can loosen one only through a Resolved Decision that names the rule and the reason.
 
 Each rule says how it is checked:
 - **lint**: enforced by `make check-fast` (rule ids from `CONSTRAINTS.md`);
 - **review**: a guideline, checked when a module's work is reviewed. Use judgement: a rule that makes a piece of code worse doesn't apply to it;
 - **measured**: checked by hand or by a performance test when the module is built.
 
-Most of these rules are review guidelines on purpose (decided 2026-12-06): automated checks for sizes, literals and crash operators changed with nearly every change and slowed work down more than they helped.
+Most of these rules are review guidelines on purpose: automated checks for sizes, literals and crash operators changed with nearly every change and slowed work down more than they helped.
 
 ### Clean code (CC)
 
@@ -260,7 +260,7 @@ The targets map onto clean architecture: `ChronoCore` holds the entities, use ca
 | AR3 | **Domain logic is pure `ChronoCore`:** timer maths, schedule and target rules, overlap detection, analytics aggregation, export encoding and search ranking are `Sendable` value types or functions with no UI, database or clock of their own. | lint (B2) / review |
 | AR4 | **Observation only:** `@Observable`, `@State` to own, `@Bindable` to bind, `@Environment` with `@Entry` keys for app-wide dependencies (stores, theme, time source, calendar). No `ObservableObject`, `@Published`, `@StateObject`, `@EnvironmentObject` or Combine. One source of truth: a derived value is computed, never stored twice. | review |
 | AR5 | **Structured Swift concurrency:** UI on the main actor; shared mutable state in an `actor`; `.task`, `async let` and task groups. An unstructured `Task {}` only bridges a synchronous UI event to async code, and its owner keeps and cancels it. No `DispatchQueue`, completion handlers in new APIs, `Thread.sleep` or `@unchecked Sendable` without a reason (B6). | lint (B6) / review |
-| AR6 | **Native scenes and navigation:** `Window` for the main window, `MenuBarExtra(.window)` for the menu bar, `Commands` for menus; `NavigationSplitView` with a value-typed selection (`ShellRoute`); sheets and inspectors driven by optional state (`.sheet(item:)`, `.inspector(isPresented:)`); `@FocusState` for focus; `.keyboardShortcut` for shortcuts; `.fileExporter`/`.fileImporter` with `Transferable` for files; `Charts` for charts. | review |
+| AR6 | **Native scenes and navigation:** `Window` for the main window, `Commands` for menus (the menu bar panel is the one AppKit exception, decision 5); `NavigationSplitView` with a value-typed selection (`ShellRoute`); sheets and inspectors driven by optional state (`.sheet(item:)`, `.inspector(isPresented:)`); `@FocusState` for focus; `.keyboardShortcut` for shortcuts; `.fileExporter`/`.fileImporter` with `Transferable` for files; `Charts` for charts. | review |
 | AR7 | **Time-driven UI uses `TimelineView`** (`.periodic(from:by:)`, `.everyMinute`), never `Timer.publish` or sleep loops. Nothing redraws on a schedule when no timer runs or nothing time-based is visible. | review |
 | AR8 | **Reuse through SwiftUI's own tools:** shared styling is a `ViewModifier`, `ButtonStyle` or component in `ChronoDesign`, not a copied modifier chain. `AnyView` only at the shell slot boundary (app-shell); everywhere else `some View` and `@ViewBuilder`. | review |
 | AR9 | **Errors are typed and surfaced:** each domain has an error enum; view models turn errors into a user-facing message state; nothing fails silently; a `try?` says in a comment why the failure doesn't matter. | lint (floor: empty `catch {}`) / review |
@@ -280,7 +280,7 @@ The targets map onto clean architecture: `ChronoCore` holds the entities, use ca
 | QA6 | Accessibility | Every control has a label; the core loop (start, pause, tag, commit, navigate) works with the keyboard alone; WCAG AA contrast (design-system tests); Reduce Motion honoured; VoiceOver announces a running timer at most once a minute. From `tracker` on, UI smoke flows run `performAccessibilityAudit()` (the revisit trigger in `CONSTRAINTS.md` "Not adopted"). | test / review |
 | QA7 | Localisation readiness | MN5 and MN6: no hard-coded user-facing strings, formats or week starts. | review |
 | QA8 | Maintainability | Specs match the code (update the spec first); `ChronoCore`/`ChronoData` coverage ≥ 80% (gate); view models are where unit tests must reach. | lint (coverage gate, `make coverage`) / review |
-| QA9 | Observability | One `Logger` category per module id (`LogCategory`); errors at `.error`, lifecycle at `.notice`; an error's description is logged `privacy: .private`, since it can carry a tag name, a title or a path, while Chrono's own names, counts, ids and status codes are `.public` (revision 3, 2026-12-06); signposts around launch, route changes and DB queries that have a budget. | review |
+| QA9 | Observability | One `Logger` category per module id (`LogCategory`); errors at `.error`, lifecycle at `.notice`; an error's description is logged `privacy: .private`, since it can carry a tag name, a title or a path, while Chrono's own names, counts, ids and status codes are `.public`; signposts around launch, route changes and DB queries that have a budget. | review |
 
 ### Definition of done (every module)
 
@@ -303,19 +303,19 @@ A module is done when, in addition to its own Success Criteria:
 
 ## Out of Scope (Deferred)
 
-- **CI pipeline (GitHub Actions):** added 2026-12-06 now that a remote exists: `.github/workflows/ci.yml` runs the `check-full` steps on every pull request (changed 2026-12-06: no longer on pushes to `main`, work goes through PRs), and `release.yml` publishes a DMG for each `vX.Y.Z` tag. Notarization stays out of scope.
+- **CI pipeline (GitHub Actions):** `.github/workflows/ci.yml` runs the `check-full` steps on every pull request (not on pushes to `main`: work goes through PRs), and `release.yml` publishes a DMG for each `vX.Y.Z` tag. Notarization stays out of scope.
 - **Notarization, Developer ID distribution, Sparkle updates:** personal use only, run locally.
-- **App icon artwork:** moved to `design-system` (revised 2026-12-05), now that the designs include it (`chrono_app_icon/`).
+- **App icon artwork:** belongs to `design-system` (`chrono_app_icon/`).
 - **All feature behaviour:** it belongs to the other 12 modules.
 
 ## Resolved Decisions
 
 1. **XcodeGen:** approved as a dev-time tool, installed with `brew install xcodegen`, version 2.49.0 at time of writing.
 2. **Bundle identifier:** `local.chrono.Chrono`.
-3. **Code signing:** no Apple Developer account. Builds are **ad-hoc signed** (`CODE_SIGN_IDENTITY = "-"`, `DEVELOPMENT_TEAM` empty, `CODE_SIGN_STYLE = Manual`). This is the minimum macOS needs to run an arm64 binary and to apply the sandbox entitlements. Known consequence: Calendar and Notifications permissions (TCC) may be requested again after a rebuild changes the binary's signature. This is acceptable for personal use.
-4. **Hardened runtime: Release builds only** (decided 2026-12-05). Xcode omits `--options runtime` for ad-hoc signing, so Release passes it through `OTHER_CODE_SIGN_FLAGS`. Debug can't use it: under the hardened runtime, library validation rejects Xcode's ad-hoc-signed `Chrono.debug.dylib` ("different Team IDs") and the app crashes at launch. The sandbox stays on in every configuration. The `ChronoUITests` target sets `ENABLE_HARDENED_RUNTIME = NO`: otherwise Xcode signs the UI-test runner with the runtime and it fails to load the ad-hoc test bundle for the same reason. This affects test artefacts only. Release also sets `CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO`, because Xcode otherwise adds `get-task-allow` to ad-hoc Release builds and leaves them open to a debugger.
-5. **Menu bar companion is a SwiftUI `MenuBarExtra` with the `.window` style** (2026-12-05), not `NSStatusItem` + `NSPopover`. The `menu-bar` spec must show early that the global ⌥Space hotkey can open and close it; if it can't, that spec records the fallback to an `NSStatusItem` adapter in `ChronoSystem`. *2026-12-06: the fallback was taken, with a non-activating panel rather than a popover (`SPEC-menu-bar.md` D1, D17; written without your review).*
-6. **Non-Functional Requirements added** (2026-12-05): clean code, no magic numbers or strings, clean architecture with modern SwiftUI, and quality attributes. They apply to new work at once. Existing code is brought in line during the app-shell revision.
-7. **The "Golden Gate" design variants are not adopted where they conflict** (2026-12-05): Chrono stays on macOS 27 and GRDB (built and tested), not "macOS 16+" and SwiftData. From those variants Chrono takes `MenuBarExtra`, the `@Entry` environment macro (already in use) and `Transferable` exports.
-8. **One network exception: public holidays** (2026-12-05, `SPEC-schedule.md` D15–D17). `schedule` fetches public holidays from the Nager.Date API (`https://nagerholidays.com/api`, HTTPS, two read-only endpoints) through one client in `ChronoSystem`, sending only a year and a country code, and caches them in the database so the app works offline. This adds the `com.apple.security.network.client` entitlement and a `CONSTRAINTS.md` B8 exception for that one file. No other network access, sync, accounts or telemetry; any further host is Ask first. The Mac's calendars (EventKit) are not used.
-9. **`App/` may import `ChronoDesign`** (2026-12-06, revision 3). It passes design data to view models, so they keep to AR2 and import only `Observation` and `ChronoCore`: the tags screen and editor get `TagPalette.presets` as plain hex strings. `ChronoFeatures`' views keep importing `ChronoDesign` for tokens and components. The rule is that a view model holds identifiers and domain values and a view turns them into design values: the theme is ChronoCore's `AppearanceTheme`, which the shell's views map to a `ChronoTheme` (`SPEC-app-shell.md`). `ChronoDesign` stays a leaf that depends on no other module. Rule B22 keeps `ChronoDesign` out of `*ViewModel.swift` files.
+3. **Code signing:** no Apple Developer account. Builds are **ad-hoc signed** (`CODE_SIGN_IDENTITY = "-"`, `DEVELOPMENT_TEAM` empty, `CODE_SIGN_STYLE = Manual`). This is the minimum macOS needs to run an arm64 binary and to apply the sandbox entitlements. Known consequence: the Notifications permission (TCC) may be requested again after a rebuild changes the binary's signature. This is acceptable for personal use.
+4. **Hardened runtime: Release builds only.** Xcode omits `--options runtime` for ad-hoc signing, so Release passes it through `OTHER_CODE_SIGN_FLAGS`. Debug can't use it: under the hardened runtime, library validation rejects Xcode's ad-hoc-signed `Chrono.debug.dylib` ("different Team IDs") and the app crashes at launch. The sandbox stays on in every configuration. The `ChronoUITests` target sets `ENABLE_HARDENED_RUNTIME = NO`: otherwise Xcode signs the UI-test runner with the runtime and it fails to load the ad-hoc test bundle for the same reason. This affects test artefacts only. Release also sets `CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO`, because Xcode otherwise adds `get-task-allow` to ad-hoc Release builds and leaves them open to a debugger.
+5. **Menu bar companion is an `NSStatusItem` with a non-activating `NSPanel`** (`SPEC-menu-bar.md` D1, D17), not a SwiftUI `MenuBarExtra` and not an `NSPopover`: `MenuBarExtra` has no API to open or close its window from code, so the global ⌥Space hotkey could not toggle it. The adapter lives in `ChronoSystem`.
+6. **Non-Functional Requirements:** clean code, no magic numbers or strings, clean architecture with modern SwiftUI, and quality attributes. They apply to all code.
+7. **The "Golden Gate" design variants are not adopted where they conflict:** Chrono stays on macOS 27 and GRDB (built and tested), not "macOS 16+" and SwiftData. From those variants Chrono takes the `@Entry` environment macro and `Transferable` exports.
+8. **One network exception: public holidays** (`SPEC-schedule.md` D15–D17). `schedule` fetches public holidays from the Nager.Date API (`https://nagerholidays.com/api`, HTTPS, two read-only endpoints) through one client in `ChronoSystem`, sending only a year and a country code, and caches them in the database so the app works offline. This adds the `com.apple.security.network.client` entitlement and a `CONSTRAINTS.md` B8 exception for that one file. No other network access, sync, accounts or telemetry; any further host is Ask first. The Mac's calendars (EventKit) are not used.
+9. **`App/` may import `ChronoDesign`.** It passes design data to view models, so they keep to AR2 and import only `Observation` and `ChronoCore`: the tags screen and editor get `TagPalette.presets` as plain hex strings. `ChronoFeatures`' views keep importing `ChronoDesign` for tokens and components. The rule is that a view model holds identifiers and domain values and a view turns them into design values: the theme is ChronoCore's `AppearanceTheme`, which the shell's views map to a `ChronoTheme` (`SPEC-app-shell.md`). `ChronoDesign` stays a leaf that depends on no other module. Rule B22 keeps `ChronoDesign` out of `*ViewModel.swift` files.

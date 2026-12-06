@@ -1,6 +1,6 @@
 # Spec: command-palette — V1
 
-Status: implemented 2026-12-06, written autonomously, **pending your review**. Nothing here was approved by you. The UI flow has run and passes (2026-12-06): see "Unverified".
+Status: implemented; the UI flow passes. See "Unverified".
 
 Module id: `command-palette` (capability map row 13, the last V1 module). Depends on: `tracker`, `tags`, `app-shell`. Inherits `SPEC-foundation.md`; only differences and additions are written here. Foundation puts the code in `ChronoCore/Search` and `ChronoFeatures/CommandPalette`.
 
@@ -16,7 +16,7 @@ Reach anything from the keyboard: press ⌘K (or click the toolbar field), type 
 
 ## Decisions
 
-Marked **!** where they depart from a source document or need your review.
+Marked **!** where they depart from a source document.
 
 | # | Question | Decision |
 |---|---|---|
@@ -41,7 +41,7 @@ Marked **!** where they depart from a source document or need your review.
 - `PaletteItem` (`.destination(ShellRoute)`, `.tag(Tag)`, `.entry(TimeEntry)`), `PaletteSection`.
 - `CommandPaletteSheet` (view), `PaletteRow`, `PaletteStrings`, `PaletteViewStrings`, `PaletteIdentifiers`, previews.
 
-**Probed 2026-12-06 in the running app (in-memory store, screen locked):** presenting attaches the sheet to the main window; choosing a destination closes it and then selects the route; choosing an entry from another route opens the tracker's editor; the editor blocks the palette.
+**Probed in the running app (in-memory store):** presenting attaches the sheet to the main window; choosing a destination closes it and then selects the route; choosing an entry from another route opens the tracker's editor; the editor blocks the palette.
 
 **Changes to other modules:** `app-shell` gets the `sheet` slot (written into `SPEC-app-shell.md` "Slots" first); `tags` changes `TagsScreenViewModel.focus` to reveal an archived tag.
 
@@ -62,13 +62,13 @@ Marked **!** where they depart from a source document or need your review.
 | UI flow (the 10th and last) | ⌘N and Save make an entry; ⌘K, type "tags", Return lands on Projects & Tags; ⌘K with an empty query, click the entry row, the tracker's editor opens, Cancel; audit with the palette open |
 | By hand | see "Unverified" |
 
-**Unverified until the UI flow has run (the screen is locked), most important first:**
+**Unverified** (check by hand), most important first:
 
-1. ~~An entry chosen from the palette opens the tracker's editor, also when coming from another route~~ **Probed in the running app (in-memory, screen locked):** from Projects & Tags, choosing an entry selected Timer and the editor sheet attached to the window. The UI flow still has to confirm the editor's content.
-2. ↑/↓ reach the highlight while the field has focus (D9).
-3. The field has focus the moment the sheet opens, so typing works at once.
-4. ⌘K with the window closed reopens it with the palette showing (D11).
-5. `canPresent` with an alert or a panel up (the editor sheet case was probed: blocked while it was open, allowed after it closed). **Fixed from a first version** that asked the key window; a sheet is itself the key window, so it now asks every window.
+1. ↑/↓ reach the highlight while the field has focus (D9), and the field has focus the moment the sheet opens, so typing works at once.
+2. Choosing an entry from another route opens the tracker's editor with the entry's content (the editor attaching to the window is probed).
+3. ⌘K with the window closed reopens it with the palette showing (D11).
+4. `canPresent` with an alert or a panel up: it asks every window, because a sheet is itself the key window (the editor sheet case is probed: blocked while it was open, allowed after it closed). Press ⌘K over an alert.
+5. Whether "no commands" (D2) is what you meant by "command palette".
 
 ## Success Criteria
 
@@ -82,4 +82,4 @@ Marked **!** where they depart from a source document or need your review.
 
 ## Open Questions
 
-None that block. D2 (no commands) and D4 (no store API, entries loaded when it opens) are listed for your review in `tasks/decisions-autonomous.md`.
+None.

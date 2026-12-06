@@ -3,14 +3,38 @@
 A time tracker for macOS, built with SwiftUI. It is a personal project: your data stays on your Mac, and the app is
 ad-hoc signed, so there is no Apple Developer account, no App Store build and no sync.
 
-Chrono needs **macOS 27** and **Xcode 27** (Swift 6 language mode, complete strict concurrency).
+Chrono runs on **macOS 27** on Apple silicon. Building it needs **Xcode 27** (Swift 6 language mode, complete
+strict concurrency).
+
+## Install
+
+With [Homebrew](https://brew.sh), from the [tap](https://github.com/andreas-s81/homebrew-tap):
+
+```sh
+brew install --cask andreas-s81/tap/chrono
+```
+
+Installing by fully qualified name trusts only that cask. Homebrew requires explicit trust for non-official taps
+([Tap Trust](https://docs.brew.sh/Tap-Trust)). To install by short name instead, run `brew tap andreas-s81/tap`
+and `brew trust --cask andreas-s81/tap/chrono`. In a `Brewfile`:
+
+```ruby
+tap "andreas-s81/tap"
+cask "chrono"
+```
+
+Chrono is ad-hoc signed and not notarized. Homebrew keeps the quarantine flag, so macOS blocks the first launch.
+Choose **Open Anyway** in System Settings → Privacy & Security, or run the `xattr` command the install prints.
+
+Without Homebrew, download the DMG of the latest [release](https://github.com/andreas-s81/Chrono/releases) and drag
+Chrono to Applications. Pushing a `vX.Y.Z` tag publishes a release with a DMG (`.github/workflows/release.yml`).
 
 ## What it does
 
 - **Timer** with start, pause, resume and stop. Time is measured from the saved start time, so it does not drift
   and it survives sleep, quit and crash. Pauses are stored with each entry.
 - **Menu bar** status item with a live ticker and a quick-timer panel, plus a global **⌥Space** hotkey.
-- **Timeline** with Day, Week and Month views, drag-to-create, an inspector, and overlap detection.
+- **Timeline** with Day, Week and Month views, drag-to-create, an inspector, and no overlaps: saving an entry trims the ones it covers.
 - **Analytics** over 7D, 30D, 90D and YTD: totals, daily trend against your goal, a category donut, a 12-week
   heatmap and your streak. Export as CSV, PDF or JSON.
 - **Projects & Tags** with colours, weekly targets, archive and reorder. Tags and projects are one thing.
@@ -36,7 +60,7 @@ from `nagerholidays.com`. It runs when you open the country picker, save a count
 a day at launch if the cache is missing the current or next year. Nothing is fetched until you choose a country.
 Results are cached in the database.
 
-## Getting started
+## Building from source
 
 ```sh
 make bootstrap   # installs XcodeGen if missing, then generates Chrono.xcodeproj
@@ -89,15 +113,16 @@ the app with `-ChronoInMemoryStore YES` and never touch real data.
 | Path | What is in it |
 |---|---|
 | `spec/` | The capability map, one `SPEC-<module>.md` per module, and the design sources |
-| `tasks/` | The plan and todo of the module in progress; finished ones are in `tasks/done/` |
+| `tasks/` | Git-ignored scratch notes: the `plan.md` and `todo.md` of the module in progress, deleted when it is done |
 | `CONSTRAINTS.md` | The automated quality rules, with their reasons |
 | `CLAUDE.md` | Guidance for Claude Code working in this repo |
 | `scripts/` | The floor guard, the boundary check and the coverage report |
 
 ## Status
 
-All 13 V1 modules are built (see `spec/capability-map.md` for the list and build order). The XCUITest flows for most
-of the later modules have not been run yet.
+All 13 V1 modules are built and their XCUITest flows pass (see `spec/capability-map.md` for the list and build
+order). What no test can reach, such as a restore on real data or the global hotkey from another app, is listed under
+"Unverified" in each module's spec.
 
 Work follows spec → plan → tasks → implement, one module at a time. Read `spec/SPEC-foundation.md` for the
 conventions and `CONSTRAINTS.md` before changing code.

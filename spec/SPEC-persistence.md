@@ -1,6 +1,6 @@
 # Spec: persistence — V1
 
-Status: implemented (2026-12-05). Revised 2026-12-05: notes on the later migrations the per-screen designs need; schema v1 is unchanged. Updated by `tags`: migration `"v3"` and the totals API (`SPEC-tags.md`). Updated by `schedule`: migration `"v4"`, two stores and `observeValue` (`SPEC-schedule.md`).
+Status: implemented. Migrations `"v2"` (`SPEC-timer-core.md`), `"v3"` and the totals API (`SPEC-tags.md`), and `"v4"`, two stores and `observeValue` (`SPEC-schedule.md`) come from later modules.
 Module id: `persistence` (see `spec/capability-map.md`). Depends on: `foundation`.
 Inherits tech stack, commands, layout, code style, testing, boundaries and Non-Functional Requirements from `spec/SPEC-foundation.md`. Only differences and additions are listed here.
 
@@ -103,14 +103,15 @@ CREATE TABLE setting (                                    -- key/value; values a
 - Later modules add their own migrations, for example tag budgets in `tags`. They register them in the single migrator in `ChronoData/Migrations/`.
 - `eraseDatabaseOnSchemaChange` is **never** set, in any configuration.
 
-**Later migrations the 2026-12-05 designs need.** The shapes are proposals; each is decided in the owning module's spec, added as the next `"vN"`, and tested against a fixture of the previous version. Listed here so nobody adds the same column twice:
+**Migrations after `"v1"`.** Each is decided in the owning module's spec, added as the next `"vN"`, and tested against a fixture of the previous version. Listed here so nobody adds the same column twice:
 
-| Module | Change | Source |
+| Migration | Module | Change |
 |---|---|---|
-| `tags` | `tag`: `shortCode` (2–4 uppercase letters, optional, unique ignoring case), `summary` (description, ≤ 200 characters), `kind` (free text such as Personal, Ops, Health), `weeklyTargetSeconds` (optional) | `chrono_tags_lightweight_projects/` |
-| `schedule` | Settings rows only (per-day hours, distribution, core window, break rhythm, lunch rule, idle threshold, holiday calendar and region); a `targetOverride` table (`day`, `targetSeconds`) for the timeline's daily-breakdown adjust | `chrono_schedule_workweek_settings/`, `chrono_weekly_timeline/` |
-| `timer-core` | *Decided 2026-12-05, replaces the proposed `interruption` table:* `activeSessionPause` and `timeEntryPause` (`startedAt`, `endedAt`, `kind`: manual or idle), the `activeSession` rebuild, and dropping the billable columns, all in `"v2"` (see `SPEC-timer-core.md`). Exports read pauses for "Include Break & Idle Logs"; `schedule` decides whether breaks need more | `chrono_backup_export_data/` |
-| `data-portability` | None: snapshot history is read from the backup folder, settings go in `setting` | `chrono_backup_export_data/` |
+| `"v2"` | `timer-core` | `activeSessionPause` and `timeEntryPause` (`startedAt`, `endedAt`, `kind`: manual or idle), the `activeSession` rebuild, and dropping the billable columns (see `SPEC-timer-core.md`) |
+| `"v3"` | `tags` | `tag`: `shortCode` (2–4 uppercase letters, optional, unique ignoring case), `summary` (≤ 200 characters), `kind` (free text such as Personal, Ops, Health), `weeklyTargetSeconds` (optional) |
+| `"v4"` | `schedule` | `targetOverride` (`day`, `targetSeconds`) for the timeline's daily-breakdown adjust, and the cached public holidays (`holidayCountry`, `holidayYear`, `publicHoliday`). The other schedule settings are `setting` rows |
+
+`data-portability` adds no migration: snapshot history is read from the backup folder and its settings go in `setting`.
 
 The money columns the tags screen shows (hourly rate) are never added (resolved decision 2).
 
@@ -122,7 +123,7 @@ public protocol EntryStore: Sendable {
     func entry(id: TimeEntry.ID) async throws -> TimeEntry?
     func insert(_ entry: TimeEntry) async throws
     func update(_ entry: TimeEntry) async throws                                    // bumps updatedAt
-    // Revision 2026-12-06 (timeline D7): same, and in the same transaction trim the entries the saved one overlaps.
+    // Same, and in the same transaction trim the entries the saved one overlaps (timeline D7).
     @discardableResult func insertMakingRoom(_ entry: TimeEntry) async throws -> EntryTrimPlan
     @discardableResult func updateMakingRoom(_ entry: TimeEntry) async throws -> EntryTrimPlan
     func delete(id: TimeEntry.ID) async throws
@@ -146,7 +147,7 @@ public protocol ActiveSessionStore: Sendable {
     func save(_ session: ActiveSession) async throws                               // upsert the singleton
     func discard() async throws
     /// Inserts `entry` and deletes the active session in ONE transaction; both `commit`s also trim the entries `entry`
-    /// overlaps in the same transaction (revision 2026-12-06, timeline D7).
+    /// overlaps in the same transaction (timeline D7).
     func commit(_ entry: TimeEntry) async throws
     /// Inserts `entry` and replaces the session with `next` in ONE transaction (v2, timer-core D2).
     func commit(_ entry: TimeEntry, thenStart next: ActiveSession) async throws
@@ -218,7 +219,7 @@ public struct GRDBEntryStore: EntryStore {
 
 - `ChronoData` exposes `AppDatabase` (opens or migrates; `.onDisk(at:)`, `.inMemory()`) and the `GRDB*Store` types. Record types are `internal`.
 - SQLite constraint errors are translated into `PersistenceError` at the store boundary. A raw `DatabaseError` never reaches a view model.
-- **Duplicate ids** (revision 3, 2026-12-06): inserting an entry or a tag, or committing an entry, whose id is already stored throws `PersistenceError.duplicateID(id)` and changes nothing, on GRDB and on the in-memory fakes alike. Nothing is ever overwritten by an insert.
+- **Duplicate ids:** inserting an entry or a tag, or committing an entry, whose id is already stored throws `PersistenceError.duplicateID(id)` and changes nothing, on GRDB and on the in-memory fakes alike. Nothing is ever overwritten by an insert.
 
 ## Testing Strategy (additions)
 
@@ -276,10 +277,9 @@ The **coverage gate** applies from this module on: `make coverage` exits non-zer
 
 - **Soft delete and undo history:** snapshots from `data-portability` cover recovery; undo is a UI concern for `tracker` and `timeline`.
 - **Encryption (SQLCipher):** FileVault only (interpretation 6).
-- ~~**Storing pause segments**~~: moved into V1 on 2026-12-05 by `timer-core` (decision D10).
 - **Sync, iCloud and CloudKit:** local-first; the database never leaves the Mac (foundation boundary).
 
 ## Resolved Decisions
 
 1. **Tag names:** one name with no spaces (Unicode letters, digits, `-`, `_`), shown as `#name` in pills and plain in the sidebar.
-2. **No money anywhere in Chrono** (decided 2026-12-05, reaffirmed against the 2026-12-05 tags screen's `$120/h`): no hourly rates, currency or estimated yield, now or later. *Extended 2026-12-05 (timer-core review):* the per-entry **billable flag** and the tag's `isDefaultBillable` are removed as well. Schema v1 created them; migration `"v2"` (`SPEC-timer-core.md`) drops them, and the domain types above no longer carry them.
+2. **No money anywhere in Chrono** (reaffirmed against the tags screen's `$120/h`): no hourly rates, currency or estimated yield, now or later. The per-entry **billable flag** and the tag's `isDefaultBillable` are removed as well. Schema v1 created them; migration `"v2"` (`SPEC-timer-core.md`) drops them, and the domain types above no longer carry them.

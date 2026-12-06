@@ -13,7 +13,7 @@ the rule is wrong, change it openly and say so in the commit message.
 
 - After edits: `make check-fast`. When a task is done: `make check-task`. Work goes through pull requests: CI runs
   the full checks (`make check-full`) on each PR, so there is no full check before every commit.
-- Specs live in `spec/` (`SPEC-foundation.md` has the conventions and boundaries); plans live in `tasks/`.
+- Specs live in `spec/` (`SPEC-foundation.md` has the conventions and boundaries); the plan of a module in progress lives in `tasks/` (git-ignored, local only).
 - A PostToolUse hook (`.claude/settings.json`) runs `make check-fast` after every Edit or Write to a code or
   config file in this repo: Swift, shell, Python, YAML, `Makefile`, entitlements, `.swift-format` and
   `CONSTRAINTS.md`. Docs and specs skip it.
@@ -64,8 +64,8 @@ App  →  ChronoFeatures, ChronoData, ChronoSystem, ChronoDesign
   `Migrations/`. Migrations are append-only (`"v1"`, `"v2"`, …). Never edit one that has already run.
 - **ChronoFeatures**: `@MainActor @Observable` view models and SwiftUI screens, one folder per module id. It
   talks to `ChronoCore` protocols only, so view models are tested with the fakes.
-- **ChronoDesign** and **ChronoSystem**: theme tokens and components, and macOS adapters (EventKit,
-  notifications, hotkey, status item). Both are still mostly empty.
+- **ChronoDesign** and **ChronoSystem**: theme tokens and components, and macOS adapters (notifications,
+  global hotkey, status item and panel, idle time, day change, and the public-holiday client).
 
 Cross-cutting rules: inject time through `TimeSource` (never `Date.now`/`Date()` outside `TimeSource.swift`),
 inject `Calendar` too, use no singletons, no `DispatchQueue`, and no colours outside `ChronoDesign`.
@@ -83,10 +83,13 @@ Testing patterns:
 ## Workflow
 
 V1 is split into 13 modules (`spec/capability-map.md`, with the build order). Each module goes through
-spec → plan → tasks → implement. The module in progress has `tasks/plan.md` and `tasks/todo.md`. When it is
-finished they move to `tasks/done/<module>-plan.md` and `tasks/done/<module>-todo.md`. Module specs
-(`spec/SPEC-<module>.md`) inherit the foundation conventions and record only where they differ. Update a
-spec before you change agreed behaviour, and keep each change within one module.
+spec → plan → tasks → implement. The module in progress has `tasks/plan.md` and `tasks/todo.md`: local scratch
+notes that git ignores; delete them when the module is finished. Module specs (`spec/SPEC-<module>.md`) inherit the foundation conventions
+and record only where they differ. Update a spec before you change agreed behaviour, and keep each change within
+one module.
+
+A spec describes what is true now, not how it got there: edit the text in place, with no revision notes, dates
+of change or commit hashes (git has the history). Keep the reason for a decision in its Decisions table.
 
 Ask before you add a SwiftPM dependency or a Homebrew tool, change entitlements or sandbox settings, change a
 module boundary, or change the data location or the export format.
