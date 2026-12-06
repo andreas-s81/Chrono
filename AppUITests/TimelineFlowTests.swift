@@ -50,13 +50,24 @@ final class TimelineFlowTests: XCTestCase {
         XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: 10))
         app.typeKey("2", modifierFlags: .command)
         XCTAssertTrue(app.element("screen.timeline").waitForExistence(timeout: 5), "⌘2 shows the timeline")
-        let blocks = app.descendants(matching: .any).matching(identifier: "timeline.block")
-        XCTAssertEqual(blocks.count, 0)
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "timeline.block").count, 0)
 
-        app.element("timeline.preset.0").click()
-        expect(blocks, toNumber: 1)
+        addPresetEntry(in: app)
         XCTAssertTrue(app.element("timeline.inspector.edit").waitForExistence(timeout: 5), "the new entry is selected")
         return app
+    }
+
+    /// Clicks the first quick preset. In a small window the presets sit below the fold, and XCUITest clicks the spot
+    /// where the button was before its own scrolling settled, which can miss it. So the click is repeated until a
+    /// block shows; the screen is not at fault, and an extra entry from a late first click does no harm here.
+    @MainActor
+    private func addPresetEntry(in app: XCUIApplication) {
+        let blocks = app.descendants(matching: .any).matching(identifier: "timeline.block")
+        for _ in 0..<3 {
+            app.element("timeline.preset.0").click()
+            if blocks.firstMatch.waitForExistence(timeout: 4) { return }
+        }
+        XCTFail("The preset made no entry after three clicks")
     }
 
     /// Opens the selected entry in the tracker's editor and saves it, which also leaves the timeline as a plain screen.
@@ -67,11 +78,5 @@ final class TimelineFlowTests: XCTestCase {
         XCTAssertTrue(save.waitForExistence(timeout: 5), "Edit opens the tracker's editor")
         save.click()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
-    }
-
-    @MainActor
-    private func expect(_ query: XCUIElementQuery, toNumber count: Int) {
-        let counted = NSPredicate(format: "count == %d", count)
-        wait(for: [XCTNSPredicateExpectation(predicate: counted, object: query)], timeout: 5)
     }
 }

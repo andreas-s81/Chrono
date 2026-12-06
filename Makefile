@@ -3,8 +3,11 @@ SWIFT_SOURCES := App AppUITests $(PACKAGE)/Package.swift $(PACKAGE)/Sources $(PA
 
 .PHONY: test-unit clean
 
+# Extra `swift test` arguments, e.g. TEST_FLAGS=--no-parallel (CI runs the tests one at a time).
+TEST_FLAGS ?=
+
 test-unit:
-	swift test --package-path $(PACKAGE) --enable-code-coverage
+	swift test --package-path $(PACKAGE) --enable-code-coverage $(TEST_FLAGS)
 
 clean:
 	rm -rf build $(PACKAGE)/.build

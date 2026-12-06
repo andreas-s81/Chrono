@@ -1,11 +1,15 @@
 #!/bin/bash
-# `make test-unit` for CI, with a watchdog. A run takes about two minutes; one hung for 30 (the main thread stuck in
-# an AppKit render, every @MainActor test queued behind it). Past WATCHDOG_SECONDS this prints a `sample` of the
-# test process, so the log says where it hangs, kills it and fails the step.
+# `make test-unit` for CI, with two safeguards against the hang seen on the hosted runner: the unit tests hung there
+# for 30 minutes, 79 tests started and none of them finishing, the test process idle (nothing running, nothing to
+# wake). It did not happen on a Mac, in 20 runs with the CPUs saturated.
+#
+# - The tests run one at a time (`--no-parallel`): it costs no time (the 14 s of ChronoFeaturesTests is one test), and
+#   a hang then names the test that was running: the last "started" line with no result.
+# - Past WATCHDOG_SECONDS the script prints a `sample` of the test process, kills it and fails the step.
 set -u
 limit="${WATCHDOG_SECONDS:-480}"
 
-make test-unit &
+make test-unit TEST_FLAGS=--no-parallel &
 make_pid=$!
 
 (
