@@ -19,7 +19,11 @@ extension XCUIApplication {
         let window = windows.matching(identifier: "main").firstMatch.frame
         try performAccessibilityAudit(for: types) { issue in
             guard let element = issue.element else { return issue.auditType == .parentChild }
-            if issue.auditType == .contrast, !window.isEmpty, !window.contains(element.frame) { return true }
+            if issue.auditType == .contrast, !window.isEmpty, window.intersects(element.frame),
+                !window.contains(element.frame)
+            {
+                return true
+            }
             if issue.auditType == .action {
                 return element.elementType == .menuButton || element.elementType == .popUpButton
             }

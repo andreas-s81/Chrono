@@ -157,11 +157,12 @@ struct AnalyticsTrendCard: View {
         .accessibilityValue(spokenCompliance)
     }
 
+    /// "Days on target: 3 of 5"; the format is `dayTime`'s "label: value" (one catalog key for both).
     private var spokenCompliance: String {
         report.compliance.map {
-            AnalyticsStrings.daysOnTarget + " " + AnalyticsStrings.compliance(count: $0.met, number: $0.of)
-        }
-            ?? ""
+            AnalyticsStrings.dayTime(
+                AnalyticsStrings.daysOnTarget, AnalyticsStrings.compliance(count: $0.met, number: $0.of))
+        } ?? ""
     }
 
     @AxisContentBuilder private var xAxis: some AxisContent {

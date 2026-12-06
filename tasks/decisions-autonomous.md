@@ -4,6 +4,20 @@ Started 2026-12-05. You asked for V1 to be finished without questions, with one 
 that review's index: every place where the workflow would have stopped to ask, what was done instead, and why.
 Module-level design decisions live in each spec's "Decisions" table; this file links to them.
 
+## Read this first
+
+- **Status:** all 13 V1 modules are built and every spec says "implemented". **Everything is committed in one commit, `0771d2e`** (plus a follow-up; see "Commits" below, which departs from D10's per-module plan). **All 10 UI flows have now run and pass** (2026-12-06, screen unlocked; see "UI flows: what running them found" below), and **a restore has never been run on real data**.
+- **Things CLAUDE.md says to ask about, or that depart from the foundation, which I decided without you (all marked !):**
+  - the **export format** (`"format": "chrono-export"`, CSV and Markdown): data-portability D8–D10;
+  - a **`DispatchSemaphore`** in the quit hook (GCD, the foundation says structured concurrency only): data-portability D12;
+  - the backup folder is **fixed inside the container** (no folder picker, no entitlement change): data-portability D1;
+  - a new shell slot, **`ShellContent.sheet`** (app-shell's contract): command-palette D1;
+  - the **recording dot's pulse** against QA2 (see "Energy" below);
+  - the palette has **no commands** (command-palette D2).
+- **Do first:** the "Left for you to check" list at the bottom, starting with a restore and On Quit **on a copy of your data**.
+
+How to read it: **G** = a gate that was replaced, **D** = a decision of substance, **!** = please look at this one.
+
 ## UI flows: what running them found
 
 The screen was unlocked on 2026-12-06 and all 10 flows ran. They found real defects, fixed in the modules' views, not by relaxing the audit (the exemptions are listed in D3):
@@ -21,19 +35,9 @@ The screen was unlocked on 2026-12-06 and all 10 flows ran. They found real defe
 
 **One commit for all 13 V1 modules (departure from D10's per-module plan, decided 2026-12-06).** The UI fixes cut across modules (design-system components, tracker, analytics, timeline, palette, menu-bar), so the per-module snapshots under `refs/snapshots/` no longer pass the UI flows they would be committed with, and ten `make check-full` runs on trees nobody will run again prove nothing. `make check-full` (unit tests, coverage, all 10 UI flows, Release build) passed once on the final tree and that tree is the commit. Your standing "simple commits" preference points the same way. The snapshot refs are kept as a coarse module-by-module history of the working tree but are **stale** (no UI fixes); `git update-ref -d refs/snapshots/<name>` removes them. If you want the module history as separate commits anyway, `git diff refs/snapshots/<a> refs/snapshots/<b>` shows each module's work.
 
-## Read this first
+## Trade-off for you: the analytics trend chart reads as one element
 
-- **Status:** all 13 V1 modules are built and every spec says "implemented". **Nothing is committed since `702c79c`**: the work is in the working tree and in `refs/snapshots/` (see D10). **All 10 UI flows have now run and pass** (2026-12-06, screen unlocked; see "UI flows: what running them found" below), and **a restore has never been run on real data**.
-- **Things CLAUDE.md says to ask about, or that depart from the foundation, which I decided without you (all marked !):**
-  - the **export format** (`"format": "chrono-export"`, CSV and Markdown): data-portability D8–D10;
-  - a **`DispatchSemaphore`** in the quit hook (GCD, the foundation says structured concurrency only): data-portability D12;
-  - the backup folder is **fixed inside the container** (no folder picker, no entitlement change): data-portability D1;
-  - a new shell slot, **`ShellContent.sheet`** (app-shell's contract): command-palette D1;
-  - the **recording dot's pulse** against QA2 (see "Energy" below);
-  - the palette has **no commands** (command-palette D2).
-- **Do first:** the "Left for you to check" list at the bottom, starting with a restore and On Quit **on a copy of your data**.
-
-How to read it: **G** = a gate that was replaced, **D** = a decision of substance, **!** = please look at this one.
+| Analytics D7 **!** | The trend chart is one accessibility element (image, "Daily Focus Trend", value "Days on target: n of m"). Before, each bar had its own label ("Monday, December 7, 8h tracked, target 8.0h"), which VoiceOver users could step through. The audit rejected the bars (no role; Swift Charts does not let a mark carry one), so the per-bar labels and their strings were removed. The days are still readable one by one in the heatmap below. **If you want per-day bars back**, they need a different construction (an overlay of accessible rectangles), and an audit exemption or a different fix |
 
 ## How the gates were replaced
 
@@ -242,6 +246,7 @@ Options: keep the pulse as designed, blink once a second, or hold the dot still.
 
 - **timeline:** the "Unverified" list in `spec/SPEC-timeline.md`: `TimelineFlowTests` now passes; drag a block-sized area on a past day with the mouse and check the sheet opens with those times; press ⌥− and ⌥= (⌥⇧= types +) with a day selected; look at the grid at 15 and 30 minutes.
 
+- **UI flows could not check these:** the status item opens and closes the panel and Open Full Window works with the main window closed (menu-bar); the three Export menu items on Analytics; **VoiceOver on the segmented control** (a group of buttons now, not a picker) and on the analytics trend chart (one element, see the trade-off above). Listen to them.
 - **recording dot:** with the window visible and a session running, the dot on Live Tracker should pulse; close or
   minimise the window and reopen it, and it should pulse again. Also in the menu-bar panel. Not seen by anyone yet.
 - **menu-bar:** the "Unverified" list in `spec/SPEC-menu-bar.md`, most important first: ⌥Space from another app opens
