@@ -7,7 +7,7 @@ import Testing
 /// Spec criterion 14 (Debug build, this Mac), on an on-disk database like the app's.
 @Suite("Timer performance", .serialized, .timeLimit(.minutes(1)))
 struct TimerPerformanceTests {
-    private static let commandBudget: Duration = .milliseconds(50)
+    private static let commandBudget: Duration = .milliseconds(50) * budgetScale
     private static let pauseCount = 1_000
     private static let entryCount = 10_000
 
@@ -96,6 +96,6 @@ struct TimerPerformanceTests {
         print("PERF 1-year fetch with pauses (\(fetched.count) entries): \(fetchTime)")
         #expect(fetched.count == 5_000)
         #expect(fetched.allSatisfy { $0.pauses.count == 3 })
-        #expect(fetchTime < .milliseconds(150))
+        #expect(fetchTime < .milliseconds(150) * budgetScale)
     }
 }

@@ -84,10 +84,10 @@ extension Date {
     static let testReference = Date(timeIntervalSince1970: 1_796_461_200)
 }
 
-/// Waits for the next value of an observation and fails if it takes longer than `limit`.
+/// Waits for the next value of an observation and fails if it takes longer than `limit` (scaled on CI).
 func nextValue<Value>(
     of iterator: inout AsyncThrowingStream<Value, any Error>.Iterator,
-    within limit: Duration = .seconds(1),
+    within limit: Duration = .seconds(1) * budgetScale,
     sourceLocation: SourceLocation = #_sourceLocation
 ) async throws -> Value? {
     let started = ContinuousClock.now

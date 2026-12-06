@@ -3,6 +3,10 @@ import Foundation
 /// How many times a performance test repeats what it measures.
 let timingRuns = 3
 
+/// How many times longer than on the development Mac a time budget may run. The budgets are set on that Mac; the
+/// hosted CI runner is a virtual machine that takes about twice as long, so there (`CI` is set) they are scaled.
+let budgetScale = ProcessInfo.processInfo.environment["CI"] == nil ? 1 : 3
+
 /// How long `operation` takes.
 func measure(_ operation: () async throws -> Void) async rethrows -> Duration {
     let started = ContinuousClock.now
