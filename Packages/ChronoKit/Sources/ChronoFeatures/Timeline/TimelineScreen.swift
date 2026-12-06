@@ -9,6 +9,7 @@ public struct TimelineScreen: View {
         /// Below this the side column goes under the grid.
         static let wideWidth: CGFloat = 860
         static let stackedGridHeight: CGFloat = 520
+        static let gridID = "timeline.stacked.grid"
     }
 
     @Environment(\.chronoTheme) private var theme
@@ -62,12 +63,20 @@ public struct TimelineScreen: View {
         }
     }
 
+    /// The side column sits under the grid, so the page is scrolled down to the presets or the inspector when a block
+    /// is chosen or the view changes. The grid is what that shows, so the page goes back up to it (D20).
     private var stacked: some View {
-        ScrollView {
-            VStack(spacing: Spacing.xl) {
-                main.frame(height: Layout.stackedGridHeight)
-                TimelineSideColumn(model: model)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: Spacing.xl) {
+                    main.frame(height: Layout.stackedGridHeight).id(Layout.gridID)
+                    TimelineSideColumn(model: model)
+                }
             }
+            .onChange(of: model.selection) {
+                if model.selection != nil { proxy.scrollTo(Layout.gridID, anchor: .top) }
+            }
+            .onChange(of: model.scope) { proxy.scrollTo(Layout.gridID, anchor: .top) }
         }
     }
 
