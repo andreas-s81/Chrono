@@ -70,7 +70,7 @@ gallery:
 	@echo "Wrote build/gallery/gallery-{obsidian,tokyo-night,catppuccin}.png and build/gallery/shell-{obsidian,tokyoNight,catppuccin}.png"
 
 # Constraint checks (CONSTRAINTS.md lists them with their reasons).
-.PHONY: floor check-fast check-task check-full install-hooks install-push-hook
+.PHONY: floor check-fast check-task check-full install-hooks
 
 floor:
 	/usr/bin/python3 scripts/floor_guard.py
@@ -84,14 +84,8 @@ check-task: check-fast test-unit coverage test-ui
 # What CI runs on a pull request: also prove the Release build (hardened runtime) compiles.
 check-full: check-task release
 
-# Optional, never run by another target: a git pre-commit hook that runs the floor guard. Overwrites an existing
-# pre-commit hook.
-install-hooks:
-	hook="$$(git rev-parse --git-path hooks)/pre-commit"; \
-	printf '#!/bin/sh\nexec make floor\n' > "$$hook" && chmod +x "$$hook" && echo "Installed $$hook"
-
 # The git pre-push hook that runs the performance budgets, which CI does not measure. Overwrites an existing pre-push
 # hook. `git push --no-verify` skips it.
-install-push-hook:
+install-hooks:
 	hook="$$(git rev-parse --git-path hooks)/pre-push"; \
 	printf '#!/bin/sh\nexec make test-perf\n' > "$$hook" && chmod +x "$$hook" && echo "Installed $$hook"

@@ -33,8 +33,7 @@ Run everything from the repo root.
 | `make lint` / `make format` | `swift format --strict` lint or in-place format, plus `scripts/check-boundaries.sh` (boundary rules) |
 | `make coverage` | Per-target line coverage from the last `make test-unit` run |
 | `make floor` | `scripts/floor_guard.py`: diff-scoped check for suppressions, stubs, skipped tests, weaker compiler settings, entitlements, secrets |
-| `make install-hooks` | Optional: a git pre-commit hook that runs `make floor` (not installed by default) |
-| `make install-push-hook` | A git pre-push hook that runs `make test-perf`; install it on every clone |
+| `make install-hooks` | A git pre-push hook that runs `make test-perf`; install it on every clone |
 
 Run a single suite or test (Swift Testing; `--filter` takes a regex over `Target.Suite/test`):
 

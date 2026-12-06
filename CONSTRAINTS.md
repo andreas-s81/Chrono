@@ -56,7 +56,7 @@ are stable; gaps are rules that were dropped.
 |-------|---------|----------|
 | After each edit | `make check-fast` | floor guard, lint, boundaries |
 | When a task is done | `make check-task` | check-fast, unit tests (with the performance budgets), coverage, UI smoke tests |
-| Before every push | pre-push hook (`make install-push-hook`) | `make test-perf` |
+| Before every push | pre-push hook (`make install-hooks`) | `make test-perf` |
 | Pull request | `make check-full` | check-task without the performance budgets, Release build (run by CI) |
 
 The gate is the pull request: `.github/workflows/ci.yml` runs the `check-full` steps on every PR, and nothing else runs on `main`. Locally `make check-fast` after each edit is enough for a commit; `make check-task` when a task is done.
