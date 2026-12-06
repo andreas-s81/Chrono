@@ -64,6 +64,16 @@ STUBS = re.compile(
 # `.disabled(` is SwiftUI's modifier for a disabled control, not a skipped test.
 TRAIT_SKIPS = re.compile(r"\.disabled\(|\.enabled\(if:\s*false")
 SKIPS = re.compile(r"XCTSkip|withKnownIssue|-skip-testing|--skip\b")
+# Code compiled out (`#if false`), and a condition forced true, as in `#expect(a == b || true)`. In the Makefile, a
+# recipe line that can no longer fail.
+COMPILED_OUT = re.compile(r"^\s*#if\s+(false|0)\b")
+FORCED_TRUE = re.compile(r"\|\|\s*true\b|\btrue\s*\|\|")
+# Parameterized tests run over every case of an enum (`StoreKind.allCases`): narrowing that drops a backend.
+ALL_CASES = re.compile(r"\b\w+\.allCases\b")
+# The scripts that enforce the floor. Any line removed from them may drop a check, so it is reported for a human
+# to see; additions pass. `test-unit` is the recipe whose run the coverage and floor numbers come from.
+GUARD_SCRIPTS = re.compile(r"^scripts/(check-boundaries\.sh|coverage\.sh|floor_guard\.py)$")
+GUARDED_RECIPES = ("test-unit",)
 ASSERTION = re.compile(r"#expect\b|#require\b|XCTAssert\w*\(|XCTFail\(|XCTUnwrap\(")
 TEST_DECL = re.compile(r"@Test\b|func test\w*\(")
 # Secrets. gitleaks is the de facto tool but was not adopted (no new Homebrew tools without asking,
@@ -395,6 +405,41 @@ def compare_swift_format(base, flag):
         flag("threshold-loosened", ".swift-format lineLength")
 
 
+def compare_all_cases(added, removed, flag, at_base):
+    """In a test file, fewer `X.allCases` than before narrows parameterized tests to fewer cases. Counted per file and
+    name, so a test moved within the file is not a narrowing."""
+    code = lambda text: text.split("//")[0]  # a comment naming the cases runs none
+    count = lambda lines, f, name: sum(code(l["text"]).count(name) for l in lines if l["file"] == f)
+    for f in sorted({r["file"] for r in removed if TEST_FILE.search(r["file"])}):
+        for name in sorted({n for r in removed if r["file"] == f for n in ALL_CASES.findall(r["text"])}):
+            lost = count(removed, f, name) - count(added, f, name)
+            if lost > 0:
+                flag("test-made-easier", f"{f} ({name}: {lost} fewer)")
+
+
+def read_text(path):
+    try:
+        with open(path) as f:
+            return f.read()
+    except FileNotFoundError:
+        return None
+
+
+def makefile_recipe(text, target):
+    """The recipe of `target` in a Makefile's text: the tab-indented lines after `target:`, or None without one."""
+    if text is None:
+        return None
+    out, inside = [], False
+    for line in text.split("\n"):
+        if inside and line.startswith("\t"):
+            out.append(line.strip())
+        elif inside:
+            break
+        if re.match(rf"^{re.escape(target)}\s*:", line):
+            inside = True
+    return "\n".join(out) if inside else None
+
+
 # --- main --------------------------------------------------------------------------------------
 
 
@@ -450,6 +495,10 @@ def main():
             flag("unfinished-work", at(l))
         if SKIPS.search(text) or (TEST_FILE.search(file) and TRAIT_SKIPS.search(text)):
             flag("test-made-easier", at(l))
+        if file.endswith(".swift") and COMPILED_OUT.search(text):
+            flag("test-made-easier" if TEST_FILE.search(file) else "unfinished-work", at(l))
+        if (TEST_FILE.search(file) or file == "Makefile") and FORCED_TRUE.search(text):
+            flag("test-made-easier" if TEST_FILE.search(file) else "check-weakened", at(l))
 
     # 2b. Test files deleted; tests removed from test files that stayed (counted per file, so a moved test
     # is not a removal); assertions removed from a test that stayed (counted per test, by name).
@@ -465,6 +514,15 @@ def main():
         if lost - allowed > gained:
             flag("test-removed", f"{f} ({lost - allowed - gained} fewer)")
     compare_test_assertions(merge_base, touched, flag, retired)
+
+    compare_all_cases(added, removed, flag, at_base)
+    for l in removed:
+        if GUARD_SCRIPTS.search(l["old"]) and l["text"].strip():
+            flag("check-weakened", at_base(l))
+    for recipe in GUARDED_RECIPES:
+        was = makefile_recipe(git("show", f"{merge_base}:Makefile"), recipe)
+        if was is not None and was != makefile_recipe(read_text("Makefile"), recipe):
+            flag("check-weakened", f"Makefile ({recipe} recipe changed)")
 
     compare_rules(added, removed, flag, at, at_base)
     compare_guarded(added, removed, flag, at_base)

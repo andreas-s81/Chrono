@@ -40,11 +40,13 @@ uncommented() {
     pattern=$1
     shift
     find "$@" -name '*.swift' | sort | while read -r file; do
+        # A `//` inside a string literal ("http://…") is not a comment: strings are blanked before looking.
         awk -v pat="$pattern" -v f="$file" '
-            $0 ~ pat && $0 !~ /^[[:space:]]*\/\// && $0 !~ /\/\// && p1 !~ /\/\// && p2 !~ /\/\// {
+            { code = $0; gsub(/"([^"\\]|\\.)*"/, "\"\"", code) }
+            code ~ pat && code !~ /\/\// && p1 !~ /\/\// && p2 !~ /\/\// {
                 print f ":" NR ":" $0
             }
-            { p2 = p1; p1 = $0 }' "$file"
+            { p2 = p1; p1 = code }' "$file"
     done
 }
 
@@ -81,18 +83,24 @@ report B1 always "ChronoFeatures must not import GRDB, EventKit or Carbon" \
 report B2 new "ChronoCore must not import SwiftUI, AppKit, GRDB, EventKit or Carbon" \
     "$($grep -rnE "${imports}(SwiftUI|AppKit|GRDB|EventKit|Carbon)([[:space:].]|\$)" "$sources/ChronoCore" || true)"
 
-# B3. The clock is injected: only SystemTimeSource reads it.
-report B3 new "read the clock through TimeSource, not Date.now or Date()" \
-    "$(code_matches 'Date\.now|Date\(\)' App "$sources" | $grep -v '/ChronoCore/Time/TimeSource.swift:' || true)"
+# B3. The clock is injected: only SystemTimeSource reads it. `= .now` and `timeIntervalSinceNow` read it too.
+report B3 new "read the clock through TimeSource, not Date.now, Date(), = .now or timeIntervalSinceNow" \
+    "$(code_matches 'Date\.now|Date\(\)|=[[:space:]]*\.now\b|timeIntervalSinceNow' App "$sources" |
+       $grep -v '/ChronoCore/Time/TimeSource.swift:' || true)"
+
+# B21. The calendar is injected too: only the composition root (App/) and previews pick the user's calendar.
+report B21 new "inject Calendar; Calendar.current only in App/ and #Preview" \
+    "$(perl_scan 'hit() if !sample() && $code =~ /\bCalendar\.current\b/;' "$sources")"
 
 # B4. Feature views and the app use ChronoDesign tokens, never raw colours. Blocks from the start:
 # design-system criterion 8 needs `make lint` to fail on a hex literal in feature code.
 report B4 always "use ChronoDesign tokens, not hex literals or Color(red:...) outside ChronoDesign" \
-    "$(code_matches 'Color\((red|white|hue|hex):|NSColor\((red|calibratedRed|srgbRed|white):|"#[0-9a-fA-F]{6}' "$features" App)"
+    "$(code_matches 'Color\((red|white|hue|hex):|Color\(\.sRGB|NSColor\((red|calibratedRed|srgbRed|white):|"#[0-9a-fA-F]{6}' "$features" App)"
 
-# B5. Structured concurrency only.
-report B5 new "no DispatchQueue in new code; use async/await or an actor" \
-    "$(code_matches 'DispatchQueue' App "$sources")"
+# B5. Structured concurrency only. CONSTRAINTS.md exception E2 lets the quit snapshot's semaphore in
+# App/AppDelegate.swift stand: AppKit runs no main-actor work while it waits to terminate.
+report B5 new "no DispatchQueue or DispatchSemaphore in new code; use async/await or an actor" \
+    "$(code_matches 'DispatchQueue|DispatchSemaphore' App "$sources" | $grep -v '^App/AppDelegate.swift:.*DispatchSemaphore' || true)"
 
 # B6, B7. Escape hatches carry their justification next to them.
 report B6 new "@unchecked Sendable needs a comment explaining why it is safe" \
@@ -103,8 +111,8 @@ report B7 new "try? is for best-effort reads only and needs a comment saying so"
 # B8. No singletons, and no network: the app is local-only, with no telemetry. CONSTRAINTS.md exception E1 lets
 # exactly one file use URLSession: the public-holiday client. The path is matched whole, never by name.
 network_client="$sources/ChronoSystem/NagerHolidayClient.swift"
-report B8 new "no singletons (static shared) and no network APIs (URLSession, Network)" \
-    "$(code_matches "static (let|var) shared\\b|${imports}Network\\b" App "$sources"
+report B8 new "no singletons (static shared or instance) and no network APIs (URLSession, Network)" \
+    "$(code_matches "static (let|var) (shared|instance)\\b|${imports}Network\\b" App "$sources"
        code_matches "URLSession" App "$sources" | $grep -v "^$network_client:" || true)"
 
 # B9 (CC5). No crash operators: postfix `!` force unwraps, `try!`, `as!`. `!=` and prefix `!` (negation) pass.
@@ -157,15 +165,15 @@ report B18 new "no stored static var; use static let or a computed property" \
 report B19 new "a Swift file is at most 400 lines; split it by responsibility" \
     "$(find App "$sources" -name '*.swift' -exec wc -l {} + | awk '$2 != "total" && $1 > 400 { print $2 ": " $1 " lines" }')"
 
-# B20 (CC2). A function or computed property is at most 40 lines, a SwiftUI body at most 50. Counted from the
+# B20 (CC2). A function, initializer, subscript or computed property is at most 40 lines, a SwiftUI body at most 50. Counted from the
 # declaration line to its closing brace, after strings and comments are stripped.
-report B20 new "a function or computed property is at most 40 lines (a body 50); extract subviews or helpers" \
+report B20 new "a function, initializer or computed property is at most 40 lines (a body 50); extract subviews or helpers" \
     "$(find App "$sources" -name '*.swift' | sort | xargs /usr/bin/perl -ne '
         my $code = $_;
         $code =~ s/"(?:\\.|[^"\\])*"/""/g;
         $code =~ s{//.*$}{};
-        if (!$depth && !$pending && $code =~ /^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|private|fileprivate|internal|open|static|class|override|mutating|nonisolated|final)\s+)*(?:func\s+(\w+)|var\s+(\w+)\s*:[^=]*\{\s*$)/) {
-            ($name, $start, $pending) = (defined $1 ? $1 : $2, $., 1);
+        if (!$depth && !$pending && $code =~ /^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|private|fileprivate|internal|open|static|class|override|mutating|nonisolated|final)\s+)*(?:func\s+(\w+)|var\s+(\w+)\s*:[^=]*\{\s*$|(init|deinit|subscript)\b)/) {
+            ($name, $start, $pending) = (defined $1 ? $1 : defined $2 ? $2 : $3, $., 1);
         } elsif ($pending && !$depth && $code =~ /^\s*(?:func|var|let|case|init|\})\b/) {
             $pending = 0;  # a requirement without a body (protocols)
         }
@@ -189,5 +197,5 @@ fi
 if [ "$warned" -ne 0 ]; then
     echo "Boundary check passed with warnings."
 else
-    echo "Boundary check passed: rules B1-B20 hold."
+    echo "Boundary check passed: rules B1-B21 hold."
 fi
