@@ -5,13 +5,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Chrono
 
 A macOS 27 time tracker (SwiftUI, Swift 6 language mode with complete strict concurrency, GRDB on SQLite). It is
-for personal use, ad-hoc signed. GitHub Actions (`.github/workflows/`) runs the checks on every PR and push to `main`, and pushing a `vX.Y.Z` tag publishes a DMG release (`scripts/make-dmg.sh`). User data stays on the Mac; the only network access
+for personal use, ad-hoc signed. GitHub Actions (`.github/workflows/`) runs the checks on every pull request (not on pushes to `main`), and pushing a `vX.Y.Z` tag publishes a DMG release (`scripts/make-dmg.sh`). User data stays on the Mac; the only network access
 is a keyless public-holiday fetch from `nagerholidays.com` (`spec/SPEC-schedule.md` D15–D17).
 
 Read `CONSTRAINTS.md` before writing code. Don't loosen a rule quietly to make a change pass: fix the code, or, if
 the rule is wrong, change it openly and say so in the commit message.
 
-- After edits: `make check-fast`. When a task is done: `make check-task`. Before committing: `make check-full`.
+- After edits: `make check-fast`. When a task is done: `make check-task`. Work goes through pull requests: CI runs
+  the full checks (`make check-full`) on each PR, so there is no full check before every commit.
 - Specs live in `spec/` (`SPEC-foundation.md` has the conventions and boundaries); plans live in `tasks/`.
 - A PostToolUse hook (`.claude/settings.json`) runs `make check-fast` after every Edit or Write to a code or
   config file in this repo: Swift, shell, Python, YAML, `Makefile`, entitlements, `.swift-format` and

@@ -1,21 +1,19 @@
-# PR validation, mirroring `make check-full` from CONSTRAINTS.md. Also runs on pushes to main, because the
-# project is developed straight on main until V1.
+# PR validation, mirroring `make check-full` from CONSTRAINTS.md. It runs for pull requests only (and by hand), not for
+# pushes to main: work goes through a PR, so what lands on main has already passed.
 name: CI
 
 on:
   pull_request:
-    branches: [main]
-  push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A newer push to a PR supersedes the older run. Runs on main always finish: the floor guard looks at each push.
+# A newer push to a PR supersedes the older run.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 env:
   # Match the local toolchain: `swift format` and the compiler differ between Xcode versions.
@@ -33,14 +31,13 @@ jobs:
           fetch-depth: 0 # the guard diffs against a base commit
       - name: Check the diff for quietly lowered standards
         env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
         run: |
-          # A manual run, or the first push of a branch, has no base: fall back to the default (origin/main).
-          # A force-push can leave a base commit this clone never fetched: same fallback.
-          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            python3 scripts/floor_guard.py
-          else
+          # A pull request is checked against its base branch. A manual run has no base: the guard's default (origin/main).
+          if [ -n "$BASE" ]; then
             python3 scripts/floor_guard.py --base "$BASE"
+          else
+            python3 scripts/floor_guard.py
           fi
 
   lint:

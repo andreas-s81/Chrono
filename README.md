@@ -58,7 +58,8 @@ Other commands (run from the repo root):
 | `make gallery` | Render the design gallery and shell in every theme to `build/gallery/` |
 
 Checks come in three stages: `make check-fast` after each edit, `make check-task` when a task is done, and
-`make check-full` before committing. GitHub Actions runs the same steps on every PR and push to `main` (`.github/workflows/ci.yml`).
+`make check-full` (the same steps plus the Release build). GitHub Actions runs `check-full` on every pull request
+(`.github/workflows/ci.yml`); it does not run on pushes to `main`, and no full check is needed before each commit.
 
 ## Architecture
 

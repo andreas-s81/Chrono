@@ -76,7 +76,7 @@ check-fast: floor lint
 # When a task is done: unit tests, coverage, UI smoke tests.
 check-task: check-fast test-unit coverage test-ui
 
-# Before committing or merging: also prove the Release build (hardened runtime) compiles.
+# What CI runs on a pull request: also prove the Release build (hardened runtime) compiles.
 check-full: check-task release
 
 # Optional, never run by another target: a git pre-commit hook that runs the floor guard. Overwrites an existing

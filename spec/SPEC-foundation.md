@@ -303,7 +303,7 @@ A module is done when, in addition to its own Success Criteria:
 
 ## Out of Scope (Deferred)
 
-- **CI pipeline (GitHub Actions):** added 2026-12-06 now that a remote exists: `.github/workflows/ci.yml` runs the `check-full` steps on every PR and push to `main`, and `release.yml` publishes a DMG for each `vX.Y.Z` tag. Notarization stays out of scope.
+- **CI pipeline (GitHub Actions):** added 2026-12-06 now that a remote exists: `.github/workflows/ci.yml` runs the `check-full` steps on every pull request (changed 2026-12-06: no longer on pushes to `main`, work goes through PRs), and `release.yml` publishes a DMG for each `vX.Y.Z` tag. Notarization stays out of scope.
 - **Notarization, Developer ID distribution, Sparkle updates:** personal use only, run locally.
 - **App icon artwork:** moved to `design-system` (revised 2026-12-05), now that the designs include it (`chrono_app_icon/`).
 - **All feature behaviour:** it belongs to the other 12 modules.
