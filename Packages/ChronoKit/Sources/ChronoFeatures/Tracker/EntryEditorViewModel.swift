@@ -212,10 +212,13 @@ public final class EntryEditorViewModel: Identifiable {
 
     /// Returns whether the sheet can close.
     public func save() async -> Bool {
-        await refreshSession()
-        guard canSave else { return false }
+        // Claimed before the first suspension: a second Save that starts while the session is re-read would pass
+        // the same check, and the entry would be stored twice.
+        guard !isSaving else { return false }
         isSaving = true
         defer { isSaving = false }
+        await refreshSession()
+        guard problem == nil else { return false }
         do {
             switch mode {
             case .newEntry:
