@@ -9,7 +9,7 @@ final class ShellNavigationTests: XCTestCase {
     @MainActor
     func testShortcutsAndSidebarSwitchScreens() {
         let app = AppLaunch.launch()
-        XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: Wait.long))
         XCTAssertTrue(app.element("sidebar.newTag").exists, "the + next to PROJECTS & TAGS")
         XCTAssertTrue(app.element("toolbar.search").exists, "the ⌘K search launcher")
         XCTAssertTrue(app.element("toolbar.date").exists, "today's date")
@@ -24,26 +24,26 @@ final class ShellNavigationTests: XCTestCase {
         ]
         for (key, screen) in shortcuts {
             app.typeKey(key, modifierFlags: .command)
-            XCTAssertTrue(app.element(screen).waitForExistence(timeout: 5), "⌘\(key) should show \(screen)")
+            XCTAssertTrue(app.element(screen).waitForExistence(timeout: Wait.short), "⌘\(key) should show \(screen)")
         }
 
         app.element("sidebar.analytics").click()
-        XCTAssertTrue(app.element("screen.analytics").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.element("screen.analytics").waitForExistence(timeout: Wait.short))
         XCTAssertFalse(app.element("screen.tracker").exists)
         checkAnalytics(app)
 
         app.element("sidebar.tags").click()
-        XCTAssertTrue(app.element("screen.tags").waitForExistence(timeout: 5), "the PROJECTS & TAGS header")
+        XCTAssertTrue(app.element("screen.tags").waitForExistence(timeout: Wait.short), "the PROJECTS & TAGS header")
     }
 
     /// The analytics screen (spec analytics criteria 1 and 6): the range changes, the Export menu opens, and the screen passes the accessibility audit (NFR QA6).
     @MainActor
     private func checkAnalytics(_ app: XCUIApplication) {
-        XCTAssertTrue(app.element("analytics.total").waitForExistence(timeout: 10), "the figures load")
+        XCTAssertTrue(app.element("analytics.total").waitForExistence(timeout: Wait.long), "the figures load")
         let range = app.element("analytics.range")
         XCTAssertTrue(range.exists)
         app.buttons["90D"].click()
-        XCTAssertTrue(app.element("analytics.trend").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.element("analytics.trend").waitForExistence(timeout: Wait.short))
 
         // XCUITest cannot see the items of a pop-up menu (the three exports are checked by hand): only that the menu
         // opens and closes again.
