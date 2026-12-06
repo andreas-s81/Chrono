@@ -406,15 +406,15 @@ def compare_swift_format(base, flag):
 
 
 def compare_all_cases(added, removed, flag, at_base):
-    """In a test file, fewer `X.allCases` than before narrows parameterized tests to fewer cases. Counted per file and
-    name, so a test moved within the file is not a narrowing."""
+    """In a test file, fewer `X.allCases` than before narrows parameterized tests, for example to one hand-picked
+    case. Counted per file over every enum, so a test moved within the file, or one enum swapped for another that
+    names the same choices, is not a narrowing."""
     code = lambda text: text.split("//")[0]  # a comment naming the cases runs none
-    count = lambda lines, f, name: sum(code(l["text"]).count(name) for l in lines if l["file"] == f)
+    count = lambda lines, f: sum(len(ALL_CASES.findall(code(l["text"]))) for l in lines if l["file"] == f)
     for f in sorted({r["file"] for r in removed if TEST_FILE.search(r["file"])}):
-        for name in sorted({n for r in removed if r["file"] == f for n in ALL_CASES.findall(r["text"])}):
-            lost = count(removed, f, name) - count(added, f, name)
-            if lost > 0:
-                flag("test-made-easier", f"{f} ({name}: {lost} fewer)")
+        lost = count(removed, f) - count(added, f)
+        if lost > 0:
+            flag("test-made-easier", f"{f} (allCases: {lost} fewer)")
 
 
 def read_text(path):

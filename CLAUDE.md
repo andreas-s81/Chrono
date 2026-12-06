@@ -28,7 +28,7 @@ Run everything from the repo root.
 | `make release` | Release build (the only configuration with the hardened runtime) |
 | `make test-unit` | `swift test` on `Packages/ChronoKit`, with coverage |
 | `make test-ui` | XCUITest smoke flows (`ChronoUITests`) through `xcodebuild` |
-| `make lint` / `make format` | `swift format --strict` lint or in-place format, plus `scripts/check-boundaries.sh` (rules B1-B21) |
+| `make lint` / `make format` | `swift format --strict` lint or in-place format, plus `scripts/check-boundaries.sh` (rules B1-B22) |
 | `make coverage` | Per-target line coverage from the last `make test-unit` run |
 | `make floor` | `scripts/floor_guard.py`: diff-scoped check for suppressions, stubs, weakened tests, settings or guard scripts |
 | `make install-hooks` | Optional: a git pre-commit hook that runs `make floor` (not installed by default) |
@@ -40,7 +40,7 @@ swift test --package-path Packages/ChronoKit --filter ChronoDataTests.EntryStore
 swift test --package-path Packages/ChronoKit --filter 'EntryStoreContractTests/insertedEntryReadsBack'
 ```
 
-`Chrono.xcodeproj` is generated and git-ignored: change `project.yml`, never the project. Rules B2, B3, B5-B21 and the
+`Chrono.xcodeproj` is generated and git-ignored: change `project.yml`, never the project. Rules B2, B3, B5-B22 and the
 95% coverage target only warn until `CONSTRAINTS_WARN_UNTIL` in the `Makefile` (2026-12-19), then block.
 
 ## Architecture

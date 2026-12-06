@@ -57,6 +57,7 @@ script directly instead of through `make` and every rule blocks.
 | B19 File size | A Swift file in `App/` or `Sources/` is at most 400 lines | Spec NFR CC2: one responsibility per file | `make lint` | after 2026-12-19 | check-fast |
 | B20 Function size | A function, initializer, subscript, `deinit` or computed property is at most 40 lines, a `body` at most 50 (declaration to closing brace) | Spec NFR CC2: small units read and test one thing | `make lint` | after 2026-12-19 | check-fast |
 | B21 Calendar | No `Calendar.current` in `Sources/` outside `#Preview` blocks (`App/` picks the calendar and injects it) | Spec: the calendar is injected like the clock, so tests fix the time zone and week rules | `make lint` | after 2026-12-19 | check-fast |
+| B22 View-model imports | No `import SwiftUI`, `AppKit` or `ChronoDesign` in a view-model file, `*ViewModel+*.swift` extensions included (added 2026-12-06) | Spec NFR AR2 and foundation resolved decision 9: a view model holds identifiers and domain values, and its views turn them into design values. `App/` passes design data such as the tag palette in | `make lint` | after 2026-12-19 | check-fast |
 | Unit tests | All Swift Testing suites pass | Spec: `make lint test` green before every commit | `make test-unit` | always | check-task |
 | Coverage gate | `ChronoCore` and `ChronoData` line coverage ≥ 80% | Spec gate since the persistence module | `make coverage` (`COVERAGE_MIN`) | always | check-task |
 | Coverage view models | Each `*ViewModel.swift` file in `Sources/` ≥ 90% line coverage | Spec NFR QA8: view models hold the screen logic and test without rendering, so that is where unit tests must reach. A view's line coverage says little, so the feature target as a whole is only measured | `make coverage` (`VIEWMODEL_MIN`) | after 2026-12-19 | check-task |
@@ -81,12 +82,12 @@ launch the app through the XCUITest runner, and macOS may ask for Accessibility 
 
 | Metric | Today (2026-12-06, after the review fixes) | Direction | Why not enforced |
 |--------|-------------------|-----------|------------------|
-| `ChronoCore` line coverage | 97.5% (4044/4147) | must not fall below 95% | enforced through the target above; listed here so the actual value is on record |
+| `ChronoCore` line coverage | 97.4% (4052/4159) | must not fall below 95% | enforced through the target above; listed here so the actual value is on record |
 | `ChronoData` line coverage | 97.6% (1533/1571) | must not fall below 95% | same |
-| `ChronoFeatures` line coverage | 88.5% (12732/14392) | — (view-model files are gated instead: "Coverage view models") | A view's line coverage says little about whether it is right (decided 2026-12-05). Fell from 99.2% with app-shell: `ShellCommands` (menu commands) runs only inside the app and is covered by UI flows 2–4, not unit tests. Most of the view lines counted here come from the `*RenderingTests`, which only check that a view draws at its size: crash smoke tests, not behaviour checks (noted 2026-12-06) |
+| `ChronoFeatures` line coverage | 88.5% (12750/14412) | — (view-model files are gated instead: "Coverage view models") | A view's line coverage says little about whether it is right (decided 2026-12-05). Fell from 99.2% with app-shell: `ShellCommands` (menu commands) runs only inside the app and is covered by UI flows 2–4, not unit tests. Most of the view lines counted here come from the `*RenderingTests`, which only check that a view draws at its size: crash smoke tests, not behaviour checks (noted 2026-12-06) |
 | `ChronoDesign` line coverage | 95.7% (2041/2132) | must not fall | Spec sets no number; the views are covered by drawing the gallery in both themes |
 | `ChronoSystem` line coverage | 65.8% (335/509) | — | the lines that call macOS only run inside the app: the notification system (`SystemNotificationClient`), and since menu-bar the status item, panel and global shortcut adapters |
-| Unit test count | 922 tests in 165 suites | must not fall | counted across all 5 test targets; the floor guard catches removals per file |
+| Unit test count | 926 tests in 167 suites | must not fall | counted across all 5 test targets; the floor guard catches removals per file |
 | Timer command on GRDB, session with 1,000 pauses | 16 ms (slowest of 7 commands, on disk) | must stay under 50 ms | asserted by `TimerPerformanceTests` (spec timer-core criterion 14); listed so the margin is on record |
 | 1-year fetch, 10,000 entries with 3 pauses each | 78 ms | must stay under 150 ms | asserted by `TimerPerformanceTests` (criterion 14, second point); same |
 | `totals(startingIn: nil)`, 10,000 entries and 50 tags | 9 ms | must stay under 50 ms | asserted by `PerformanceTests` (tags criterion 10) |

@@ -191,11 +191,18 @@ report B20 new "a function, initializer or computed property is at most 40 lines
         }
         if (eof) { close ARGV; ($pending, $depth, $opened) = (0, 0, 0) }' 2>/dev/null || true)"
 
+# B22 (AR2, foundation resolved decision 9). A view model holds identifiers and domain values; its views turn them into
+# design values. So a view-model file, extensions (`*ViewModel+*.swift`) included, imports no SwiftUI, AppKit or
+# ChronoDesign.
+report B22 new "a view-model file must not import SwiftUI, AppKit or ChronoDesign; pass design data in from App/" \
+    "$(find App "$sources" \( -name '*ViewModel.swift' -o -name '*ViewModel+*.swift' \) \
+        -exec $grep -nHE "${imports}(SwiftUI|AppKit|ChronoDesign)([[:space:].]|\$)" {} + || true)"
+
 if [ "$blocked" -ne 0 ]; then
     exit 1
 fi
 if [ "$warned" -ne 0 ]; then
     echo "Boundary check passed with warnings."
 else
-    echo "Boundary check passed: rules B1-B21 hold."
+    echo "Boundary check passed: rules B1-B22 hold."
 fi
