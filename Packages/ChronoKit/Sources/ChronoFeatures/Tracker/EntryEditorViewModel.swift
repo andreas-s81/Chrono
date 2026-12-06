@@ -175,8 +175,8 @@ public final class EntryEditorViewModel: Identifiable {
             switch mode {
             case .newEntry:
                 let resolved = await DefaultTitle.resolve(title, settings: stores.settings)
-                try await stores.entries.insert(try newEntry(titled: resolved))
-            case .entry: try await stores.entries.update(try editedEntry())
+                Self.log(try await stores.entries.insertMakingRoom(try newEntry(titled: resolved)))
+            case .entry: Self.log(try await stores.entries.updateMakingRoom(try editedEntry()))
             case .session(let session): _ = try await timer.apply(edit(of: session))
             }
             return true
@@ -187,6 +187,14 @@ public final class EntryEditorViewModel: Identifiable {
             LogCategory.tracker.logger.error("Saving an edit failed: \(String(describing: error), privacy: .private)")
         }
         return false
+    }
+
+    /// Saving cut back, split or deleted other entries to make room (timeline D7).
+    private static func log(_ plan: EntryTrimPlan) {
+        guard !plan.isEmpty else { return }
+        LogCategory.tracker.logger.notice(
+            "Made room: \(plan.updates.count, privacy: .public) trimmed, \(plan.inserts.count, privacy: .public) split, \(plan.deletes.count, privacy: .public) removed"
+        )
     }
 
     private var storedNotes: String? {

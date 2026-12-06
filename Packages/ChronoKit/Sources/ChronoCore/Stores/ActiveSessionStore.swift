@@ -5,7 +5,8 @@ public protocol ActiveSessionStore: Sendable {
     func save(_ session: ActiveSession) async throws
     /// Removes the session, if any.
     func discard() async throws
-    /// Inserts `entry` and removes the session in ONE transaction: either both happen or neither.
+    /// Inserts `entry` and removes the session in ONE transaction: either both happen or neither. The entries
+    /// `entry` overlaps are cut back, split or deleted in the same transaction (`EntryTrimming`).
     /// Throws `.notFound` without a session, `.duplicateID`, `.invalidEntry` or `.unknownTag` for a bad entry.
     func commit(_ entry: TimeEntry) async throws
     /// Inserts `entry` and replaces the session with `next` in ONE transaction, so observers never see "no

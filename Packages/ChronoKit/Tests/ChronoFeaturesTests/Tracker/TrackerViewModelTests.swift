@@ -237,6 +237,40 @@ struct EntryEditorViewModelTests {
         #expect(entry.title == "")
     }
 
+    @Test("Saving an entry over others cuts them back, and editing one makes room too (timeline D7)")
+    func makesRoom() async throws {
+        let harness = try await TrackerHarness()
+        harness.time.now = december(7, 18)
+        for (title, from, to) in [("Early", 8, 10), ("Inside", 10, 11), ("Around", 12, 16)] {
+            try await harness.stores.entries.insert(
+                TimeEntry(
+                    title: title, startedAt: december(7, from), endedAt: december(7, to),
+                    activeDuration: .hours(to - from)))
+        }
+
+        harness.model.presentNewEntry()
+        let editor = try #require(harness.model.editor)
+        await editor.load()
+        editor.title = "New"
+        editor.startedAt = december(7, 9, 30)
+        editor.endedAt = december(7, 13)
+        #expect(await editor.save())
+
+        let all = try await harness.timerHarness.entries
+        #expect(all.map(\.title) == ["Early", "New", "Around"])
+        #expect(all.map(\.startedAt) == [december(7, 8), december(7, 9, 30), december(7, 13)])
+        #expect(all.map(\.activeDuration) == [.minutes(90), .minutes(210), .hours(3)])
+
+        harness.model.edit(.entry(all[1]))
+        let edit = try #require(harness.model.editor)
+        await edit.load()
+        edit.startedAt = december(7, 8, 30)
+        #expect(await edit.save())
+        let after = try await harness.timerHarness.entries
+        #expect(after.map(\.title) == ["Early", "New", "Around"])
+        #expect(after.map(\.endedAt) == [december(7, 8, 30), december(7, 13), december(7, 16)])
+    }
+
     @Test("An open editor is not replaced, and no picker opens over it")
     func oneSheet() async throws {
         let harness = try await TrackerHarness()

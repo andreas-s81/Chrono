@@ -10,6 +10,11 @@ public protocol EntryStore: Sendable {
     func insert(_ entry: TimeEntry) async throws
     /// Replaces every field, including tags. Throws `.notFound`, `.invalidEntry` or `.unknownTag`.
     func update(_ entry: TimeEntry) async throws
+    /// `insert`, and in the same transaction makes room: the entries `entry` overlaps are cut back, split or deleted
+    /// (`EntryTrimming`), so nothing is half done when a write fails. Returns what changed besides `entry`.
+    @discardableResult func insertMakingRoom(_ entry: TimeEntry) async throws -> EntryTrimPlan
+    /// `update` that makes room in the same way.
+    @discardableResult func updateMakingRoom(_ entry: TimeEntry) async throws -> EntryTrimPlan
     /// Throws `.notFound`.
     func delete(id: TimeEntry.ID) async throws
     /// Counts and active time of the entries that START in `interval` (all time when `nil`), overall and per tag

@@ -24,6 +24,7 @@ public struct InMemoryActiveSessionStore: ActiveSessionStore {
             guard state.session != nil else { throw .notFound }
             guard state.entries[entry.id] == nil else { throw .duplicateID(entry.id) }
             try EntryRules.ensureKnown(entry.tagIDs, known: Set(state.tags.keys))
+            state.makeRoom(for: entry)
             state.entries[entry.id] = entry
             state.session = nil
         }
@@ -38,6 +39,7 @@ public struct InMemoryActiveSessionStore: ActiveSessionStore {
             let known = Set(state.tags.keys)
             try EntryRules.ensureKnown(entry.tagIDs, known: known)
             try EntryRules.ensureKnown(next.tagIDs, known: known)
+            state.makeRoom(for: entry)
             state.entries[entry.id] = entry
             state.session = next
         }

@@ -108,7 +108,7 @@ extension TimelineViewModel {
         let entry = ManualEntry.entry(
             title: preset.title, startedAt: span.start, endedAt: span.end, tagIDs: [], notes: nil)
         do {
-            try await stores.entries.insert(entry)
+            try await stores.entries.insertMakingRoom(entry)
             selection = .entry(entry.id)
         } catch {
             failure = TrackerStrings.saveFailed(ErrorStrings.reason(error))

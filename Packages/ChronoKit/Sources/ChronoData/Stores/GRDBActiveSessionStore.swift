@@ -39,6 +39,7 @@ public struct GRDBActiveSessionStore: ActiveSessionStore {
                 guard try ActiveSessionRecord.exists(db, key: ActiveSessionRecord.singletonID) else {
                     throw ChronoCore.PersistenceError.notFound
                 }
+                try GRDBEntryStore.makeRoom(for: entry, at: now, db)
                 try GRDBEntryStore.insert(entry, at: now, db)
                 try Self.deleteSession(db)
             }
@@ -54,6 +55,7 @@ public struct GRDBActiveSessionStore: ActiveSessionStore {
                 guard try ActiveSessionRecord.exists(db, key: ActiveSessionRecord.singletonID) else {
                     throw ChronoCore.PersistenceError.notFound
                 }
+                try GRDBEntryStore.makeRoom(for: entry, at: now, db)
                 try GRDBEntryStore.insert(entry, at: now, db)
                 try Self.write(next, db)
             }

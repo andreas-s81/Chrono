@@ -41,14 +41,40 @@ public struct GRDBEntryStore: EntryStore {
         let entry = try EntryRules.validate(entry)
         let now = time.now
         try await translatingErrors(path: writer.path) {
+            try await writer.write { db in try Self.update(entry, at: now, db) }
+        }
+    }
+
+    @discardableResult
+    public func insertMakingRoom(_ entry: TimeEntry) async throws -> EntryTrimPlan {
+        let entry = try EntryRules.validate(entry)
+        let now = time.now
+        return try await translatingErrors(path: writer.path) {
             try await writer.write { db in
-                guard let existing = try TimeEntryRecord.fetchOne(db, key: entry.id.databaseKey) else {
+                guard try !TimeEntryRecord.exists(db, key: entry.id) else {
+                    throw ChronoCore.PersistenceError.duplicateID(entry.id)
+                }
+                try Self.ensureKnownTags(entry.tagIDs, db)
+                let plan = try Self.makeRoom(for: entry, at: now, db)
+                try Self.insert(entry, at: now, db)
+                return plan
+            }
+        }
+    }
+
+    @discardableResult
+    public func updateMakingRoom(_ entry: TimeEntry) async throws -> EntryTrimPlan {
+        let entry = try EntryRules.validate(entry)
+        let now = time.now
+        return try await translatingErrors(path: writer.path) {
+            try await writer.write { db in
+                guard try TimeEntryRecord.exists(db, key: entry.id.databaseKey) else {
                     throw ChronoCore.PersistenceError.notFound
                 }
                 try Self.ensureKnownTags(entry.tagIDs, db)
-                try TimeEntryRecord(entry, createdAt: existing.createdAt, updatedAt: now).update(db)
-                try Self.writeTags(of: entry, db)
-                try EntryPauseStorage.write(entry.pauses, of: entry.id, db)
+                let plan = try Self.makeRoom(for: entry, at: now, db)
+                try Self.update(entry, at: now, db)
+                return plan
             }
         }
     }
@@ -94,6 +120,28 @@ public struct GRDBEntryStore: EntryStore {
         try TimeEntryRecord(entry, createdAt: now, updatedAt: now).insert(db)
         try writeTags(of: entry, db)
         try EntryPauseStorage.write(entry.pauses, of: entry.id, db)
+    }
+
+    /// Replaces the stored `entry`, its tags and its pauses.
+    private static func update(_ entry: TimeEntry, at now: Date, _ db: Database) throws {
+        guard let existing = try TimeEntryRecord.fetchOne(db, key: entry.id.databaseKey) else {
+            throw ChronoCore.PersistenceError.notFound
+        }
+        try ensureKnownTags(entry.tagIDs, db)
+        try TimeEntryRecord(entry, createdAt: existing.createdAt, updatedAt: now).update(db)
+        try writeTags(of: entry, db)
+        try EntryPauseStorage.write(entry.pauses, of: entry.id, db)
+    }
+
+    /// Cuts back, splits or deletes the stored entries `entry` overlaps (`EntryTrimming`), in `db`'s transaction.
+    @discardableResult
+    static func makeRoom(for entry: TimeEntry, at now: Date, _ db: Database) throws -> EntryTrimPlan {
+        let others = try fetchEntries(db, overlapping: DateInterval(start: entry.startedAt, end: entry.endedAt))
+        let plan = EntryTrimming.plan(placing: entry, among: others)
+        for id in plan.deletes { _ = try TimeEntryRecord.deleteOne(db, key: id.databaseKey) }
+        for trimmed in plan.updates { try update(trimmed, at: now, db) }
+        for later in plan.inserts { try insert(later, at: now, db) }
+        return plan
     }
 
     static func fetchEntries(_ db: Database, overlapping interval: DateInterval) throws -> [TimeEntry] {

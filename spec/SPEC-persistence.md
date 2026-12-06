@@ -122,6 +122,9 @@ public protocol EntryStore: Sendable {
     func entry(id: TimeEntry.ID) async throws -> TimeEntry?
     func insert(_ entry: TimeEntry) async throws
     func update(_ entry: TimeEntry) async throws                                    // bumps updatedAt
+    // Revision 2026-12-06 (timeline D7): same, and in the same transaction trim the entries the saved one overlaps.
+    @discardableResult func insertMakingRoom(_ entry: TimeEntry) async throws -> EntryTrimPlan
+    @discardableResult func updateMakingRoom(_ entry: TimeEntry) async throws -> EntryTrimPlan
     func delete(id: TimeEntry.ID) async throws
     // Replaced by `tags` (SPEC-tags.md D4): counts and active time of the entries that START in the interval.
     func totals(startingIn interval: DateInterval?) async throws -> EntryTotalsReport              // nil = all time
@@ -142,7 +145,8 @@ public protocol ActiveSessionStore: Sendable {
     func load() async throws -> ActiveSession?
     func save(_ session: ActiveSession) async throws                               // upsert the singleton
     func discard() async throws
-    /// Inserts `entry` and deletes the active session in ONE transaction.
+    /// Inserts `entry` and deletes the active session in ONE transaction; both `commit`s also trim the entries `entry`
+    /// overlaps in the same transaction (revision 2026-12-06, timeline D7).
     func commit(_ entry: TimeEntry) async throws
     /// Inserts `entry` and replaces the session with `next` in ONE transaction (v2, timer-core D2).
     func commit(_ entry: TimeEntry, thenStart next: ActiveSession) async throws
