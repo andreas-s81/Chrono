@@ -17,5 +17,6 @@ public enum ScheduleAccessibilityID {
     public static let region = "schedule.region"
     public static let adjustQuota = "schedule.adjustQuota"
     public static let holidayStatus = "schedule.holidays.status"
+    public static let defaultTitle = "schedule.defaultTitle"
     public static let footer = "schedule.footer"
 }

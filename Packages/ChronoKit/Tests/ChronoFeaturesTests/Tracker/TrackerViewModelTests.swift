@@ -202,6 +202,41 @@ struct EntryEditorViewModelTests {
         #expect(entry.notes == nil)
     }
 
+    @Test("A new entry without a title gets the default one; a typed title and an edit stay as they are (schedule D24)")
+    func defaultTitle() async throws {
+        let harness = try await TrackerHarness()
+        harness.time.now = december(7, 14)
+        harness.model.presentNewEntry()
+        let editor = try #require(harness.model.editor)
+        await editor.load()
+        editor.startedAt = december(7, 9)
+        editor.endedAt = december(7, 10)
+        editor.title = "  "
+        #expect(await editor.save())
+        var entry = try #require(try await harness.timerHarness.entries.first)
+        #expect(entry.title == "Work")
+
+        var custom = ScheduleDefaults.settings
+        custom.defaultTitle = "Deep work"
+        try await ScheduleRepository.save(custom, to: harness.stores.settings)
+        harness.model.presentNewEntry()
+        let second = try #require(harness.model.editor)
+        await second.load()
+        second.startedAt = december(7, 11)
+        second.endedAt = december(7, 12)
+        #expect(await second.save())
+        let titles = try await harness.timerHarness.entries.map(\.title)
+        #expect(titles == ["Work", "Deep work"])
+
+        harness.model.edit(.entry(entry))
+        let edit = try #require(harness.model.editor)
+        await edit.load()
+        edit.title = ""
+        #expect(await edit.save())
+        entry = try #require(try await harness.timerHarness.entries.first)
+        #expect(entry.title == "")
+    }
+
     @Test("An open editor is not replaced, and no picker opens over it")
     func oneSheet() async throws {
         let harness = try await TrackerHarness()

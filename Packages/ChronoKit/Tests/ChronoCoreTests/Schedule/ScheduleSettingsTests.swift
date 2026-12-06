@@ -105,6 +105,19 @@ struct ScheduleSettingsTests {
                 """)
     }
 
+    @Test("Settings stored before the default title existed still read, and a title survives a round trip (D24)")
+    func defaultTitle() throws {
+        let old = try SettingsCoding.encode(ScheduleDefaults.settings, for: .schedule)
+        #expect(!old.contains("defaultTitle"))
+        #expect(try SettingsCoding.decode(ScheduleSettings.self, from: old, for: .schedule).defaultTitle == "")
+
+        let titled = settings { $0.defaultTitle = "Focus" }
+        let json = try SettingsCoding.encode(titled, for: .schedule)
+        #expect(json.contains("\"defaultTitle\":\"Focus\""))
+        #expect(try SettingsCoding.decode(ScheduleSettings.self, from: json, for: .schedule) == titled)
+        #expect(failure(settings { $0.defaultTitle = String(repeating: "x", count: 501) }) == .defaultTitleTooLong)
+    }
+
     @Test("Flexible days and a region survive a round trip")
     func roundTrip() throws {
         let value = settings {

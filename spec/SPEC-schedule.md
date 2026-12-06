@@ -53,6 +53,7 @@ Approved 2026-12-05. You decided D1, D3, D7, D12 (no overtime alerts) and D15 (p
 | D21 | Which time counts as "logged today" | Same rule as `tags` D4: an entry counts toward the day **in which it starts**, plus the running session's active time for today. One pure rule, `LoggedTime`, used by the footer and (later) `tracker`. |
 | D22 | Footer card | "Focus Target" over `6h 40m / 8h` (`DurationFormat.compact`), and a dot in the accent colour while a session runs, muted otherwise. On a day with target 0 it reads `6h 40m / day off`. It redraws once a minute through `TimelineView(.everyMinute)` only while a session runs (NFR AR7); otherwise on changes. Not a button in V1. |
 | D23 | Migration order | `tags` lands first (`"v3"`, `SPEC-tags.md` D16); `schedule` takes `"v4"`. |
+| D24 | Default title | *Added 2026-12-06 (change request).* A new entry or session with a blank title (empty or only spaces) gets the **default title**: the text set in the *New Entries* card on this screen, or "Work" (String Catalog) while that is empty. It applies where something new is born without a title: the timer started from the focus field, the menu bar, the palette or a tag's Start, and *Add Entry* (tracker sheet, timeline sheet and drag-to-create, which all use the tracker's editor). It does **not** apply to editing an entry (blanking a title stays blank), to resuming an entry, to timeline presets (they have their own titles) or to the session Chrono starts itself after an idle prompt. Part of `ScheduleSettings` (one save with the rest, D1): `defaultTitle: String`, at most 500 characters, stored only when not blank, so settings saved before this read as blank. |
 
 ## Domain Model (`ChronoCore/Schedule`, pure and `Sendable`)
 
@@ -66,6 +67,7 @@ public struct ScheduleSettings: Codable, Sendable, Equatable {
     public var coreWindow: CoreWindow                   // D5
     public var automation: Automation                   // D6–D10
     public var holidays: HolidaySettings                // D15
+    public var defaultTitle: String                     // D24, blank = "Work"
 }
 
 public enum Distribution: Codable, Sendable, Equatable {

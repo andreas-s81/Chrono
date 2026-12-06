@@ -723,6 +723,9 @@
     "Deep Sprint" : {
       "extractionState" : "manual"
     },
+    "Default title" : {
+      "extractionState" : "manual"
+    },
     "Define your working rhythm, weekly capacity, rest reminders and public holidays." : {
       "extractionState" : "manual"
     },
@@ -1030,6 +1033,9 @@
       "extractionState" : "manual"
     },
     "Move Up" : {
+      "extractionState" : "manual"
+    },
+    "New Entries" : {
       "extractionState" : "manual"
     },
     "New Log Entry…" : {
@@ -1520,6 +1526,9 @@
     "The days don't add up to the weekly target." : {
       "extractionState" : "manual"
     },
+    "The default title is too long." : {
+      "extractionState" : "manual"
+    },
     "The end must be after the start." : {
       "extractionState" : "manual"
     },
@@ -1607,6 +1616,9 @@
     "Timesheet" : {
       "extractionState" : "manual"
     },
+    "Title for entries without one" : {
+      "extractionState" : "manual"
+    },
     "To" : {
       "extractionState" : "manual"
     },
@@ -1675,6 +1687,9 @@
     "Use letters, digits, - and _ only." : {
       "extractionState" : "manual"
     },
+    "Used when a new entry or timer starts with no title. Leave empty for “Work”." : {
+      "extractionState" : "manual"
+    },
     "View" : {
       "extractionState" : "manual"
     },
@@ -1721,6 +1736,9 @@
       "extractionState" : "manual"
     },
     "Wknd" : {
+      "extractionState" : "manual"
+    },
+    "Work" : {
       "extractionState" : "manual"
     },
     "Working days, required hours and how they spread over the week." : {

@@ -65,7 +65,7 @@ struct TimerControlsViewModelTests {
         let model = harness.model
         await model.start()
         model.setTitle("Typed")
-        #expect(try await harness.session?.title == "")
+        #expect(try await harness.session?.title == "Work", "started blank: the default title (schedule D24)")
         await model.submitTitle()
         #expect(try await harness.session?.title == "Typed")
 

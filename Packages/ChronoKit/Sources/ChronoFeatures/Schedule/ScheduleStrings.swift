@@ -107,8 +107,21 @@ enum ScheduleStrings {
             String(localized: "The core window must start before it ends.", bundle: .module)
         case .lunchOutOfRange: String(localized: "Check the lunch rule's values.", bundle: .module)
         case .invalidRegion: String(localized: "Choose the country and region again.", bundle: .module)
+        case .defaultTitleTooLong: String(localized: "The default title is too long.", bundle: .module)
         }
     }
+
+    // New entries card.
+    static var newEntriesTitle: String { String(localized: "New Entries", bundle: .module) }
+    static var newEntriesSubtitle: String { String(localized: "Title for entries without one", bundle: .module) }
+    static var defaultTitleLabel: String { String(localized: "Default title", bundle: .module) }
+    static var defaultTitleDetail: String {
+        String(
+            localized: "Used when a new entry or timer starts with no title. Leave empty for “Work”.",
+            bundle: .module)
+    }
+    /// What a blank default title means.
+    static var builtInDefaultTitle: String { String(localized: "Work", bundle: .module) }
 
     // Automation card.
     static var automationTitle: String { String(localized: "Automatic Breaks & Ergonomics", bundle: .module) }

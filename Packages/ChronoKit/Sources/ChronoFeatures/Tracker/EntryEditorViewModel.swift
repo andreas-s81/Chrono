@@ -173,7 +173,9 @@ public final class EntryEditorViewModel: Identifiable {
         defer { isSaving = false }
         do {
             switch mode {
-            case .newEntry: try await stores.entries.insert(try editedEntry())
+            case .newEntry:
+                let resolved = await DefaultTitle.resolve(title, settings: stores.settings)
+                try await stores.entries.insert(try newEntry(titled: resolved))
             case .entry: try await stores.entries.update(try editedEntry())
             case .session(let session): _ = try await timer.apply(edit(of: session))
             }
@@ -192,7 +194,7 @@ public final class EntryEditorViewModel: Identifiable {
     }
 
     private func editedEntry() throws -> TimeEntry {
-        guard case .entry(let original) = mode else { return try newEntry() }
+        guard case .entry(let original) = mode else { return try newEntry(titled: title) }
         guard endedAt <= time.now || endedAt == original.endedAt else { throw ManualEntryProblem.inFuture }
         var edited = original
         // Only re-time when the times changed: a v1 entry or a lunch deduction keeps its active time otherwise.
@@ -206,7 +208,7 @@ public final class EntryEditorViewModel: Identifiable {
         return try edited.validated()
     }
 
-    private func newEntry() throws -> TimeEntry {
+    private func newEntry(titled title: String) throws -> TimeEntry {
         if let problem = ManualEntry.problem(startedAt: startedAt, endedAt: endedAt, pauses: pauses, at: time.now) {
             throw problem
         }

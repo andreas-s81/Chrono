@@ -14,11 +14,14 @@ public struct ScheduleSettings: Sendable, Equatable {
     public var coreWindow: CoreWindow
     public var automation: Automation
     public var holidays: HolidaySettings
+    /// The title a new entry or session gets when none was typed; blank means the built-in "Work" (D24).
+    public var defaultTitle: String
 
     public init(
         activeDays: Set<Weekday>, weeklyTarget: Duration, distribution: Distribution, coreWindow: CoreWindow,
-        automation: Automation, holidays: HolidaySettings
+        automation: Automation, holidays: HolidaySettings, defaultTitle: String = ""
     ) {
+        self.defaultTitle = defaultTitle
         self.activeDays = activeDays
         self.weeklyTarget = weeklyTarget
         self.distribution = distribution

@@ -133,7 +133,7 @@ struct TagsScreenActionTests {
 
         await model.start(reading.id)
         await eventually { model.recordingTagID == reading.id }
-        #expect(try await stores.activeSession.load()?.title == "")
+        #expect(try await stores.activeSession.load()?.title == "Work")
 
         time.now = saturday.addingTimeInterval(45 * 60)
         await model.start(writing.id)

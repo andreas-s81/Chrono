@@ -61,7 +61,7 @@ public final class TagsScreenViewModel {
     public init(context: Context, presets: [String], defaults: UserDefaults = .standard) {
         let stores = context.stores
         feed = TagsFeed(stores: stores, days: context.days, time: context.time, calendar: context.calendar)
-        actions = TagsCatalogActions(tags: stores.tags, timer: context.timer)
+        actions = TagsCatalogActions(tags: stores.tags, timer: context.timer, settings: stores.settings)
         sessions = stores.activeSession
         self.presets = presets
         self.defaults = defaults

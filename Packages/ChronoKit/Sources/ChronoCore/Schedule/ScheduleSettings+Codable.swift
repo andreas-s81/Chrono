@@ -28,6 +28,8 @@ extension ScheduleSettings: Codable {
         var coreWindow: Window
         var automation: Automatic
         var holidays: Holiday
+        /// Absent when blank, and in what older versions stored.
+        var defaultTitle: String?
     }
 
     public init(from decoder: any Decoder) throws {
@@ -50,7 +52,8 @@ extension ScheduleSettings: Codable {
                     deduction: .minutes(stored.automation.lunch.deductionMinutes),
                     threshold: .minutes(stored.automation.lunch.thresholdMinutes)),
                 idleThreshold: idle, rhythm: rhythm),
-            holidays: HolidaySettings(region: stored.holidays.region, adjustsQuota: stored.holidays.adjustsQuota))
+            holidays: HolidaySettings(region: stored.holidays.region, adjustsQuota: stored.holidays.adjustsQuota),
+            defaultTitle: stored.defaultTitle ?? "")
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -69,7 +72,8 @@ extension ScheduleSettings: Codable {
                     deductionMinutes: automation.lunch.deduction.wholeMinutes,
                     thresholdMinutes: automation.lunch.threshold.wholeMinutes),
                 idleThresholdMinutes: automation.idleThreshold.rawValue, rhythm: automation.rhythm.rawValue),
-            holidays: .init(region: holidays.region, adjustsQuota: holidays.adjustsQuota))
+            holidays: .init(region: holidays.region, adjustsQuota: holidays.adjustsQuota),
+            defaultTitle: defaultTitle.isEmpty ? nil : defaultTitle)
         try stored.encode(to: encoder)
     }
 

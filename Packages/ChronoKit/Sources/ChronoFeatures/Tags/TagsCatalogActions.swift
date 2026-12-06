@@ -6,6 +6,7 @@ import os
 struct TagsCatalogActions: Sendable {
     let tags: any TagStore
     let timer: TimerService
+    let settings: any SettingsStore
 
     func setArchived(_ isArchived: Bool, tag: Tag) async throws {
         var updated = tag
@@ -25,9 +26,10 @@ struct TagsCatalogActions: Sendable {
         logger.notice("Reordered \(ids.count, privacy: .public) tags")
     }
 
-    /// Starts an untitled session on the tag, switching if one exists (spec tags D8).
+    /// Starts a session on the tag with the default title (schedule D24), switching if one exists (spec tags D8).
     func start(_ id: Tag.ID) async throws {
-        _ = try await timer.start(SessionDraft(tagIDs: [id]))
+        let title = await DefaultTitle.resolve("", settings: settings)
+        _ = try await timer.start(SessionDraft(title: title, tagIDs: [id]))
     }
 
     private var logger: Logger { LogCategory.tags.logger }

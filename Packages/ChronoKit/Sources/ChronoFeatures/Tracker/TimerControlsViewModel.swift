@@ -145,8 +145,11 @@ public final class TimerControlsViewModel {
 
     public func start() async {
         guard session == nil else { return }
-        let draft = SessionDraft(title: title, tagIDs: idleTagIDs)
+        let typed = title
         isTitleDirty = false
+        let resolved = await DefaultTitle.resolve(typed, settings: stores.settings)
+        guard session == nil else { return }
+        let draft = SessionDraft(title: resolved, tagIDs: idleTagIDs)
         await perform { try await timer.start(draft) }
     }
 
