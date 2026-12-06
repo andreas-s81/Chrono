@@ -12,9 +12,13 @@ Module-level design decisions live in each spec's "Decisions" table; this file l
   - a **`DispatchSemaphore`** in the quit hook (GCD, the foundation says structured concurrency only): data-portability D12;
   - the backup folder is **fixed inside the container** (no folder picker, no entitlement change): data-portability D1;
   - a new shell slot, **`ShellContent.sheet`** (app-shell's contract): command-palette D1;
-  - the **recording dot's pulse** against QA2 (see "Energy" below);
+  - the **recording dot's pulse** against QA2: resolved, the dot is held still (see "Energy" below);
   - the palette has **no commands** (command-palette D2).
 - **Do first:** the "Left for you to check" list at the bottom, starting with a restore and On Quit **on a copy of your data**.
+
+**Review outcome (2026-12-06):** you approved every decision in this file except the recording dot, where you chose to
+hold it still (done: see "Energy" below). Every **!** item stands as decided. The by-hand checks in "Left for you to
+check" are still open, and the specs still say "draft (written autonomously…)" until you change them.
 
 How to read it: **G** = a gate that was replaced, **D** = a decision of substance, **!** = please look at this one.
 
@@ -231,10 +235,11 @@ A change to `design-system`, outside any module's task list. CPU time of the Rel
 The tracker's pulsing recording dot kept animating after the window was closed. It now pulses only while its window
 can be seen (`ChronoDesign/Theme/WindowVisibility.swift`). The button glow loops too, but no screen uses it.
 
-**! A conflict I left for you:** the design wants a smooth pulse, and QA2 allows at most one UI update per second
-while a timer runs. With the window **visible** the pulse still costs about 8% of a core. The "after" figure for the
-open window was measured on a locked Mac, where a window counts as unseen, so it shows the cost without the pulse.
-Options: keep the pulse as designed, blink once a second, or hold the dot still.
+**Resolved (2026-12-06): the dot is held still.** The design wants a smooth pulse, QA2 allows at most one UI update per
+second while a timer runs, and with the window visible the pulse cost about 8% of a core. You chose the third option
+(keep, blink once a second, hold still). `StatusBadge` now draws a plain dot; `Motion.pulseDot`, `Opacity.pulseDotMinimum`,
+`WindowVisibility.swift` (its only user) and their tests were removed, and `SPEC-design-system.md` says so. The button
+glow (`pulseGlow`) stays; no screen uses it.
 
 ## Left for you to check
 
@@ -247,8 +252,6 @@ Options: keep the pulse as designed, blink once a second, or hold the dot still.
 - **timeline:** the "Unverified" list in `spec/SPEC-timeline.md`: `TimelineFlowTests` now passes; drag a block-sized area on a past day with the mouse and check the sheet opens with those times; press ⌥− and ⌥= (⌥⇧= types +) with a day selected; look at the grid at 15 and 30 minutes.
 
 - **UI flows could not check these:** the status item opens and closes the panel and Open Full Window works with the main window closed (menu-bar); the three Export menu items on Analytics; **VoiceOver on the segmented control** (a group of buttons now, not a picker) and on the analytics trend chart (one element, see the trade-off above). Listen to them.
-- **recording dot:** with the window visible and a session running, the dot on Live Tracker should pulse; close or
-  minimise the window and reopen it, and it should pulse again. Also in the menu-bar panel. Not seen by anyone yet.
 - **menu-bar:** the "Unverified" list in `spec/SPEC-menu-bar.md`, most important first: ⌥Space from another app opens
   the panel and it takes typing.
 

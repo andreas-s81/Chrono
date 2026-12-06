@@ -43,8 +43,6 @@ public enum Opacity {
     public static let glowRest = 0.25
     /// The glowing button's accent shadow at the top of its pulse.
     public static let glowPeak = 0.55
-    /// The recording dot at the bottom of its pulse.
-    public static let pulseDotMinimum = 0.4
     /// The fill of a timeline block the legend filter has set aside.
     public static let blockDimmed = 0.08
     /// The 1 pt highlight along a keycap's top edge.

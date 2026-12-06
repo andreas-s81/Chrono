@@ -81,25 +81,6 @@ struct LabelComponentTests {
         #expect(StatusBadge.State.idle.colorToken == \ColorValues.textMuted)
     }
 
-    @Test("Only a recording badge pulses, and only without Reduce Motion")
-    func badgePulse() {
-        #expect(StatusBadge.State.recording.shouldPulse(reduceMotion: false))
-        #expect(!StatusBadge.State.recording.shouldPulse(reduceMotion: true))
-        #expect(!StatusBadge.State.paused.shouldPulse(reduceMotion: false))
-        #expect(!StatusBadge.State.paused.shouldPulse(reduceMotion: true))
-        #expect(!StatusBadge.State.idle.shouldPulse(reduceMotion: false))
-        #expect(!StatusBadge.State.idle.shouldPulse(reduceMotion: true))
-    }
-
-    @Test("A badge that shouldn't pulse gets no animation")
-    func badgeAnimation() {
-        #expect(StatusBadge.State.recording.pulseAnimation(reduceMotion: true) == nil)
-        #expect(StatusBadge.State.paused.pulseAnimation(reduceMotion: false) == nil)
-        #expect(
-            StatusBadge.State.recording.pulseAnimation(reduceMotion: false)
-                == Motion.animation(Motion.pulseDot, reduceMotion: false))
-    }
-
     // MARK: Keycap
 
     @Test(

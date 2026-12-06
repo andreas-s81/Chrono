@@ -17,15 +17,8 @@ public enum Motion {
 
     /// The recording button's glow: 2.5 s ease-in-out, looping.
     public static let pulseGlow = Spec(duration: 2.5, curve: .easeInOut, repeatsForever: true)
-    /// The recording dot: 1.2 s ease-in-out, looping between full and the minimums below.
-    public static let pulseDot = Spec(duration: 1.2, curve: .easeInOut, repeatsForever: true)
     /// Hover and selection: 0.2 s ease-out.
     public static let standard = Spec(duration: 0.2, curve: .easeOut, repeatsForever: false)
-
-    /// The recording dot's opacity at the bottom of its pulse.
-    public static let pulseDotMinimumOpacity = Opacity.pulseDotMinimum
-    /// The recording dot's scale at the bottom of its pulse.
-    public static let pulseDotMinimumScale = 0.85
 
     /// The animation for `spec`, or `nil` when Reduce Motion is on, so pulses stay static at full opacity
     /// and changes apply at once.

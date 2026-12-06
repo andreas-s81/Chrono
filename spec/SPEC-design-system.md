@@ -94,12 +94,11 @@ Tag colours are user data, so they don't change with the theme.
   - `popover`: the menu bar popover, black at 50%, 24 pt radius.
 - **Motion:**
   - `pulseGlow`: 2.5 s ease-in-out loop on the recording button;
-  - `pulseDot`: 1.2 s loop, opacity 1 → 0.4 and scale 1 → 0.85, on the recording dot;
   - `standard`: 0.2 s ease-out for hover and selection.
 
-  With **Reduce Motion** on, the pulses become static (full opacity, no glow animation).
+  With **Reduce Motion** on, the glow pulse becomes static (no glow animation).
 
-  The recording dot also holds still while its window can't be seen (closed, minimised, hidden or covered), because a looping animation keeps drawing there (foundation QA2; added 2026-12-06, pending your review).
+  **The recording dot does not pulse** (decided 2026-12-06: a smooth pulse costs about 8% of a core while the window is visible, against QA2's one UI update per second). It is a still dot in the state's colour.
 - **Appearance:** both themes are dark. The theme modifier forces `.preferredColorScheme(.dark)`, so system light mode doesn't produce mixed native controls. Surfaces are flat colours, not window vibrancy, to match the design.
 
 ## Theme API
@@ -177,7 +176,7 @@ The per-screen designs, the theme `DESIGN.md` notes and the app icon arrived aft
 
 ### Adopted
 
-1. **`Opacity` scale** (foundation MN1), replacing the literal opacities in components: `disabled 0.4`, `hover 0.6`, `tintFill 0.2`, `tintBorder 0.35`, `glowRest 0.25`, `glowPeak 0.55`, `pulseDotMinimum 0.4`, `keycapHighlight 0.1`, and from revision 3 (2026-12-06) `chartMuted 0.45` for chart marks set back behind the others. `.tintFill` / `.tintBorder` read from it.
+1. **`Opacity` scale** (foundation MN1), replacing the literal opacities in components: `disabled 0.4`, `hover 0.6`, `tintFill 0.2`, `tintBorder 0.35`, `glowRest 0.25`, `glowPeak 0.55`, `keycapHighlight 0.1`, and from revision 3 (2026-12-06) `chartMuted 0.45` for chart marks set back behind the others. `.tintFill` / `.tintBorder` read from it.
 2. **Pill-shaped buttons.** Every per-screen design shows the timer and primary actions (Pause, Log Entry, Create Tag, the popover's Pause and Stop) as full-radius pills. `ChronoButtonStyle` gains `shape: .pill | .rounded`; `.pill` is the default for `.primary` and `.secondary`, `.rounded` (radius `lg`) stays for dense rows and sheets.
 3. **Recessed inputs.** Text and search fields sit in a well: `surfaceBase` fill, 1 pt `borderSubtle`, accent focus ring (`DESIGN.md` "Input Fields", matching the screens).
 4. **Keycaps with a top highlight:** `surfaceBase` fill, 1 pt top edge in `textPrimary` at `Opacity.keycapHighlight` (`DESIGN.md` "Keyboard Shortcut Badges"). The uppercase `label` style stays (resolved decision 4).

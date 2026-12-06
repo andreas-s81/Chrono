@@ -59,10 +59,10 @@ struct ScaleTests {
     func opacityScale() {
         let scale = [
             Opacity.disabled, Opacity.hover, Opacity.tintFill, Opacity.tintBorder, Opacity.glowRest, Opacity.glowPeak,
-            Opacity.pulseDotMinimum, Opacity.keycapHighlight, Opacity.chartMuted,
+            Opacity.keycapHighlight, Opacity.chartMuted,
         ]
 
-        #expect(scale == [0.4, 0.6, 0.2, 0.35, 0.25, 0.55, 0.4, 0.1, 0.45])
+        #expect(scale == [0.4, 0.6, 0.2, 0.35, 0.25, 0.55, 0.1, 0.45])
     }
 
     @Test("No component sets a literal opacity: they all read the Opacity scale")
