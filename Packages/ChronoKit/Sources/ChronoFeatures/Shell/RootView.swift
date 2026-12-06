@@ -15,7 +15,7 @@ public struct RootView: View {
     }
 
     public var body: some View {
-        let colors = model.theme.colors
+        let colors = model.theme.design.colors
         NavigationSplitView {
             SidebarView(
                 selectedRoute: model.selectedRoute, content: content, canAddTag: model.isEnabled(.newTag),
@@ -43,7 +43,7 @@ public struct RootView: View {
         } message: {
             Text(ShellStrings.themeSaveFailedMessage(model.saveError ?? ""))
         }
-        .chronoTheme(model.theme)
+        .chronoTheme(model.theme.design)
         .task { await model.load() }
     }
 

@@ -167,7 +167,7 @@ public struct ShellActionHandler {
 
 ## Theme and Remembered State
 
-- **Theme:** stored through `SettingsStore` under `SettingKey.appearanceTheme` (`"appearance.theme"`) as a `ThemeID` (JSON string, for example `"tokyoNight"`). It loads in a `.task` when the window appears. Until the load finishes, the window uses Obsidian; the store is in-process, so this is normally within the first frame.
+- **Theme:** stored through `SettingsStore` under `SettingKey.appearanceTheme` (`"appearance.theme"`) as an `AppearanceTheme` (JSON string, for example `"tokyoNight"`). *Revision 3, 2026-12-06:* `AppearanceTheme` is ChronoCore's enum of the user's choice, with the same raw values as design-system's `ThemeID`, so stored values carry over. `RootViewModel` holds an `AppearanceTheme` and doesn't import ChronoDesign (NFR AR2); the views map it to a `ChronoTheme` with exhaustive switches both ways, so a theme added on one side only doesn't compile. It loads in a `.task` when the window appears. Until the load finishes, the window uses Obsidian; the store is in-process, so this is normally within the first frame.
   - Missing key: Obsidian, nothing written.
   - Unreadable value (`.unreadableSetting`) or any other read error: Obsidian, an error logged, and the stored value **left as it is** until the user picks a theme.
   - Choosing a theme applies it at once, then saves it. If the save fails, the theme stays applied for this session and an alert says "Chrono couldn't save the theme" with the error. No silent `try?`.

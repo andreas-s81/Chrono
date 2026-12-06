@@ -49,20 +49,46 @@ public struct Tag: Identifiable, Sendable, Equatable, Codable {
     /// Returns a normalized copy (trimmed, NFC-composed name) or throws the first rule broken.
     public func validated() throws(TagValidationError) -> Tag {
         var copy = self
+        copy.name = try Self.validatedName(name)
+        try Self.validateColor(colorHex)
+        copy.shortCode = try ShortCode.normalized(shortCode)
+        copy.summary = try Self.validatedSummary(summary)
+        copy.kind = try Self.validatedKind(kind)
+        try Self.validateWeeklyTarget(weeklyTarget)
+        return copy
+    }
+
+    // MARK: One field at a time
+    // `validated()` stops at the first rule broken; a form checks each field on its own with these, so every field
+    // gets its message. Short codes: `ShortCode.normalized(_:)`.
+
+    /// The name trimmed and NFC-composed, or the rule it breaks.
+    public static func validatedName(_ name: String) throws(TagValidationError) -> String {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
         guard !name.isEmpty else { throw .emptyName }
-        guard name.count <= Self.maximumNameLength else { throw .nameTooLong(maximum: Self.maximumNameLength) }
-        guard name.unicodeScalars.allSatisfy(Self.allowedNameScalars.contains) else {
-            throw .invalidNameCharacters
-        }
+        guard name.count <= maximumNameLength else { throw .nameTooLong(maximum: maximumNameLength) }
+        guard name.unicodeScalars.allSatisfy(allowedNameScalars.contains) else { throw .invalidNameCharacters }
+        return name
+    }
+
+    /// `#rrggbb`.
+    public static func validateColor(_ colorHex: String) throws(TagValidationError) {
         guard colorHex.wholeMatch(of: /#[0-9A-Fa-f]{6}/) != nil else { throw .invalidColor }
-        copy.name = name
-        copy.shortCode = try ShortCode.normalized(shortCode)
-        copy.summary = try Self.trimmed(
-            summary, maximum: Self.maximumSummaryLength, error: { .summaryTooLong(maximum: $0) })
-        copy.kind = try Self.trimmed(kind, maximum: Self.maximumKindLength, error: { .kindTooLong(maximum: $0) })
-        if let weeklyTarget, !TagTarget.isValid(weeklyTarget) { throw .weeklyTargetOutOfRange }
-        return copy
+    }
+
+    /// The description trimmed, `nil` when empty.
+    public static func validatedSummary(_ summary: String?) throws(TagValidationError) -> String? {
+        try trimmed(summary, maximum: maximumSummaryLength, error: { .summaryTooLong(maximum: $0) })
+    }
+
+    /// The type trimmed, `nil` when empty.
+    public static func validatedKind(_ kind: String?) throws(TagValidationError) -> String? {
+        try trimmed(kind, maximum: maximumKindLength, error: { .kindTooLong(maximum: $0) })
+    }
+
+    /// No target, or one `TagTarget` allows.
+    public static func validateWeeklyTarget(_ target: Duration?) throws(TagValidationError) {
+        if let target, !TagTarget.isValid(target) { throw .weeklyTargetOutOfRange }
     }
 
     /// `text` trimmed, `nil` when empty, or `error(maximum)` when longer than `maximum` characters.

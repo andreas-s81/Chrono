@@ -24,7 +24,7 @@ Done looks like this:
 - screen layouts;
 - the sidebar (`app-shell`);
 - the timeline grid and charts (`timeline`, `analytics`);
-- **saving** the chosen theme (`app-shell` stores a `ThemeID` through `SettingsStore`);
+- **saving** the chosen theme (`app-shell` stores ChronoCore's `AppearanceTheme` through `SettingsStore` and maps it to a `ThemeID`; ChronoDesign depends on nothing);
 - duration formatting, such as `01:42:24` or `5h 24m` (`timer-core`, in `ChronoCore`).
 
 ## Tokens

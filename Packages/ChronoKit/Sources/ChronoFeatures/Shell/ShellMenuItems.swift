@@ -1,3 +1,4 @@
+import ChronoCore
 import ChronoDesign
 import SwiftUI
 
@@ -44,16 +45,16 @@ struct ThemeMenuPicker: View {
 
     var body: some View {
         Picker(ShellStrings.themeMenu, selection: selection) {
-            ForEach(ThemeID.allCases, id: \.self) { id in
+            ForEach(AppearanceTheme.allCases, id: \.self) { id in
                 Text(id.menuTitle).tag(id)
             }
         }
         .disabled(model == nil)
     }
 
-    private var selection: Binding<ThemeID> {
+    private var selection: Binding<AppearanceTheme> {
         Binding(
-            get: { model?.theme.id ?? .obsidian },
+            get: { model?.theme ?? .obsidian },
             set: { id in
                 guard let model else { return }
                 Task { await model.choose(id) }

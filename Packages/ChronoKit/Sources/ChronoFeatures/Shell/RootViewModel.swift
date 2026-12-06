@@ -1,5 +1,4 @@
 import ChronoCore
-import ChronoDesign
 import Foundation
 import Observation
 import os
@@ -11,13 +10,13 @@ import os
 public final class RootViewModel {
     /// The `UserDefaults` key holding the last route's raw value (declared in `DefaultsKey`).
     public static let lastRouteKey = DefaultsKey.lastRoute
-    /// Where the chosen `ThemeID` is stored (declared on `SettingKey`).
+    /// Where the chosen `AppearanceTheme` is stored (declared on `SettingKey`).
     public static let themeKey = SettingKey.appearanceTheme
 
     /// The app's name: the window title and Window › Chrono.
     public let title = ShellStrings.appName
-    /// The active theme. Obsidian until `load()` reads the stored choice.
-    public private(set) var theme: ChronoTheme = .obsidian
+    /// The chosen theme; the views draw its `ChronoTheme`. Obsidian until `load()` reads the stored choice.
+    public private(set) var theme: AppearanceTheme = .obsidian
     /// Why the last theme choice couldn't be saved, shown as an alert until dismissed.
     public private(set) var saveError: String?
     /// The screen the window shows. Starts on the last route, or Live Tracker.
@@ -49,9 +48,9 @@ public final class RootViewModel {
     /// and stays stored as it is until the user picks a theme.
     public func load() async {
         do {
-            let stored = try await settings.value(ThemeID.self, for: Self.themeKey)
+            let stored = try await settings.value(AppearanceTheme.self, for: Self.themeKey)
             if let stored, !hasChosenTheme {
-                theme = .theme(for: stored)
+                theme = stored
             }
         } catch {
             logger.error(
@@ -59,13 +58,13 @@ public final class RootViewModel {
         }
     }
 
-    /// Applies `id` at once, then saves it. If saving fails, the theme stays for this session and `saveError`
+    /// Applies `choice` at once, then saves it. If saving fails, the theme stays for this session and `saveError`
     /// says why.
-    public func choose(_ id: ThemeID) async {
+    public func choose(_ choice: AppearanceTheme) async {
         hasChosenTheme = true
-        theme = .theme(for: id)
+        theme = choice
         do {
-            try await settings.setValue(id, for: Self.themeKey)
+            try await settings.setValue(choice, for: Self.themeKey)
         } catch {
             logger.error("Couldn't save the theme: \(String(describing: error), privacy: .private)")
             saveError = ErrorStrings.reason(error)
@@ -74,7 +73,7 @@ public final class RootViewModel {
 
     /// Switches to the other theme.
     public func toggleTheme() async {
-        await choose(theme.id == .obsidian ? .tokyoNight : .obsidian)
+        await choose(theme == .obsidian ? .tokyoNight : .obsidian)
     }
 
     /// Clears `saveError` once the alert is dismissed.

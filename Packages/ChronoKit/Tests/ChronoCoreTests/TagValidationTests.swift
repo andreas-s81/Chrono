@@ -95,3 +95,34 @@ struct TagFieldValidationTests {
         #expect(ShortCode.lengthRange == 2...4)
     }
 }
+
+/// One field at a time, for forms that show every field's message (`validated()` stops at the first).
+@Suite("Tag validation, one field at a time")
+struct TagSingleFieldTests {
+    @Test("Each field's check gives the field's error, with no other field involved")
+    func fieldErrors() {
+        #expect(throws: TagValidationError.emptyName) { try Tag.validatedName("  ") }
+        #expect(throws: TagValidationError.invalidNameCharacters) { try Tag.validatedName("deep work") }
+        #expect(throws: TagValidationError.nameTooLong(maximum: 40)) {
+            try Tag.validatedName(String(repeating: "a", count: 41))
+        }
+        #expect(throws: TagValidationError.invalidColor) { try Tag.validateColor("ff6b35") }
+        #expect(throws: TagValidationError.summaryTooLong(maximum: 200)) {
+            try Tag.validatedSummary(String(repeating: "s", count: 201))
+        }
+        #expect(throws: TagValidationError.kindTooLong(maximum: 24)) {
+            try Tag.validatedKind(String(repeating: "k", count: 25))
+        }
+        #expect(throws: TagValidationError.weeklyTargetOutOfRange) { try Tag.validateWeeklyTarget(.minutes(45)) }
+    }
+
+    @Test("Valid fields come back normalized, as validated() stores them")
+    func normalized() throws {
+        #expect(try Tag.validatedName("  deep-work ") == "deep-work")
+        #expect(try Tag.validatedSummary("  ") == nil)
+        #expect(try Tag.validatedKind(" Ops ") == "Ops")
+        try Tag.validateColor("#FF6B35")
+        try Tag.validateWeeklyTarget(nil)
+        try Tag.validateWeeklyTarget(.hours(2))
+    }
+}

@@ -33,7 +33,7 @@ struct ShellToolbar: ToolbarContent {
             }
             .buttonStyle(.chronoIcon())
             .help(ShellStrings.switchTheme)
-            .accessibilityValue(model.theme.id.menuTitle)
+            .accessibilityValue(model.theme.menuTitle)
             .accessibilityIdentifier(ShellAccessibilityID.themeToggle)
         }
     }
@@ -66,15 +66,5 @@ public enum TodayTitle {
         let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
             .month(.abbreviated).day()
         return ShellStrings.today(date.formatted(style))
-    }
-}
-
-extension ThemeID {
-    /// The theme's full name, as View › Theme lists it and the theme toggle reads it.
-    public var menuTitle: String {
-        switch self {
-        case .obsidian: ShellStrings.obsidianChrono
-        case .tokyoNight: ShellStrings.tokyoNightStorm
-        }
     }
 }

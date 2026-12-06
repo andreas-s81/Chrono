@@ -10,8 +10,8 @@ import Testing
 @MainActor
 @Suite("Shell rendering")
 struct ShellRenderingTests {
-    @Test("The root view lays out and draws on every route in both themes", arguments: ThemeID.allCases)
-    func rootViewDraws(theme: ThemeID) async throws {
+    @Test("The root view lays out and draws on every route in both themes", arguments: AppearanceTheme.allCases)
+    func rootViewDraws(theme: AppearanceTheme) async throws {
         let scratch = try ScratchDefaults()
         for route in ShellRoute.allCases {
             let model = RootViewModel(settings: InMemoryStores().settings, defaults: scratch.defaults)
@@ -25,8 +25,8 @@ struct ShellRenderingTests {
         }
     }
 
-    @Test("Every slot draws in its place, in both themes", arguments: ThemeID.allCases)
-    func filledSlotsDraw(theme: ThemeID) async throws {
+    @Test("Every slot draws in its place, in both themes", arguments: AppearanceTheme.allCases)
+    func filledSlotsDraw(theme: AppearanceTheme) async throws {
         let scratch = try ScratchDefaults()
         var content = ShellContent()
         content.screens[.tracker] = { AnyView(Text("Stub tracker screen")) }
@@ -50,8 +50,10 @@ struct ShellRenderingTests {
         }
     }
 
-    @Test("In a window, the root view builds its toolbar and draws it in both themes", arguments: ThemeID.allCases)
-    func rootViewToolbarInWindow(theme: ThemeID) async throws {
+    @Test(
+        "In a window, the root view builds its toolbar and draws it in both themes", arguments: AppearanceTheme.allCases
+    )
+    func rootViewToolbarInWindow(theme: AppearanceTheme) async throws {
         let scratch = try ScratchDefaults()
         let model = RootViewModel(settings: InMemoryStores().settings, defaults: scratch.defaults)
         await model.choose(theme)

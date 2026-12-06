@@ -51,7 +51,7 @@ struct MenuBarRenderingTests {
     @Test("Idle, running, paused, each question and a failure", arguments: ThemeID.allCases)
     func panel(theme: ThemeID) async throws {
         let rig = try await Rig()
-        await rig.shell.choose(theme)
+        await rig.shell.choose(theme.appearance)
         let controls = rig.controls
         try draw(rig.panel(), named: "idle", theme: theme)
 

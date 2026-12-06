@@ -30,7 +30,7 @@ public struct MenuBarPanel: View {
     }
 
     public var body: some View {
-        let theme = shell.theme
+        let theme = shell.theme.design
         let shape = RoundedRectangle(cornerRadius: Radius.xxl, style: .continuous)
         VStack(alignment: .leading, spacing: Spacing.lg) {
             PanelHeader(controls: controls, keycap: shortcut.keycap, openWindow: openWindow) {

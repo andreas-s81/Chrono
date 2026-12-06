@@ -120,13 +120,13 @@ struct ShellRouteTests {
 struct ThemeNameTests {
     @Test("Each theme has its full name")
     func names() {
-        #expect(ThemeID.obsidian.menuTitle == "Obsidian Chrono")
-        #expect(ThemeID.tokyoNight.menuTitle == "Tokyo Night Storm")
+        #expect(AppearanceTheme.obsidian.menuTitle == "Obsidian Chrono")
+        #expect(AppearanceTheme.tokyoNight.menuTitle == "Tokyo Night Storm")
     }
 
-    @Test("The menu gives each theme its full name, in the order of ThemeID")
+    @Test("The menu gives each theme its full name, in the order of AppearanceTheme")
     func menuTitles() {
-        #expect(ThemeID.allCases.map(\.menuTitle) == ["Obsidian Chrono", "Tokyo Night Storm"])
+        #expect(AppearanceTheme.allCases.map(\.menuTitle) == ["Obsidian Chrono", "Tokyo Night Storm"])
     }
 }
 

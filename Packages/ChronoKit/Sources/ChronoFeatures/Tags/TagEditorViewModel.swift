@@ -33,8 +33,6 @@ public final class TagEditorViewModel: Identifiable {
     private let existing: [Tag]
     private let store: any TagStore
     private let locale: Locale
-    /// Any valid colour, for checking one field on its own: the first preset.
-    private let probeColor: String
 
     /// `existing` is every tag, archived ones included: for the default colour, kind suggestions, the next sort
     /// position and naming the owner of a taken short code.
@@ -46,7 +44,6 @@ public final class TagEditorViewModel: Identifiable {
         self.store = store
         self.locale = locale
         self.presets = presets
-        probeColor = presets.first ?? ""
         kindSuggestions = Array(Set(existing.compactMap(\.kind))).sorted()
         switch mode {
         case .create:
@@ -115,20 +112,25 @@ public final class TagEditorViewModel: Identifiable {
     public var nameError: String? {
         if let savedNameError { return savedNameError }
         guard !name.isEmpty else { return nil }  // empty: Save is disabled, nothing to explain yet
-        return Self.message(for: Self.check { Tag(name: name, colorHex: probeColor, sortOrder: 0) })
+        return Self.message(for: Self.check { () throws(TagValidationError) in _ = try Tag.validatedName(name) })
     }
 
     public var shortCodeError: String? {
         if let savedCodeError { return savedCodeError }
-        return Self.message(for: Self.check { probe(shortCode: shortCode) })
+        return Self.message(
+            for: Self.check { () throws(TagValidationError) in _ = try ShortCode.normalized(shortCode) })
     }
 
-    public var kindError: String? { Self.message(for: Self.check { probe(kind: kind) }) }
-    public var summaryError: String? { Self.message(for: Self.check { probe(summary: summary) }) }
+    public var kindError: String? {
+        Self.message(for: Self.check { () throws(TagValidationError) in _ = try Tag.validatedKind(kind) })
+    }
+    public var summaryError: String? {
+        Self.message(for: Self.check { () throws(TagValidationError) in _ = try Tag.validatedSummary(summary) })
+    }
 
     public var targetError: String? {
         guard let target = parsedTarget else { return TagsStrings.targetInvalid }
-        return Self.message(for: Self.check { probe(weeklyTarget: target) })
+        return Self.message(for: Self.check { () throws(TagValidationError) in try Tag.validateWeeklyTarget(target) })
     }
 
     public var canSave: Bool {
@@ -182,19 +184,12 @@ public final class TagEditorViewModel: Identifiable {
     // MARK: Rules
 
     private static let placeholderLength = 3
-    private func probe(
-        shortCode: String? = nil, summary: String? = nil, kind: String? = nil, weeklyTarget: Duration? = nil
-    ) -> Tag {
-        Tag(
-            name: "probe", colorHex: probeColor, sortOrder: 0, shortCode: shortCode, summary: summary, kind: kind,
-            weeklyTarget: weeklyTarget)
-    }
 
-    /// The validation error of one field, checked on its own so every field gets its message (`validated()`
-    /// stops at the first).
-    private static func check(_ make: () -> Tag) -> TagValidationError? {
+    /// The validation error of one field, checked on its own with ChronoCore's per-field rules so every field gets
+    /// its message (`validated()` stops at the first).
+    private static func check(_ rule: () throws(TagValidationError) -> Void) -> TagValidationError? {
         do {
-            _ = try make().validated()
+            try rule()
             return nil
         } catch {
             return error
