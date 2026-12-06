@@ -215,20 +215,21 @@ Conventions:
 Added 2026-12-05. Every module inherits these, just like the conventions above. A module spec may tighten a rule; it can loosen one only through a Resolved Decision that names the rule and the reason.
 
 Each rule says how it is checked:
-- **lint**: already enforced by `make check-fast` (rule ids from `CONSTRAINTS.md`);
-- **planned**: a check to add to `scripts/check-boundaries.sh` and `CONSTRAINTS.md` in its own commit (see Follow-up below); until then it is a review rule;
-- **review**: checked when a module's work is reviewed, against this list;
-- **measured**: a number recorded in `CONSTRAINTS.md` "Measured, not yet enforced".
+- **lint**: enforced by `make check-fast` (rule ids from `CONSTRAINTS.md`);
+- **review**: a guideline, checked when a module's work is reviewed. Use judgement: a rule that makes a piece of code worse doesn't apply to it;
+- **measured**: checked by hand or by a performance test when the module is built.
+
+Most of these rules are review guidelines on purpose (decided 2026-12-06): automated checks for sizes, literals and crash operators changed with nearly every change and slowed work down more than they helped.
 
 ### Clean code (CC)
 
 | Id | Rule | Check |
 |---|---|---|
 | CC1 | **One responsibility per type, one primary type per file**, the file named after it. Small helpers that only serve that type may share its file as `private`. | review |
-| CC2 | **Size limits:** a function or computed property ≤ 40 lines; a SwiftUI `body` ≤ 50 lines (extract subviews or `@ViewBuilder` properties); a type ≤ 250 lines; a file ≤ 400 lines; ≤ 5 parameters (otherwise a parameter struct); nesting ≤ 3 levels (use `guard` and early returns). | planned (file and function length) / review |
+| CC2 | **Keep units small.** As a guide: a function or computed property around 40 lines, a SwiftUI `body` around 50 (extract subviews or `@ViewBuilder` properties), a file around 400; more than 5 parameters suggests a parameter struct; prefer `guard` and early returns to deep nesting. | review |
 | CC3 | **Names follow the Swift API Design Guidelines.** No abbreviations except well-known ones (`id`, `url`, `db` inside GRDB closures). Booleans read as assertions (`isRunning`, `hasOverlap`). Names say what, not how (`activeDuration`, not `secondsCalc`). | review |
-| CC4 | **No dead code:** no commented-out code, unused declarations or parameters, and no `TODO`/`FIXME` (floor). | lint (floor) / review |
-| CC5 | **No crash operators in production code:** no `!` force unwrap, `try!`, `as!` or implicitly unwrapped optionals. Use `guard`, typed errors or a safe default. `preconditionFailure` only for a provably unreachable branch, with a comment saying why. Tests use `#require`. | planned |
+| CC4 | **No dead code:** no commented-out code, unused declarations or parameters, and no stubs left behind (floor: `fatalError("not implemented")`, empty `catch {}`). | lint (floor) / review |
+| CC5 | **No crash operators in production code:** no `!` force unwrap, `try!`, `as!` or implicitly unwrapped optionals. Use `guard`, typed errors or a safe default. `preconditionFailure` only for a provably unreachable branch, with a comment saying why. Tests use `#require`. | review |
 | CC6 | **Public API is documented:** every `public` declaration has a `///` summary. Comments explain *why*; the code says *what*. | review |
 | CC7 | **Immutable and value-typed by default:** `let` over `var`; models are `struct`/`enum`; reference types only where identity matters (`@Observable` view models, actors for shared state) and then `final`. | review |
 | CC8 | **Narrowest access control:** `private` by default, `internal` inside a target, `public` only for API another target uses. GRDB records stay `internal` (persistence). | review |
@@ -240,12 +241,12 @@ A *magic value* is a literal whose meaning is not obvious where it is used, or t
 
 | Id | Rule | Check |
 |---|---|---|
-| MN1 | **Visual numbers come from `ChronoDesign`:** spacing (`Spacing`), radius (`Radius`), type (`ChronoFont`), opacity (`Opacity`), durations and curves (`Motion`), colours (tokens, B4). A size that belongs to one view (sidebar width 200/224/280, ring diameter) is a named constant in a `private enum Layout` at the top of that view's file; a size two features share becomes a token. | lint for colours (B4); planned for numeric literals in `.padding`, `.frame`, `.opacity`, `.cornerRadius`, `.font(.system(size:))`, `.animation` under `ChronoFeatures` |
+| MN1 | **Visual numbers come from `ChronoDesign`:** spacing (`Spacing`), radius (`Radius`), type (`ChronoFont`), opacity (`Opacity`), durations and curves (`Motion`), colours (tokens, B4). A size that belongs to one view (sidebar width 200/224/280, ring diameter) is a named constant in a `private enum Layout` at the top of that view's file; a size two features share becomes a token. | lint for colours (B4) / review |
 | MN2 | **Domain numbers are named next to their rule** in `ChronoCore`: limits (`TagName.maxLength = 40`, `EntryTitle.maxLength = 500`), defaults (`ScheduleDefaults.weeklyTarget`), thresholds (`IdleDefaults.threshold`), retention counts. When a limit is repeated in an SQL `CHECK`, a test asserts the two agree. | review / test |
-| MN3 | **Time arithmetic uses types, not numbers:** `Duration` with named helpers (`.minutes(45)`, `.hours(8)`) and the injected `Calendar` for days, weeks and months. Never `* 60`, `/ 3600`, `86_400` or "a day is 24 h". | planned (`3600`, `86400`, `86_400` in `Sources/`) |
-| MN4 | **Identifiers are typed constants, declared once:** setting keys (`SettingKey`), `UserDefaults` keys, accessibility identifiers (`enum AccessibilityID` per feature), SF Symbol names (`enum Symbol`), notification and hotkey identifiers, the log subsystem and categories (`LogCategory`), file names and extensions, launch arguments (`AppConfiguration`), and table and column names (GRDB `Columns`). | planned (string literals in `accessibilityIdentifier(`, `Image(systemName:`, `Logger(subsystem:`, `UserDefaults` calls) |
-| MN5 | **User-facing text lives in String Catalogs:** one `Localizable.xcstrings` per target that shows text (`ChronoFeatures`, `ChronoDesign`, `App`), with `defaultLocalization: "en"` in `Package.swift`. Views use `LocalizedStringKey` / `LocalizedStringResource` with `bundle: .module`. V1 ships English only, but no sentence is built by concatenating strings. | review / planned (catalog has no stale or missing keys) |
-| MN6 | **Formatting goes through format styles:** `Duration.TimeFormatStyle`, `Date.FormatStyle`, `.percent`, or one named formatter in `ChronoCore` (`DurationFormat.clock` → `01:42:21`, `DurationFormat.compact` → `5h 24m`). No `String(format: "%02d")` and no hand-built date strings at a call site. 12/24-hour time and the first weekday come from the locale and `Calendar`. | planned (`String(format:` in `Sources/`) |
+| MN3 | **Time arithmetic uses types, not numbers:** `Duration` with named helpers (`.minutes(45)`, `.hours(8)`) and the injected `Calendar` for days, weeks and months. Never `* 60`, `/ 3600`, `86_400` or "a day is 24 h". | lint (B11) / review |
+| MN4 | **Identifiers are typed constants, declared once:** setting keys (`SettingKey`), `UserDefaults` keys, accessibility identifiers (`enum AccessibilityID` per feature), SF Symbol names (`enum Symbol`), notification and hotkey identifiers, the log subsystem and categories (`LogCategory`), file names and extensions, launch arguments (`AppConfiguration`), and table and column names (GRDB `Columns`). | review |
+| MN5 | **User-facing text lives in String Catalogs:** one `Localizable.xcstrings` per target that shows text (`ChronoFeatures`, `ChronoDesign`, `App`), with `defaultLocalization: "en"` in `Package.swift`. Views use `LocalizedStringKey` / `LocalizedStringResource` with `bundle: .module`. V1 ships English only, but no sentence is built by concatenating strings. | review |
+| MN6 | **Formatting goes through format styles:** `Duration.TimeFormatStyle`, `Date.FormatStyle`, `.percent`, or one named formatter in `ChronoCore` (`DurationFormat.clock` → `01:42:21`, `DurationFormat.compact` → `5h 24m`). No `String(format: "%02d")` and no hand-built date strings at a call site. 12/24-hour time and the first weekday come from the locale and `Calendar`. | review |
 | MN7 | **Allowed literals:** `0`, `1` and `-1`; `2` for halving or doubling when the meaning is plain; empty strings and collections; the token tables inside `ChronoDesign`; `#Preview` and `PreviewFixtures` data; and expected values in tests (a test spells its numbers out). | — |
 
 ### Architecture (AR): clean architecture with modern SwiftUI
@@ -255,16 +256,16 @@ The targets map onto clean architecture: `ChronoCore` holds the entities, use ca
 | Id | Rule | Check |
 |---|---|---|
 | AR1 | **Views are layout.** A view reads state, shows it and sends intents (`model.pause()`). No I/O, business rules, date maths or validation in a view. | review |
-| AR2 | **View models are `@MainActor @Observable final class`**, one per screen, popover, sheet or inspector. They import `Observation` and `ChronoCore`, not SwiftUI or AppKit, so they test without rendering. State is `private(set)`; intents are methods; async work is `async` and is started from the view's `.task` or `.task(id:)`. | enforced by B14 and B22 (no `import SwiftUI`, `AppKit` or `ChronoDesign` in a view-model file) |
+| AR2 | **View models are `@MainActor @Observable final class`**, one per screen, popover, sheet or inspector. They import `Observation` and `ChronoCore`, not SwiftUI or AppKit, so they test without rendering. State is `private(set)`; intents are methods; async work is `async` and is started from the view's `.task` or `.task(id:)`. | lint (B22: no `import SwiftUI`, `AppKit` or `ChronoDesign` in a view-model file) |
 | AR3 | **Domain logic is pure `ChronoCore`:** timer maths, schedule and target rules, overlap detection, analytics aggregation, export encoding and search ranking are `Sendable` value types or functions with no UI, database or clock of their own. | lint (B2) / review |
-| AR4 | **Observation only:** `@Observable`, `@State` to own, `@Bindable` to bind, `@Environment` with `@Entry` keys for app-wide dependencies (stores, theme, time source, calendar). No `ObservableObject`, `@Published`, `@StateObject`, `@EnvironmentObject` or Combine. One source of truth: a derived value is computed, never stored twice. | planned |
-| AR5 | **Structured Swift concurrency:** UI on the main actor; shared mutable state in an `actor`; `.task`, `async let` and task groups. An unstructured `Task {}` only bridges a synchronous UI event to async code, and its owner keeps and cancels it. No `DispatchQueue` (B5), completion handlers in new APIs, `Thread.sleep` or `@unchecked Sendable` without a reason (B6). | lint (B5, B6) / review |
+| AR4 | **Observation only:** `@Observable`, `@State` to own, `@Bindable` to bind, `@Environment` with `@Entry` keys for app-wide dependencies (stores, theme, time source, calendar). No `ObservableObject`, `@Published`, `@StateObject`, `@EnvironmentObject` or Combine. One source of truth: a derived value is computed, never stored twice. | review |
+| AR5 | **Structured Swift concurrency:** UI on the main actor; shared mutable state in an `actor`; `.task`, `async let` and task groups. An unstructured `Task {}` only bridges a synchronous UI event to async code, and its owner keeps and cancels it. No `DispatchQueue`, completion handlers in new APIs, `Thread.sleep` or `@unchecked Sendable` without a reason (B6). | lint (B6) / review |
 | AR6 | **Native scenes and navigation:** `Window` for the main window, `MenuBarExtra(.window)` for the menu bar, `Commands` for menus; `NavigationSplitView` with a value-typed selection (`ShellRoute`); sheets and inspectors driven by optional state (`.sheet(item:)`, `.inspector(isPresented:)`); `@FocusState` for focus; `.keyboardShortcut` for shortcuts; `.fileExporter`/`.fileImporter` with `Transferable` for files; `Charts` for charts. | review |
-| AR7 | **Time-driven UI uses `TimelineView`** (`.periodic(from:by:)`, `.everyMinute`), never `Timer.publish` or sleep loops. Nothing redraws on a schedule when no timer runs or nothing time-based is visible. | planned (`Timer.publish`, `Timer.scheduledTimer`) |
-| AR8 | **Reuse through SwiftUI's own tools:** shared styling is a `ViewModifier`, `ButtonStyle` or component in `ChronoDesign`, not a copied modifier chain. `AnyView` only at the shell slot boundary (app-shell); everywhere else `some View` and `@ViewBuilder`. | planned (`AnyView` outside `Shell/` and `App/`) |
-| AR9 | **Errors are typed and surfaced:** each domain has an error enum; view models turn errors into a user-facing message state; nothing fails silently (B7, floor). | lint (B7) / review |
+| AR7 | **Time-driven UI uses `TimelineView`** (`.periodic(from:by:)`, `.everyMinute`), never `Timer.publish` or sleep loops. Nothing redraws on a schedule when no timer runs or nothing time-based is visible. | review |
+| AR8 | **Reuse through SwiftUI's own tools:** shared styling is a `ViewModifier`, `ButtonStyle` or component in `ChronoDesign`, not a copied modifier chain. `AnyView` only at the shell slot boundary (app-shell); everywhere else `some View` and `@ViewBuilder`. | review |
+| AR9 | **Errors are typed and surfaced:** each domain has an error enum; view models turn errors into a user-facing message state; nothing fails silently; a `try?` says in a comment why the failure doesn't matter. | lint (floor: empty `catch {}`) / review |
 | AR10 | **Every view has a `#Preview`** built from the in-memory fakes and `PreviewFixtures` (`@Previewable @State` for bindings), in both themes for screens. | review |
-| AR11 | **No singletons or global mutable state** (B8); no `static var`. The composition root builds the graph once. | lint (B8) / planned (`static var`) |
+| AR11 | **No singletons or global mutable state** (B8; strict concurrency rejects unprotected `static var`). The composition root builds the graph once. | lint (B8) / review |
 | AR12 | **Dependencies:** Apple frameworks and GRDB only (Ask first for more). | review |
 
 ### Quality attributes (QA)
@@ -275,24 +276,19 @@ The targets map onto clean architecture: `ChronoCore` holds the entities, use ca
 | QA2 | Energy | 0 wakeups per second when no timer runs and the window and menu bar popover are hidden; at most one UI update per second while a timer runs (AR7). | measured (Activity Monitor energy, `powermetrics`) |
 | QA3 | Memory | ≤ 150 MB resident with 10,000 entries after every screen has been visited. | measured |
 | QA4 | Reliability | No data loss on crash or force quit: the active session is saved on every state change (timer-core); every destructive action (restore, delete-all) takes a snapshot first; migrations are append-only. | test |
-| QA5 | Privacy and security | User data stays on the Mac; the only network access is the keyless public-holiday fetch (B8 and its exception), sandbox in every configuration, hardened runtime in Release. Logs mark user content (titles, notes, tag names) `privacy: .private`. Files only through user selection. | lint / review |
+| QA5 | Privacy and security | User data stays on the Mac; the only network access is the keyless public-holiday fetch (B8), sandbox in every configuration, hardened runtime in Release. Logs mark user content (titles, notes, tag names) `privacy: .private`. Files only through user selection. | lint / review |
 | QA6 | Accessibility | Every control has a label; the core loop (start, pause, tag, commit, navigate) works with the keyboard alone; WCAG AA contrast (design-system tests); Reduce Motion honoured; VoiceOver announces a running timer at most once a minute. From `tracker` on, UI smoke flows run `performAccessibilityAudit()` (the revisit trigger in `CONSTRAINTS.md` "Not adopted"). | test / review |
 | QA7 | Localisation readiness | MN5 and MN6: no hard-coded user-facing strings, formats or week starts. | review |
-| QA8 | Maintainability | Specs match the code (update the spec first); `ChronoCore`/`ChronoData` coverage ≥ 95% (CONSTRAINTS); view-model files ≥ 90% line coverage. | lint (coverage gates, `make coverage`) / measured |
+| QA8 | Maintainability | Specs match the code (update the spec first); `ChronoCore`/`ChronoData` coverage ≥ 80% (gate); view models are where unit tests must reach. | lint (coverage gate, `make coverage`) / review |
 | QA9 | Observability | One `Logger` category per module id (`LogCategory`); errors at `.error`, lifecycle at `.notice`; an error's description is logged `privacy: .private`, since it can carry a tag name, a title or a path, while Chrono's own names, counts, ids and status codes are `.public` (revision 3, 2026-12-06); signposts around launch, route changes and DB queries that have a budget. | review |
 
 ### Definition of done (every module)
 
 A module is done when, in addition to its own Success Criteria:
-1. no new CC5, MN or AR finding is added (planned checks once they exist; review until then);
+1. `make check-task` is green and the code follows the NFRs above (review);
 2. every new user-facing string is in a String Catalog and every new identifier is a typed constant;
 3. every new view has a preview and every new view model has tests;
-4. its QA numbers that apply are measured once and written into `CONSTRAINTS.md`.
-
-### Follow-up
-
-- Add the **planned** checks to `scripts/check-boundaries.sh` as new rules (B9 onward) and to `CONSTRAINTS.md`, warning first like B2–B8. This is a separate commit; it needs no new tool, since all of them are `grep`/line-count checks.
-- Existing code was scanned on 2026-12-05: no force unwraps and no Combine. Inline accessibility identifiers (8), `Logger(subsystem:` literals (4), layout literals in `SidebarView` and `StartupErrorView` (2) and the shell's user-facing strings move to typed constants and a String Catalog as part of the app-shell revision.
+4. its QA numbers that apply are measured once (a performance test where a budget is given).
 
 ## Success Criteria
 

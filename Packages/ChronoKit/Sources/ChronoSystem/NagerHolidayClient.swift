@@ -18,8 +18,8 @@ enum NagerAPI {
     static let notFoundStatus = 404
 }
 
-/// The only network access in Chrono (CONSTRAINTS.md exception E1). It sends nothing but the year and country code
-/// in the path, keeps no cookies, cache or credentials, follows no redirect, and rejects anything it can't verify.
+/// The only network access in Chrono (the one file CONSTRAINTS.md rule B8 lets use URLSession). It sends nothing
+/// but the year and country code in the path, keeps no cookies, cache or credentials, follows no redirect, and rejects anything it can't verify.
 public struct NagerHolidayClient: HolidaySource {
     private let session: URLSession
 

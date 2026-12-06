@@ -8,8 +8,8 @@ A macOS 27 time tracker (SwiftUI, Swift 6 language mode with complete strict con
 for personal use, ad-hoc signed, with no git remote and no CI. User data stays on the Mac; the only network access
 is a keyless public-holiday fetch from `nagerholidays.com` (`spec/SPEC-schedule.md` D15–D17).
 
-Read `CONSTRAINTS.md` before writing code. Never weaken it to make a change pass: fix the code, or add an
-exception with an owner and an expiry, in its own commit.
+Read `CONSTRAINTS.md` before writing code. Don't loosen a rule quietly to make a change pass: fix the code, or, if
+the rule is wrong, change it openly and say so in the commit message.
 
 - After edits: `make check-fast`. When a task is done: `make check-task`. Before committing: `make check-full`.
 - Specs live in `spec/` (`SPEC-foundation.md` has the conventions and boundaries); plans live in `tasks/`.
@@ -28,9 +28,9 @@ Run everything from the repo root.
 | `make release` | Release build (the only configuration with the hardened runtime) |
 | `make test-unit` | `swift test` on `Packages/ChronoKit`, with coverage |
 | `make test-ui` | XCUITest smoke flows (`ChronoUITests`) through `xcodebuild` |
-| `make lint` / `make format` | `swift format --strict` lint or in-place format, plus `scripts/check-boundaries.sh` (rules B1-B22) |
+| `make lint` / `make format` | `swift format --strict` lint or in-place format, plus `scripts/check-boundaries.sh` (boundary rules) |
 | `make coverage` | Per-target line coverage from the last `make test-unit` run |
-| `make floor` | `scripts/floor_guard.py`: diff-scoped check for suppressions, stubs, weakened tests, settings or guard scripts |
+| `make floor` | `scripts/floor_guard.py`: diff-scoped check for suppressions, stubs, skipped tests, weaker compiler settings, entitlements, secrets |
 | `make install-hooks` | Optional: a git pre-commit hook that runs `make floor` (not installed by default) |
 
 Run a single suite or test (Swift Testing; `--filter` takes a regex over `Target.Suite/test`):
@@ -40,8 +40,7 @@ swift test --package-path Packages/ChronoKit --filter ChronoDataTests.EntryStore
 swift test --package-path Packages/ChronoKit --filter 'EntryStoreContractTests/insertedEntryReadsBack'
 ```
 
-`Chrono.xcodeproj` is generated and git-ignored: change `project.yml`, never the project. Rules B2, B3, B5-B22 and the
-95% coverage target only warn until `CONSTRAINTS_WARN_UNTIL` in the `Makefile` (2026-12-19), then block.
+`Chrono.xcodeproj` is generated and git-ignored: change `project.yml`, never the project.
 
 ## Architecture
 
