@@ -20,6 +20,7 @@ extension InMemoryStores {
     var withFailingTags: Stores {
         Stores(
             tags: FailingTagStore(), entries: entries, activeSession: activeSession, settings: settings,
-            targetOverrides: targetOverrides, holidays: holidays)
+            targetOverrides: targetOverrides, holidays: holidays,
+            daysOff: daysOff)
     }
 }

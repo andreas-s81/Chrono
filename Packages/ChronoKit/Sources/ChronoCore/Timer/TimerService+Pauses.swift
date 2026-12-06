@@ -64,9 +64,17 @@ extension TimerService {
         await turn()
         defer { endTurn() }
         var session = try await current(expecting: edit.session)
+        let now = time.now
+        // A start moved earlier first, so a pause added before the old start fits; one moved later last, so the
+        // pause edits still address the pauses the editor showed (spec session-start-edit D4).
+        if let start = edit.startedAt, start < session.firstStartedAt {
+            session = try TimerRules.movingStart(of: session, to: start, at: now)
+        }
         session = try PauseEditing.applying(
-            removed: edit.removedPauses, changed: edit.changedPauses, added: edit.addedPauses, to: session,
-            at: time.now)
+            removed: edit.removedPauses, changed: edit.changedPauses, added: edit.addedPauses, to: session, at: now)
+        if let start = edit.startedAt, start > session.firstStartedAt {
+            session = try TimerRules.movingStart(of: session, to: start, at: now)
+        }
         session.title = edit.draft.title
         session.tagIDs = edit.draft.tagIDs
         session.notes = edit.draft.notes

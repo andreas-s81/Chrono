@@ -255,3 +255,61 @@ struct TimerControlsViewModelTests {
         await eventually { model.session?.title == "Back" }
     }
 }
+
+@Suite("TimerControls: the start nudge (spec session-start-edit D5)", .timeLimit(.minutes(1)))
+@MainActor
+struct StartNudgeTests {
+    @Test("Earlier moves the start, keeps a typed title and lets the screen follow the session")
+    func earlier() async throws {
+        let harness = try await TimerControlsHarness()
+        let model = harness.model
+        await model.start()
+        harness.time.now = december(7, 8, 12)
+        model.setTitle("Typed before the nudge")
+
+        await model.moveStart(by: .minutes(-10))
+
+        let stored = try #require(try await harness.session)
+        #expect(stored.firstStartedAt == december(7, 7, 50))
+        #expect(stored.title == "Typed before the nudge")
+        #expect(model.session == stored)
+        #expect(model.title == "Typed before the nudge")
+        #expect(model.activeDuration(at: model.now) == .minutes(22))
+    }
+
+    @Test("A nudge past now or past the open pause is not offered, and does nothing when forced")
+    func limits() async throws {
+        let harness = try await TimerControlsHarness()
+        let model = harness.model
+        await model.start()
+        harness.time.now = december(7, 8, 3)
+        #expect(model.canMoveStart(by: .minutes(-30)))
+        #expect(!model.canMoveStart(by: .minutes(5)))
+
+        await model.moveStart(by: .minutes(5))
+
+        #expect(try await harness.session?.firstStartedAt == december(7, 8))
+
+        await model.toggle()
+        harness.time.now = december(7, 8, 20)
+        #expect(!model.canMoveStart(by: .minutes(5)), "the start must stay before the open pause")
+    }
+
+    @Test("Moving over a committed entry counts it, and the count is kept in sync")
+    func overlap() async throws {
+        let harness = try await TimerControlsHarness()
+        let model = harness.model
+        try await harness.stores.entries.insert(
+            ManualEntry.entry(
+                title: "Earlier", startedAt: december(7, 7, 30), endedAt: december(7, 7, 55), tagIDs: [], notes: nil))
+        await model.start()
+        harness.time.now = december(7, 8, 30)
+        await model.refreshOverlap()
+        #expect(model.overlapCount == 0)
+
+        await model.moveStart(by: .minutes(-30))
+        await model.refreshOverlap()
+
+        #expect(model.overlapCount == 1)
+    }
+}

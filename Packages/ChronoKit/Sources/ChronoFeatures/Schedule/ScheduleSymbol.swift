@@ -4,6 +4,8 @@ enum ScheduleSymbol {
     static let automation = "timer.circle"
     static let holidays = "globe.europe.africa"
     static let overtime = "clock.badge.plus"
+    static let daysOff = "sun.max"
+    static let remove = "minus.circle"
     static let newEntries = "plus.square"
     static let capacity = "slider.horizontal.3"
     static let reset = "arrow.counterclockwise"

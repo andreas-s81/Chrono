@@ -5,7 +5,7 @@ import Testing
 @testable import ChronoData
 
 /// Spec schedule criterion 12 (Debug build, this Mac): a year of daily targets with 50 overrides and two years of
-/// cached holidays.
+/// cached holidays, and the same with 50 days off through `statuses(in:)` (spec schedule D29).
 @Suite("Schedule performance", .serialized)
 struct SchedulePerformanceTests {
     private static let overrideCount = 50
@@ -25,6 +25,10 @@ struct SchedulePerformanceTests {
         let start = DayKey(year: 2026, month: 1, day: 1)
         for index in 0..<Self.overrideCount {
             try await stores.targetOverrides.setOverride(.hours(4), for: try #require(start.adding(days: index * 7)))
+        }
+        for index in 0..<Self.overrideCount {
+            try await stores.daysOff.setDaysOff(
+                .vacation, for: [try #require(start.adding(days: index * 7 + 1))])
         }
         var settings = ScheduleDefaults.settings
         settings.holidays = HolidaySettings(region: HolidayRegion(countryCode: "DE"), adjustsQuota: true)
@@ -47,5 +51,12 @@ struct SchedulePerformanceTests {
         print("PERF year of targets: \(elapsed)")
         #expect(targets.count == 365)
         #expect(elapsed < .milliseconds(20) * budgetScale)
+
+        var statuses: [DayKey: DayStatus] = [:]
+        let statusElapsed = try await fastest { statuses = try await service.statuses(in: year) }
+        print("PERF year of statuses: \(statusElapsed)")
+        #expect(statuses.count == 365)
+        #expect(statuses.values.filter { $0.kind == .vacation }.count == Self.overrideCount)
+        #expect(statusElapsed < .milliseconds(20) * budgetScale)
     }
 }

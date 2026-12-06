@@ -4,13 +4,19 @@ import Foundation
 public struct ExportInput: Sendable {
     public var entries: [TimeEntry]
     public var tags: [Tag]
+    /// The markers whose day lies in the range, by day (spec data-portability D7).
+    public var daysOff: [DayOff]
     public var range: DateInterval?
     public var exportedAt: Date
     public var calendar: Calendar
 
-    public init(entries: [TimeEntry], tags: [Tag], range: DateInterval?, exportedAt: Date, calendar: Calendar) {
+    public init(
+        entries: [TimeEntry], tags: [Tag], daysOff: [DayOff] = [], range: DateInterval?, exportedAt: Date,
+        calendar: Calendar
+    ) {
         self.entries = EntryRules.sorted(entries)
         self.tags = tags
+        self.daysOff = daysOff.sorted { $0.day < $1.day }
         self.range = range
         self.exportedAt = exportedAt
         self.calendar = calendar
@@ -51,7 +57,18 @@ private struct JSONDocument: Encodable {
     let exportedAt: Date
     let range: Range?
     let tags: [TagRecord]?
+    let daysOff: [DayOffRecord]?
     let entries: [EntryRecord]
+
+    struct DayOffRecord: Encodable {
+        let day: String
+        let kind: String
+
+        init(_ dayOff: DayOff) {
+            day = dayOff.day.description
+            kind = dayOff.kind.rawValue
+        }
+    }
 
     struct Range: Encodable {
         let from: Date
@@ -117,6 +134,7 @@ private struct JSONDocument: Encodable {
         exportedAt = input.exportedAt
         range = input.range.map { Range(from: $0.start, to: $0.end) }
         tags = options.includeTags ? input.tags.map(TagRecord.init) : nil
+        daysOff = options.includeDaysOff ? input.daysOff.map(DayOffRecord.init) : nil
         entries = input.entries.map { EntryRecord($0, options: options) }
     }
 }

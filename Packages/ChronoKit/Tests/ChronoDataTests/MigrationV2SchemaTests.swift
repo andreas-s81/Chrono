@@ -4,7 +4,8 @@ import Testing
 @testable import ChronoData
 
 /// Every column of the latest schema as `name TYPE[ NOT NULL][ DEFAULT x][ PK]`, from spec/SPEC-persistence.md (v1)
-/// changed by spec/SPEC-timer-core.md "Schema v2", spec/SPEC-tags.md "Schema v3" and spec/SPEC-schedule.md "Schema v4".
+/// changed by spec/SPEC-timer-core.md "Schema v2", spec/SPEC-tags.md "Schema v3" and spec/SPEC-schedule.md "Schema v4"
+/// and "Schema v5".
 private let expectedColumns: [String: [String]] = [
     "tag": [
         "id TEXT NOT NULL PK", "name TEXT NOT NULL", "colorHex TEXT NOT NULL", "sortOrder INTEGER NOT NULL",
@@ -31,6 +32,7 @@ private let expectedColumns: [String: [String]] = [
     ],
     "setting": ["key TEXT NOT NULL PK", "value TEXT NOT NULL"],
     "targetOverride": ["day TEXT NOT NULL PK", "targetSeconds INTEGER NOT NULL"],
+    "dayOff": ["day TEXT NOT NULL PK", "kind TEXT NOT NULL"],
     "holidayCountry": ["code TEXT NOT NULL PK", "name TEXT NOT NULL"],
     "holidayYear": ["countryCode TEXT NOT NULL PK", "year INTEGER NOT NULL PK", "fetchedAt DATETIME NOT NULL"],
     "publicHoliday": [

@@ -79,6 +79,49 @@ struct ScheduleSettingsTests {
         }
     }
 
+    @Test("The lunch break starts on a quarter hour and lies inside the core window while automation is on (D7)")
+    func lunchStart() {
+        // Default window 09:00–17:30, a 45 minute break.
+        for start in [8 * 60 + 45, 12 * 60 + 5, 16 * 60 + 50, 17 * 60 + 30] {
+            let value = settings {
+                $0.automation.lunch = LunchRule(
+                    deduction: .minutes(45), threshold: .hours(5), start: TimeOfDay(minutes: start))
+            }
+            #expect(failure(value) == .lunchStartOutOfRange, "\(start)")
+        }
+        let fits = settings {
+            $0.automation.lunch = LunchRule(
+                deduction: .minutes(45), threshold: .hours(5), start: TimeOfDay(hour: 16, minute: 45))
+        }
+        #expect(failure(fits) == nil, "ends exactly at the window's end")
+        let late = settings {
+            $0.coreWindow = CoreWindow(start: TimeOfDay(hour: 13), end: TimeOfDay(hour: 21))
+        }
+        #expect(failure(late) == .lunchStartOutOfRange, "the default 12:00 lies before a 13:00 window")
+        let off = settings {
+            $0.coreWindow = CoreWindow(start: TimeOfDay(hour: 13), end: TimeOfDay(hour: 21))
+            $0.automation.isEnabled = false
+        }
+        #expect(failure(off) == nil, "with automation off the break is not used")
+    }
+
+    @Test("Settings stored before the lunch start existed read as 12:00; a changed start survives a round trip")
+    func lunchStartStored() throws {
+        let old = try SettingsCoding.encode(ScheduleDefaults.settings, for: .schedule)
+        #expect(!old.contains("startMinutes\":720"), "the default is not stored")
+        let read = try SettingsCoding.decode(ScheduleSettings.self, from: old, for: .schedule)
+        #expect(read.automation.lunch.start == TimeOfDay(hour: 12))
+
+        let moved = settings {
+            $0.automation.lunch = LunchRule(
+                deduction: .minutes(45), threshold: .hours(5), start: TimeOfDay(hour: 12, minute: 30))
+        }
+        let json = try SettingsCoding.encode(moved, for: .schedule)
+        #expect(json.contains("\"startMinutes\":750"))
+        #expect(try SettingsCoding.decode(ScheduleSettings.self, from: json, for: .schedule) == moved)
+        #expect(moved.automation.lunch.minutes == 750..<795)
+    }
+
     @Test("A region has a two-letter country and a matching subdivision")
     func region() {
         for (country, subdivision) in [("de", nil), ("DEU", nil), ("DE", "AT-1"), ("DE", "DE-"), ("DE", "DE-ABCD")] {

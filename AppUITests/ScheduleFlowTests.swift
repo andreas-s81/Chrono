@@ -31,6 +31,8 @@ final class ScheduleFlowTests: XCTestCase {
         wait(for: [XCTNSPredicateExpectation(predicate: shows, object: footer)], timeout: 5)
         try app.auditAccessibility()
 
+        try markTodayAsVacation(in: app, footer: footer, target: target)
+
         // The region list comes from the country's data, which is fetched as soon as the country is picked (spec
         // D17 e), so the region can be chosen before anything is saved.
         chooseGermany(in: app)
@@ -41,6 +43,24 @@ final class ScheduleFlowTests: XCTestCase {
         XCTAssertTrue(app.element("schedule.unsaved").waitForExistence(timeout: 5))
         save.click()
         try app.auditAccessibility()
+    }
+
+    /// Today as a vacation day: the footer names it, and removing the row brings the target back (spec schedule D26–D31 1, 8).
+    @MainActor
+    private func markTodayAsVacation(in app: XCUIApplication, footer: XCUIElement, target: String) throws {
+        app.element("schedule.daysOff.add").click()
+        XCTAssertTrue(
+            app.element("schedule.daysOff.preview").waitForExistence(timeout: 5), "the sheet says what it marks")
+        app.element("schedule.daysOff.confirm").click()
+        let vacation = NSPredicate(format: "value CONTAINS %@", "Vacation")
+        wait(for: [XCTNSPredicateExpectation(predicate: vacation, object: footer)], timeout: 5)
+        try app.auditAccessibility()
+
+        let remove = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "schedule.daysOff.remove.")).firstMatch
+        remove.click()
+        let back = NSPredicate(format: "value CONTAINS %@", "/ \(target)")
+        wait(for: [XCTNSPredicateExpectation(predicate: back, object: footer)], timeout: 5)
     }
 
     /// The Focus Target is zero on a day off, so a weekend run switches today on. Returns today's expected target for

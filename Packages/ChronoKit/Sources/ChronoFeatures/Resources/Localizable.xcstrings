@@ -8,6 +8,10 @@
       "extractionState" : "manual",
       "generatesSymbol" : false
     },
+    "%@ %lld" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
     "%@ (%@)" : {
       "extractionState" : "manual",
       "generatesSymbol" : false
@@ -70,6 +74,10 @@
       "extractionState" : "manual",
       "generatesSymbol" : false
     },
+    "%@ outside your workweek" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
     "%@ past your %@ goal" : {
       "extractionState" : "manual",
       "generatesSymbol" : false
@@ -86,6 +94,14 @@
       "extractionState" : "manual",
       "generatesSymbol" : false
     },
+    "%@ will be marked" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ · %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
     "%@ · %@/day avg" : {
       "extractionState" : "manual",
       "generatesSymbol" : false
@@ -95,6 +111,10 @@
       "generatesSymbol" : false
     },
     "%@ — %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@, %@ of work" : {
       "extractionState" : "manual",
       "generatesSymbol" : false
     },
@@ -327,6 +347,12 @@
     "A tag it uses no longer exists." : {
       "extractionState" : "manual"
     },
+    "A timer is running over this time." : {
+      "extractionState" : "manual"
+    },
+    "A timer is running over this time. Log it or stop it first." : {
+      "extractionState" : "manual"
+    },
     "Actions for #%@" : {
       "extractionState" : "manual"
     },
@@ -342,6 +368,9 @@
     "Activity Description" : {
       "extractionState" : "manual"
     },
+    "Add Days Off" : {
+      "extractionState" : "manual"
+    },
     "Add Entry" : {
       "extractionState" : "manual"
     },
@@ -352,6 +381,9 @@
       "extractionState" : "manual"
     },
     "Add or remove tags" : {
+      "extractionState" : "manual"
+    },
+    "Add…" : {
       "extractionState" : "manual"
     },
     "Adjust weekly quota for holidays" : {
@@ -396,6 +428,9 @@
     "Another tag already uses this short code." : {
       "extractionState" : "manual"
     },
+    "Appearance" : {
+      "extractionState" : "manual"
+    },
     "Archive" : {
       "extractionState" : "manual"
     },
@@ -406,9 +441,6 @@
       "extractionState" : "manual"
     },
     "At most %lld characters." : {
-      "extractionState" : "manual"
-    },
-    "Audit" : {
       "extractionState" : "manual"
     },
     "Auto Daily" : {
@@ -483,6 +515,9 @@
     "Category Allocation" : {
       "extractionState" : "manual"
     },
+    "Change the start" : {
+      "extractionState" : "manual"
+    },
     "Check the lunch rule's values." : {
       "extractionState" : "manual"
     },
@@ -496,6 +531,9 @@
       "extractionState" : "manual"
     },
     "Choose the country and region again." : {
+      "extractionState" : "manual"
+    },
+    "Choose the theme by name. It applies at once." : {
       "extractionState" : "manual"
     },
     "Chrono" : {
@@ -572,6 +610,14 @@
     },
     "Core Focus Window" : {
       "extractionState" : "manual"
+    },
+    "Couldn't change the day off: %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "Couldn't change the days off. %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
     },
     "Couldn't change the tag" : {
       "extractionState" : "manual"
@@ -711,6 +757,15 @@
     "Day Off" : {
       "extractionState" : "manual"
     },
+    "Days Off" : {
+      "extractionState" : "manual"
+    },
+    "Days off aren't part of a CSV file." : {
+      "extractionState" : "manual"
+    },
+    "Days off weren't saved" : {
+      "extractionState" : "manual"
+    },
     "Days on target" : {
       "extractionState" : "manual"
     },
@@ -724,6 +779,9 @@
       "extractionState" : "manual"
     },
     "Deep Sprint" : {
+      "extractionState" : "manual"
+    },
+    "Default Workday" : {
       "extractionState" : "manual"
     },
     "Default title" : {
@@ -768,13 +826,13 @@
     "Discard this session?" : {
       "extractionState" : "manual"
     },
-    "Docs" : {
-      "extractionState" : "manual"
-    },
     "Duplicate" : {
       "extractionState" : "manual"
     },
     "Duration" : {
+      "extractionState" : "manual"
+    },
+    "Earlier by %lld min" : {
       "extractionState" : "manual"
     },
     "Edit Current Session" : {
@@ -802,6 +860,13 @@
       "extractionState" : "manual"
     },
     "Entries" : {
+      "extractionState" : "manual"
+    },
+    "Entries exist on %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "Entries overlapped: %lld. They will be cut or removed when you log this session." : {
       "extractionState" : "manual"
     },
     "Even (%@/day)" : {
@@ -929,6 +994,9 @@
     "Include Break & Idle Logs" : {
       "extractionState" : "manual"
     },
+    "Include Days Off" : {
+      "extractionState" : "manual"
+    },
     "Include Session Notes" : {
       "extractionState" : "manual"
     },
@@ -968,6 +1036,9 @@
     "Keep last %lld snapshots" : {
       "extractionState" : "manual"
     },
+    "Kind" : {
+      "extractionState" : "manual"
+    },
     "Last %lld days" : {
       "extractionState" : "manual"
     },
@@ -975,6 +1046,9 @@
       "extractionState" : "manual"
     },
     "Last 30 Days" : {
+      "extractionState" : "manual"
+    },
+    "Later by %lld min" : {
       "extractionState" : "manual"
     },
     "Less" : {
@@ -989,6 +1063,9 @@
     "Loading countries…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false
+    },
+    "Log Default Workday" : {
+      "extractionState" : "manual"
     },
     "Log Entry" : {
       "extractionState" : "manual"
@@ -1014,6 +1091,9 @@
     "Lunch Deduction" : {
       "extractionState" : "manual"
     },
+    "Lunch break starts" : {
+      "extractionState" : "manual"
+    },
     "Manage categories and weekly allocation goals." : {
       "extractionState" : "manual"
     },
@@ -1021,6 +1101,18 @@
       "extractionState" : "manual"
     },
     "Manual and “Before Restore” snapshots are never removed automatically." : {
+      "extractionState" : "manual"
+    },
+    "Mark Day" : {
+      "extractionState" : "manual"
+    },
+    "Mark Days" : {
+      "extractionState" : "manual"
+    },
+    "Mark as" : {
+      "extractionState" : "manual"
+    },
+    "Mark this day anyway?" : {
       "extractionState" : "manual"
     },
     "Mecklenburg-Western Pomerania" : {
@@ -1082,6 +1174,12 @@
       "extractionState" : "manual"
     },
     "No Shortcut" : {
+      "extractionState" : "manual"
+    },
+    "No day in this range can be marked." : {
+      "extractionState" : "manual"
+    },
+    "No days off marked yet" : {
       "extractionState" : "manual"
     },
     "No earlier data" : {
@@ -1309,6 +1407,16 @@
     "Region" : {
       "extractionState" : "manual"
     },
+    "Remove" : {
+      "extractionState" : "manual"
+    },
+    "Remove %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "Remove Day Off" : {
+      "extractionState" : "manual"
+    },
     "Remove Idle Time" : {
       "extractionState" : "manual"
     },
@@ -1353,9 +1461,6 @@
       "extractionState" : "manual"
     },
     "Reveal in Finder" : {
-      "extractionState" : "manual"
-    },
-    "Review" : {
       "extractionState" : "manual"
     },
     "Rhineland-Palatinate" : {
@@ -1426,6 +1531,9 @@
     "Session started %@" : {
       "extractionState" : "manual"
     },
+    "Set exact time…" : {
+      "extractionState" : "manual"
+    },
     "Settings" : {
       "extractionState" : "manual"
     },
@@ -1443,6 +1551,9 @@
       "extractionState" : "manual"
     },
     "Show Weekend" : {
+      "extractionState" : "manual"
+    },
+    "Sick day" : {
       "extractionState" : "manual"
     },
     "Sky Blue" : {
@@ -1493,13 +1604,10 @@
     "Suggest deducting %@ after %@ hours without a break" : {
       "extractionState" : "manual"
     },
-    "Switch theme" : {
-      "extractionState" : "manual"
-    },
-    "Sync" : {
-      "extractionState" : "manual"
-    },
     "System Idle Threshold" : {
+      "extractionState" : "manual"
+    },
+    "TOIL" : {
       "extractionState" : "manual"
     },
     "Table" : {
@@ -1571,6 +1679,9 @@
     "The holiday data isn't valid." : {
       "extractionState" : "manual"
     },
+    "The lunch break must lie inside the core window." : {
+      "extractionState" : "manual"
+    },
     "The part of the day meant for deep work" : {
       "extractionState" : "manual"
     },
@@ -1578,6 +1689,12 @@
       "extractionState" : "manual"
     },
     "The same every day, or hours per day" : {
+      "extractionState" : "manual"
+    },
+    "The start can't be in the future." : {
+      "extractionState" : "manual"
+    },
+    "The start must be before the pause that is open." : {
       "extractionState" : "manual"
     },
     "The tag isn't valid." : {
@@ -1616,6 +1733,23 @@
     "This can't be saved as it is." : {
       "extractionState" : "manual"
     },
+    "This day already has %@. Mark it anyway?" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "This day already has entries." : {
+      "extractionState" : "manual"
+    },
+    "This day hasn't begun." : {
+      "extractionState" : "manual"
+    },
+    "This day is marked as %@." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "This isn't a working day." : {
+      "extractionState" : "manual"
+    },
     "This removes its file from the backup folder." : {
       "extractionState" : "manual"
     },
@@ -1629,6 +1763,9 @@
       "extractionState" : "manual"
     },
     "Time for a break" : {
+      "extractionState" : "manual"
+    },
+    "Time off in lieu" : {
       "extractionState" : "manual"
     },
     "Timeline" : {
@@ -1662,6 +1799,9 @@
       "extractionState" : "manual"
     },
     "Tokyo Night Storm" : {
+      "extractionState" : "manual"
+    },
+    "Too early" : {
       "extractionState" : "manual"
     },
     "Too short to log" : {
@@ -1715,6 +1855,12 @@
       "extractionState" : "manual"
     },
     "Used when a new entry or timer starts with no title. Leave empty for “Work”." : {
+      "extractionState" : "manual"
+    },
+    "Vacation" : {
+      "extractionState" : "manual"
+    },
+    "Vacation, sick days and time off in lieu" : {
       "extractionState" : "manual"
     },
     "View" : {
@@ -1807,13 +1953,26 @@
     "macOS didn't accept this shortcut. Choose another." : {
       "extractionState" : "manual"
     },
+    "not a workday" : {
+      "extractionState" : "manual"
+    },
     "of %@" : {
       "extractionState" : "manual"
     },
     "per day" : {
       "extractionState" : "manual"
     },
+    "public holiday" : {
+      "extractionState" : "manual"
+    },
     "quick start" : {
+      "extractionState" : "manual"
+    },
+    "skips %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "target set to 0" : {
       "extractionState" : "manual"
     },
     "timeline.decrease" : {
@@ -1834,17 +1993,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "+%@"
-          }
-        }
-      }
-    },
-    "timeline.preset" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%1$@ %2$@"
           }
         }
       }

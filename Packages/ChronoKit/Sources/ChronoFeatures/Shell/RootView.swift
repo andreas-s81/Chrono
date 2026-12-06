@@ -24,7 +24,7 @@ public struct RootView: View {
             .navigationSplitViewColumnWidth(
                 min: SidebarLayout.minWidth, ideal: SidebarLayout.idealWidth, max: SidebarLayout.maxWidth)
         } detail: {
-            RouteScreen(route: model.selectedRoute, screen: content.screens[model.selectedRoute])
+            RouteScreen(route: model.selectedRoute, screen: screen(for: model.selectedRoute))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(colors.surfaceBase)
         }
@@ -45,6 +45,12 @@ public struct RootView: View {
         }
         .chronoTheme(model.theme.design)
         .task { await model.load() }
+    }
+
+    /// The module's screen, except Appearance, which the shell owns because it is the shell's own state.
+    private func screen(for route: ShellRoute) -> (() -> AnyView)? {
+        guard route == .appearance else { return content.screens[route] }
+        return { AnyView(AppearanceScreen(model: model)) }
     }
 
     /// The window can't be made smaller than this (spec "Window Behaviour").

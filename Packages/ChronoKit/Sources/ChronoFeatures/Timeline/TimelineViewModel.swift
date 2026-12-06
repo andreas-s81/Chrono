@@ -55,10 +55,13 @@ public final class TimelineViewModel {
 
     var entries: [TimeEntry] = []
     var targets: [DayKey: Duration] = [:]
+    /// Each day's marker and holiday flag (spec schedule D29).
+    var statuses: [DayKey: DayStatus] = [:]
     var overrides: [DayKey: Duration] = [:]
     /// Day targets just set here, shown until the store says the same, so an older notification can't undo a click.
     var pinned: [DayKey: Duration] = [:]
-    var coreStart = ScheduleDefaults.settings.coreWindow.start
+    /// The saved schedule, for the core window and the default workday.
+    var schedule = ScheduleDefaults.settings
     public internal(set) var isLoaded = false
 
     /// The open editor sheet.
@@ -71,8 +74,10 @@ public final class TimelineViewModel {
     var deletionAfterSheet: TimeEntry?
     /// The entry whose deletion waits for a yes.
     public var pendingDeletion: TimeEntry?
-    /// A quick preset is being stored (D17).
-    var isApplyingPreset = false
+    /// The default workday is being stored; a second click would be refused by the entry it just made.
+    var isLoggingWorkday = false
+    /// A day off waiting for a yes, because the day already has entries (spec schedule D30).
+    public var pendingDayOff: PendingDayOff?
     public var failure: String?
 
     public let controls: TimerControlsViewModel
@@ -205,7 +210,7 @@ public final class TimelineViewModel {
     public func openingHour(of columns: [TimelineColumn]) -> Int {
         let blocks = columns.flatMap(\.blocks)
         let earliest = blocks.filter { !$0.continuesBefore }.map(\.startHour).min()
-        let core = max(coreStart.hour - 1, 0)
+        let core = max(schedule.coreWindow.start.hour - 1, 0)
         return earliest.map { min(core, Int($0)) } ?? core
     }
 
@@ -215,13 +220,14 @@ public final class TimelineViewModel {
 
     public var summary: WeekSummary {
         WeekSummary.make(
-            week: weekDays, entries: entries, session: controls.session, targets: currentTargets, at: time.now,
-            calendar: calendar)
+            week: weekDays, entries: entries, session: controls.session, targets: currentTargets,
+            daysOff: markedDays, at: time.now, calendar: calendar)
     }
 
     public var monthDays: [MonthDay] {
         let input = MonthSummary.Input(
-            entries: entries, session: controls.session, targets: currentTargets, tagOrder: controls.tags.map(\.id))
+            entries: entries, session: controls.session, targets: currentTargets,
+            daysOff: statuses.compactMapValues(\.kind), tagOrder: controls.tags.map(\.id))
         return MonthSummary.days(days, input: input, at: time.now, calendar: calendar)
     }
 
@@ -231,12 +237,20 @@ public final class TimelineViewModel {
 
     /// The days of the breakdown card: those with a target or with time (D16).
     public var breakdownDays: [DayKey] {
-        weekDays.filter { target(on: $0) > .zero || logged(on: $0) > .zero || overrides[$0] != nil }
+        weekDays.filter {
+            target(on: $0) > .zero || logged(on: $0) > .zero || overrides[$0] != nil || dayOff(on: $0) != nil
+        }
     }
 
     public func target(on day: DayKey) -> Duration { pinned[day] ?? targets[day] ?? .zero }
 
     public func isOverridden(_ day: DayKey) -> Bool { overrides[day] != nil }
+
+    /// The marker on `day`, if any (spec schedule D30).
+    public func dayOff(on day: DayKey) -> DayOffKind? { statuses[day]?.kind }
+
+    /// Every marked day shown.
+    var markedDays: Set<DayKey> { Set(statuses.filter { $0.value.kind != nil }.keys) }
 
     // MARK: Selection
 

@@ -42,20 +42,35 @@ extension ExportEncoder {
         calendar.locale = fileLocale
         let names = Dictionary(uniqueKeysWithValues: input.tags.map { ($0.id, $0.name) })
         let days = Dictionary(grouping: input.entries) { DayKey($0.startedAt, calendar: calendar) }
+        let markers =
+            options.includeDaysOff ? Dictionary(uniqueKeysWithValues: input.daysOff.map { ($0.day, $0.kind) }) : [:]
         var lines = ["# Chrono time entries", ""]
-        if days.isEmpty { lines.append("No entries in this range.") }
-        for day in days.keys.sorted() {
+        if days.isEmpty && markers.isEmpty { lines.append("No entries in this range.") }
+        // A marked day without entries still gets its section (spec data-portability D7).
+        for day in Set(days.keys).union(markers.keys).sorted() {
             let entries = days[day] ?? []
             let total = entries.reduce(Duration.zero) { $0 + $1.activeDuration }
             let weekday =
                 day.noon(in: calendar).map { calendar.shortWeekdaySymbols[calendar.component(.weekday, from: $0) - 1] }
                 ?? ""
-            lines.append("## \(day) · \(weekday) · \(total.formatted(Self.duration))")
+            var heading = ["\(day)", weekday]
+            if !entries.isEmpty { heading.append(total.formatted(Self.duration)) }
+            if let kind = markers[day] { heading.append(Self.name(of: kind)) }
+            lines.append("## " + heading.joined(separator: " · "))
             lines.append("")
             for entry in entries { lines += entryLines(entry, names: names, calendar: calendar, options: options) }
             lines.append("")
         }
         return lines.joined(separator: "\n")
+    }
+
+    /// The kind as the file words it: English whatever the Mac's language, like the weekdays.
+    private static func name(of kind: DayOffKind) -> String {
+        switch kind {
+        case .vacation: "Vacation"
+        case .sick: "Sick day"
+        case .timeOffInLieu: "Time off in lieu"
+        }
     }
 
     private static func entryLines(

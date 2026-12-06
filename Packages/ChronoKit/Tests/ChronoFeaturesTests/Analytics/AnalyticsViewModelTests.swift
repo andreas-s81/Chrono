@@ -41,6 +41,23 @@ struct AnalyticsHarness {
 @Suite("AnalyticsViewModel (spec analytics D1, D3, D15)", .timeLimit(.minutes(1)))
 @MainActor
 struct AnalyticsViewModelTests {
+    @Test("A marked day is a day off in the figures and changing the marker updates them (spec analytics D18)")
+    func daysOff() async throws {
+        let harness = try await AnalyticsHarness()
+        try await harness.insert(day: 7, from: 9, to: 17)
+        try await harness.insert(day: 9, from: 9, to: 17)
+        let task = harness.following()
+        defer { task.cancel() }
+        await eventually(within: .seconds(30)) { harness.model.isLoaded }
+        let tuesday = DayKey(year: 2026, month: 12, day: 8)
+        #expect(harness.model.report(at: harness.time.now)?.compliance?.of == 3)
+
+        try await harness.stores.daysOff.setDaysOff(.timeOffInLieu, for: [tuesday])
+
+        await eventually(within: .seconds(30)) { harness.model.report(at: harness.time.now)?.compliance?.of == 2 }
+        #expect(harness.model.report(at: harness.time.now)?.days.first { $0.day == tuesday }?.target == .zero)
+    }
+
     @Test("Opens on 30 days and shows nothing until every source has delivered")
     func opening() async throws {
         let harness = try await AnalyticsHarness()

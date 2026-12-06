@@ -3,7 +3,7 @@ import ChronoDesign
 import SwiftUI
 
 /// The main window's toolbar (spec "Toolbar"): today's date and the ⌘K search launcher on the leading side; the
-/// quick-start hint slot and the theme toggle on the trailing side.
+/// quick-start hint slot on the trailing side. The theme is chosen on the Appearance screen.
 struct ShellToolbar: ToolbarContent {
     let model: RootViewModel
     let quickStartHint: (() -> AnyView)?
@@ -26,15 +26,6 @@ struct ShellToolbar: ToolbarContent {
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier(ShellAccessibilityID.quickStartHint)
             }
-        }
-        ToolbarItem(placement: .primaryAction) {
-            Button(ShellStrings.switchTheme, systemImage: ShellSymbol.themeToggle) {
-                Task { await model.toggleTheme() }
-            }
-            .buttonStyle(.chronoIcon())
-            .help(ShellStrings.switchTheme)
-            .accessibilityValue(model.theme.menuTitle)
-            .accessibilityIdentifier(ShellAccessibilityID.themeToggle)
         }
     }
 }

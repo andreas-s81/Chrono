@@ -64,7 +64,10 @@ struct TimelineMonthGrid: View {
                         .chronoFont(.bodyEmphasis)
                         .foregroundStyle(day.day == model.today ? theme.colors.accentPrimary : theme.colors.textPrimary)
                     Spacer(minLength: 0)
-                    if day.reachedTarget {
+                    if let kind = day.dayOff {
+                        Image(systemName: DayOffStrings.symbol(kind))
+                            .foregroundStyle(theme.colors.textSecondary)
+                    } else if day.reachedTarget {
                         Image(systemName: TimelineSymbol.reached)
                             .foregroundStyle(theme.colors.statusSuccess)
                     }
@@ -91,6 +94,7 @@ struct TimelineMonthGrid: View {
 
     private func spoken(_ day: MonthDay, tags: [ChronoCore.Tag]) -> String {
         var parts = [format.spokenDay(day.day), format.compact(day.logged)]
+        if let kind = day.dayOff { parts.append(DayOffStrings.name(kind)) }
         if day.reachedTarget { parts.append(TimelineStrings.targetReached) }
         parts += tags.map(\.name)
         return parts.joined(separator: ", ")

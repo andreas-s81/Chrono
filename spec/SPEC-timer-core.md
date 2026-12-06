@@ -37,6 +37,7 @@ Done looks like this:
 | D9 | Minimum length of an entry | **1 minute** (`TimerRules.minimumCommittable = .minutes(1)`). A commit with less active time is refused with `.tooShort`, and the UI offers Discard. A switch or split discards a shorter session instead of committing it. |
 | D10 | Store the pauses? | **Yes.** The session and every entry carry their pauses as `[Pause]` (start, end, kind). Kinds in V1: `manual` (the user paused) and `idle` (removed through `removeIdle`). |
 | D11 | Edit pauses by hand? | **Yes:** add, edit (start, end) and delete finished pauses on the session and on entries. A pause added by hand has kind `manual`; editing keeps the kind. The open pause (`pausedSince`) isn't edited: Resume ends it. Each pause gets an `id` so an editor can address it. An editor's Save applies all its pause changes at once and the **final** list is checked once: a set of edits that is valid in the end is never refused for a state in between. `splitAtIdle` and `removeIdle` take `expecting:` too, so an idle answer can't act on a session that started after the question was asked. |
+| D12 | Edit the start of the session? | **Yes**, while it runs or is paused. `TimerRules.movingStart(of:to:at:)`: the new start is not after `now` (`.startInFuture`) and, for a paused session, before the open pause (`.startAfterEnd`); earlier or later by any distance. A pause wholly before the new start is dropped and one crossing it is clipped, as `PauseEditing.retiming` does for an entry; moving earlier changes no pause. The new `firstStartedAt` **is** the session's new name: every older `expecting:` token is refused with `.sessionChanged`. A pending idle question stays while the new start is still before the idle time (the answer reads the session when it is given) and is dropped otherwise (schedule D11); reminders are planned again from the new start (schedule D13). `TimerService.moveStart(to:expecting:)` saves once and logs at `.notice`; `SessionEdit.startedAt` applies a new start with the pause edits in one turn (earlier first, so a pause added before the old start fits; later last, so pause edits address the pauses the editor showed). No migration and no separate session id. |
 
 ## Domain Model
 
@@ -324,7 +325,7 @@ public enum TimerRules {
 ## Out of Scope (Deferred)
 
 - **Undo of commit or discard:** a UI concern for `tracker` (persistence deferred item).
-- **Editing the start time of a running session** ("I started 10 min ago") or the open pause's start: not in the designs. Add it if `tracker` needs it.
+- **Editing the open pause's start.** (The session's own start is D12.) A stable session id instead of `firstStartedAt` as the name.
 - **Warning about long-running timers** (for example over 12 h): the idle prompt covers the common case. Revisit after M1 if forgotten timers still happen.
 - **Pausing automatically on idle, sleep or quit:** not in V1 (D3, map interpretation 4).
 - **A `break` pause kind** for micro-break rhythms: `schedule` decides whether it needs one. Adding it is Ask first.

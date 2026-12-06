@@ -57,6 +57,8 @@ enum PortabilityViewStrings {
     static var includeTags: String { String(localized: "Include Tags & Projects", bundle: .module) }
     static var includeNotes: String { String(localized: "Include Session Notes", bundle: .module) }
     static var includePauses: String { String(localized: "Include Break & Idle Logs", bundle: .module) }
+    static var includeDaysOff: String { String(localized: "Include Days Off", bundle: .module) }
+    static var daysOffNotInCSV: String { String(localized: "Days off aren't part of a CSV file.", bundle: .module) }
     static var sqliteNote: String {
         String(
             localized: "A SQLite export always holds everything, so the range and the options above don't apply.",

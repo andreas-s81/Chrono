@@ -1,12 +1,13 @@
 import XCTest
 
 /// The core loop (spec tracker "Testing Strategy"): type a title, pause and resume with Space, log with ⌘↩, start
-/// again, add a manual entry with ⌘N and open it in the editor, with an accessibility audit (NFR QA6). The seeded
+/// again, add a manual entry with ⌘N and open it in the editor, with an accessibility audit (NFR QA6). It also moves
+/// the running session's start with the "Started" menu. The seeded
 /// session lets the flow log one without waiting out the minimum.
 final class TrackerFlowTests: XCTestCase {
     private static let seededMinutes = 5
     /// Early in the day the seeded session would start yesterday and not show in today's log.
-    private static let earliestMinuteOfDay = 10
+    private static let earliestMinuteOfDay = 15
 
     override func setUp() {
         continueAfterFailure = false
@@ -22,6 +23,15 @@ final class TrackerFlowTests: XCTestCase {
         XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: 10))
         let toggle = app.element("tracker.toggle")
         expect(toggle, toBeLabelled: "Pause")
+
+        // Spec session-start-edit: the "Started" menu moves the start, here 5 minutes earlier.
+        let startMenu = app.element("tracker.startMenu")
+        XCTAssertTrue(startMenu.waitForExistence(timeout: 5))
+        let startedBefore = startMenu.value as? String ?? ""
+        startMenu.click()
+        app.menuItems["Earlier by 5 min"].click()
+        let moved = NSPredicate(format: "value != %@", startedBefore)
+        wait(for: [XCTNSPredicateExpectation(predicate: moved, object: startMenu)], timeout: 5)
 
         let field = app.element("tracker.title")
         field.click()

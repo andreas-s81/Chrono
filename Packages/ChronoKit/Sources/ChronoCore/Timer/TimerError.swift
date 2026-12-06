@@ -16,6 +16,10 @@ public enum TimerError: Error, Equatable, Sendable {
     case invalidPause(EntryValidationError)
     /// An entry edit that breaks a non-pause rule, such as retiming to an end before the start (D11).
     case invalidEntry(EntryValidationError)
+    /// A new start after now (spec session-start-edit D1).
+    case startInFuture
+    /// A new start at or after the end of the span: the open pause of a paused session (D1).
+    case startAfterEnd
     /// The session the caller named has ended or been replaced; nothing was changed.
     case sessionChanged
     /// The store failed; nothing was changed.

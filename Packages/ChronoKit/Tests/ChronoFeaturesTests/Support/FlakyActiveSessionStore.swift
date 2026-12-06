@@ -41,7 +41,8 @@ extension InMemoryStores {
         let flaky = FlakyActiveSessionStore(base: activeSession)
         let stores = Stores(
             tags: tags, entries: entries, activeSession: flaky, settings: settings,
-            targetOverrides: targetOverrides, holidays: holidays)
+            targetOverrides: targetOverrides, holidays: holidays,
+            daysOff: daysOff)
         return (stores, flaky)
     }
 }

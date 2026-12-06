@@ -8,6 +8,8 @@ public enum ScheduleValidationError: Error, Equatable, Sendable {
     case flexibleDayNotActive(Weekday)
     case invalidCoreWindow
     case lunchOutOfRange
+    /// The lunch break starts off the step, or doesn't lie inside the core window.
+    case lunchStartOutOfRange
     case invalidRegion
     case defaultTitleTooLong
     case overtimeSeedOutOfRange
@@ -76,5 +78,11 @@ extension ScheduleSettings {
             ScheduleLimits.isValid(
                 lunch.threshold, in: ScheduleLimits.lunchThreshold, step: ScheduleLimits.lunchThresholdStep)
         else { throw .lunchOutOfRange }
+        // The break only matters while automation is on; a window moved with it off needn't drag the break along.
+        guard automation.isEnabled else { return }
+        let fits = lunch.start >= coreWindow.start && lunch.minutes.upperBound <= coreWindow.end.minutes
+        guard lunch.start.minutes.isMultiple(of: ScheduleLimits.timeStepMinutes), fits else {
+            throw .lunchStartOutOfRange
+        }
     }
 }

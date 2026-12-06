@@ -1,6 +1,6 @@
 import XCTest
 
-/// UI flows for the main window itself: the theme toggle (flow 3), and closing and reopening it (flow 4), the last
+/// UI flows for the main window itself: choosing a theme on the Appearance screen (flow 3), and closing and reopening it (flow 4), the last
 /// way back being the menu-bar panel (spec menu-bar "Testing Strategy"), with an accessibility audit of the panel.
 final class ShellWindowTests: XCTestCase {
     override func setUp() {
@@ -8,17 +8,24 @@ final class ShellWindowTests: XCTestCase {
     }
 
     @MainActor
-    func testThemeToggleSwitchesTheTheme() {
+    func testAppearanceScreenSwitchesTheTheme() {
         let app = AppLaunch.launch()
-        let toggle = app.element("toolbar.themeToggle")
-        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
-        XCTAssertEqual(toggle.value as? String, "Obsidian Chrono")
+        XCTAssertFalse(app.element("toolbar.themeToggle").exists, "the theme is chosen on the Appearance screen")
+        let row = app.element("sidebar.appearance")
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.click()
 
-        toggle.click()
+        let obsidian = app.element("appearance.theme.obsidian")
+        let tokyoNight = app.element("appearance.theme.tokyoNight")
+        XCTAssertTrue(obsidian.waitForExistence(timeout: 5))
+        XCTAssertTrue(obsidian.isSelected)
+        XCTAssertFalse(tokyoNight.isSelected)
 
-        let switched = expectation(for: NSPredicate(format: "value == %@", "Tokyo Night Storm"), evaluatedWith: toggle)
+        tokyoNight.click()
+
+        let switched = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: tokyoNight)
         wait(for: [switched], timeout: 5)
-        XCTAssertFalse(app.element("toolbar.themeBadge").exists, "revision 2 has no theme badge")
+        XCTAssertFalse(obsidian.isSelected)
     }
 
     @MainActor

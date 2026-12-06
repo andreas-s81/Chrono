@@ -14,6 +14,7 @@ enum ShellStrings {
     static var projectsAndTags: String { String(localized: "Projects & Tags", bundle: .module) }
     static var settings: String { String(localized: "Settings", bundle: .module) }
     static var scheduleAndWorkweek: String { String(localized: "Schedule & Workweek", bundle: .module) }
+    static var appearance: String { String(localized: "Appearance", bundle: .module) }
     static var backupAndExport: String { String(localized: "Backup & Export", bundle: .module) }
 
     // Sidebar groups.
@@ -36,9 +37,13 @@ enum ShellStrings {
 
     // Toolbar and screens.
     static var searchPrompt: String { String(localized: "Quick search or command…", bundle: .module) }
-    static var switchTheme: String { String(localized: "Switch theme", bundle: .module) }
     static var notBuiltYet: String { String(localized: "Not built yet.", bundle: .module) }
     static func today(_ date: String) -> String { String(localized: "Today, \(date)", bundle: .module) }
+
+    // Appearance screen.
+    static var appearanceSubtitle: String {
+        String(localized: "Choose the theme by name. It applies at once.", bundle: .module)
+    }
 
     // Theme names.
     static var obsidianChrono: String { String(localized: "Obsidian Chrono", bundle: .module) }

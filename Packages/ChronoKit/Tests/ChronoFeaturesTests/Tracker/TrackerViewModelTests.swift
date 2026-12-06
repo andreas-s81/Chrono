@@ -354,7 +354,7 @@ struct EntryEditorViewModelTests {
 
         harness.model.edit(.session(session))
         let editor = try #require(harness.model.editor)
-        #expect(!editor.canEditTimes)
+        #expect(!editor.canEditTimes, "a session has no end to edit")
         editor.title = "Renamed"
         editor.notes = "why"
         editor.addPause()

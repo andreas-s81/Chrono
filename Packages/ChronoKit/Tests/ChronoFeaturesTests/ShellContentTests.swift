@@ -13,7 +13,7 @@ struct ShellContentTests {
                 .header,
                 .overline(.workspace), .route(.tracker), .route(.timeline), .route(.analytics),
                 .projectsHeader,
-                .overline(.preferences), .route(.schedule), .route(.portability),
+                .overline(.preferences), .route(.schedule), .route(.appearance), .route(.portability),
             ])
     }
 
@@ -30,7 +30,7 @@ struct ShellContentTests {
                 .header,
                 .overline(.workspace), .route(.tracker), .route(.timeline), .route(.analytics),
                 .projectsHeader, .projectsList,
-                .overline(.preferences), .route(.schedule), .route(.portability),
+                .overline(.preferences), .route(.schedule), .route(.appearance), .route(.portability),
                 .footer,
             ])
         #expect(layout.last == .footer)

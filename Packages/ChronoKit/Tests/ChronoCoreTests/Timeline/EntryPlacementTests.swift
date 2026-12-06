@@ -39,35 +39,29 @@ struct EntryPlacementTests {
             EntryPlacement.duplicate(of: entry, at: dec(7, 11), calendar: berlin) == span(dec(7, 9, 30), dec(7, 11)))
     }
 
-    private func preset(_ day: Int, entries: [TimeEntry] = [], now: Date) -> DateInterval? {
-        EntryPlacement.preset(
+    private func slot(_ day: Int, entries: [TimeEntry] = [], now: Date) -> DateInterval? {
+        EntryPlacement.slot(
             on: decDay(day), length: .minutes(45),
             context: EntryPlacement.DayContext(entries: entries, coreStart: TimeOfDay(hour: 9)), at: now,
             calendar: berlin)
     }
 
-    @Test("Today a preset ends now, and never starts before midnight")
-    func presetToday() {
-        #expect(preset(7, now: dec(7, 15, 30)) == span(dec(7, 14, 45), dec(7, 15, 30)))
-        #expect(preset(7, now: dec(7, 0, 20)) == span(dec(7, 0), dec(7, 0, 20)))
-        #expect(preset(7, now: dec(7, 0)) == nil)
-    }
-
-    @Test("A past day's preset follows its last entry, or starts at the core window; none for the future")
-    func presetOtherDays() {
+    @Test("Add Entry on a past day follows its last entry, or starts at the core window; none for today or later")
+    func slotOtherDays() {
         let entries = [
             timelineEntry("early", dec(7, 8), dec(7, 17, 15)),
             timelineEntry("late start", dec(7, 10), dec(7, 11)),
             timelineEntry("other day", dec(6, 9), dec(6, 22)),
         ]
-        #expect(preset(7, entries: entries, now: dec(9, 0)) == span(dec(7, 17, 15), dec(7, 18)))
-        #expect(preset(8, entries: entries, now: dec(9, 0)) == span(dec(8, 9), dec(8, 9, 45)))
-        #expect(preset(10, now: dec(9, 0)) == nil)
+        #expect(slot(7, entries: entries, now: dec(9, 0)) == span(dec(7, 17, 15), dec(7, 18)))
+        #expect(slot(8, entries: entries, now: dec(9, 0)) == span(dec(8, 9), dec(8, 9, 45)))
+        #expect(slot(9, now: dec(9, 12)) == nil, "today is placed by the entry form's own default")
+        #expect(slot(10, now: dec(9, 0)) == nil)
     }
 
-    @Test("A past day's preset that would reach past now is cut there")
-    func presetNearNow() {
+    @Test("A past day's slot that would reach past now is cut there")
+    func slotNearNow() {
         let entries = [timelineEntry("late", dec(7, 22), dec(7, 23, 50))]
-        #expect(preset(7, entries: entries, now: dec(8, 0, 5)) == span(dec(7, 23, 50), dec(8, 0, 5)))
+        #expect(slot(7, entries: entries, now: dec(8, 0, 5)) == span(dec(7, 23, 50), dec(8, 0, 5)))
     }
 }

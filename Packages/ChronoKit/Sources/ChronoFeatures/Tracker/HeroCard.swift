@@ -38,9 +38,44 @@ struct HeroCard: View {
             StatusBadge(state: badge)
                 .accessibilityIdentifier(TrackerAccessibilityID.status)
             if let session = controls.session {
-                Text(TrackerViewStrings.sessionStarted(started(session)))
-                    .chronoFont(.monoCaption)
-                    .foregroundStyle(theme.colors.textMuted)
+                startMenu(session)
+            }
+        }
+        .task(id: controls.session) { await controls.refreshOverlap() }
+    }
+
+    /// "Started 10:05" as a menu: the nudges, and the editor for an exact time (spec session-start-edit D5).
+    private func startMenu(_ session: ActiveSession) -> some View {
+        HStack(spacing: Spacing.md) {
+            Menu(TrackerViewStrings.sessionStarted(started(session))) {
+                ForEach(TrackerLimits.startEarlierMinutes, id: \.self) { minutes in
+                    Button(TrackerViewStrings.startEarlier(minutes)) {
+                        Task { await controls.moveStart(by: .minutes(-minutes)) }
+                    }
+                    .disabled(!controls.canMoveStart(by: .minutes(-minutes)))
+                }
+                ForEach(TrackerLimits.startLaterMinutes, id: \.self) { minutes in
+                    Button(TrackerViewStrings.startLater(minutes)) {
+                        Task { await controls.moveStart(by: .minutes(minutes)) }
+                    }
+                    .disabled(!controls.canMoveStart(by: .minutes(minutes)))
+                }
+                Divider()
+                Button(TrackerViewStrings.setExactStart) { model.edit(.session(session)) }
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .chronoFont(.monoCaption)
+            .foregroundStyle(theme.colors.textMuted)
+            .help(TrackerViewStrings.changeStart)
+            .accessibilityLabel(TrackerViewStrings.changeStart)
+            .accessibilityValue(TrackerViewStrings.sessionStarted(started(session)))
+            .accessibilityIdentifier(TrackerAccessibilityID.startMenu)
+            if controls.overlapCount > 0 {
+                Text(TrackerViewStrings.overlapWarning(controls.overlapCount))
+                    .chronoFont(.caption)
+                    .foregroundStyle(theme.colors.statusWarning)
+                    .accessibilityIdentifier(TrackerAccessibilityID.startOverlap)
             }
         }
     }

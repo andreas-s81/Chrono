@@ -114,6 +114,18 @@ private struct TimelineAlerts: ViewModifier {
                         entry.activeDuration.formatted(DurationFormat.compact.locale(locale))))
             }
             .alert(
+                TimelineStrings.markAnywayTitle,
+                isPresented: Binding(
+                    get: { model.pendingDayOff != nil }, set: { if !$0 { model.pendingDayOff = nil } }),
+                presenting: model.pendingDayOff
+            ) { _ in
+                Button(TimelineStrings.markDay) { Task { await model.confirmDayOff() } }
+                    .accessibilityIdentifier(TimelineAccessibilityID.dayOffConfirm)
+                Button(TrackerStrings.cancel, role: .cancel) {}
+            } message: { pending in
+                Text(TimelineStrings.markAnywayMessage(TagsStrings.entries(pending.entryCount)))
+            }
+            .alert(
                 ShellStrings.weeklyTimeline,
                 isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
                 presenting: model.failure

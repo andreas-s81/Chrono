@@ -122,7 +122,8 @@ struct BackupSchedulerTests {
         let memory = InMemoryStores()
         let stores = Stores(
             tags: memory.tags, entries: memory.entries, activeSession: memory.activeSession,
-            settings: FailingSettingsStore(), targetOverrides: memory.targetOverrides, holidays: memory.holidays)
+            settings: FailingSettingsStore(), targetOverrides: memory.targetOverrides, holidays: memory.holidays,
+            daysOff: memory.daysOff)
         let harness = PortabilityHarness(stores: stores)
         let task = Task { await harness.scheduler.run() }
         await eventually { harness.alarm.requested.count == 1 }

@@ -15,19 +15,24 @@ public struct AnalyticsInput: Sendable {
     public var previousWholeTotal: Duration
     /// The entries starting on the previous period's last day, cut at the same moment.
     public var previousLastDay: [TimeEntry]
+    /// Each day's target. A marked day counts as a day off whatever its target is, so `daysOff` zeroes it here: the
+    /// streak, consistency, compliance, average and trend all read "no target" as "not a working day" (spec schedule D26–D31
+    /// D9). The overtime balance does not come from analytics, so a time off in lieu still costs its target there.
     public var targets: [DayKey: Duration]
     /// Tags in sidebar order, archived ones included.
     public var tagOrder: [Tag.ID]
 
     public init(
         period: AnalyticsPeriod, entries: [TimeEntry], previousWholeTotal: Duration, previousLastDay: [TimeEntry],
-        targets: [DayKey: Duration], tagOrder: [Tag.ID]
+        targets: [DayKey: Duration], daysOff: Set<DayKey> = [], tagOrder: [Tag.ID]
     ) {
         self.period = period
         self.entries = entries
         self.previousWholeTotal = previousWholeTotal
         self.previousLastDay = previousLastDay
-        self.targets = targets
+        self.targets = targets.reduce(into: targets) { result, entry in
+            if daysOff.contains(entry.key) { result[entry.key] = .zero }
+        }
         self.tagOrder = tagOrder
     }
 }

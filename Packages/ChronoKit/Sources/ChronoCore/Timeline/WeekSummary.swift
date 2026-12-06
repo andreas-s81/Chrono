@@ -13,7 +13,7 @@ public struct WeekSummary: Sendable, Equatable {
     public var target: Duration = .zero
     /// Against the week before; `nil` when that had nothing to compare with, or this week hasn't begun.
     public var change: Duration?
-    /// Logged per day, over the days with a target that have begun.
+    /// Logged per day, over the days with a target that have begun and aren't marked as days off (spec analytics D18).
     public var average: Duration?
 
     public init(days: [DayKey] = []) {
@@ -30,8 +30,8 @@ public struct WeekSummary: Sendable, Equatable {
 
     /// `entries` must hold at least those that start in this week or the one before.
     public static func make(
-        week: [DayKey], entries: [TimeEntry], session: ActiveSession?, targets: [DayKey: Duration], at now: Date,
-        calendar: Calendar
+        week: [DayKey], entries: [TimeEntry], session: ActiveSession?, targets: [DayKey: Duration],
+        daysOff: Set<DayKey> = [], at now: Date, calendar: Calendar
     ) -> WeekSummary {
         var summary = WeekSummary(days: week)
         summary.targets = targets.filter { week.contains($0.key) }
@@ -46,7 +46,9 @@ public struct WeekSummary: Sendable, Equatable {
             if row.tagIDs.isEmpty { summary.untagged += active }
         }
         let today = DayKey(now, calendar: calendar)
-        let counted = week.filter { $0 <= today && summary.targets[$0, default: .zero] > .zero }
+        let counted = week.filter {
+            $0 <= today && summary.targets[$0, default: .zero] > .zero && !daysOff.contains($0)
+        }
         if !counted.isEmpty {
             summary.average = counted.reduce(.zero) { $0 + summary.perDay[$1, default: .zero] } / counted.count
         }

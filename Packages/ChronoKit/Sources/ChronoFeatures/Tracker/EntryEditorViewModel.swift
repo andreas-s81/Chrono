@@ -42,6 +42,9 @@ public final class EntryEditorViewModel: Identifiable {
     public private(set) var saveFailure: String?
     /// A Save is under way; a second one would insert the new entry twice.
     public private(set) var isSaving = false
+    /// How many committed entries the session would run over with the start as set; 0 for other modes (spec
+    /// session-start-edit D7). Refreshed by `refreshOverlap()`.
+    public private(set) var overlapCount = 0
     /// The entry Delete was pressed for. The screen asks for confirmation once the sheet has gone.
     public private(set) var deletionRequested: TimeEntry?
 
@@ -60,11 +63,15 @@ public final class EntryEditorViewModel: Identifiable {
         let timer: TimerService
         let time: any TimeSource
         let calendar: Calendar
+        /// The session in progress as the caller sees it; an entry can't be saved over its span.
+        var session: ActiveSession?
     }
 
     private let stores: Stores
     private let timer: TimerService
     private let time: any TimeSource
+    /// The session in progress, for the refusal to save over it; kept current by `refreshSession()`.
+    private var runningSession: ActiveSession?
 
     init(mode: Mode, context: Context, prefill: EntryPrefill? = nil) {
         let (time, calendar) = (context.time, context.calendar)
@@ -72,9 +79,11 @@ public final class EntryEditorViewModel: Identifiable {
         stores = context.stores
         timer = context.timer
         self.time = time
+        runningSession = context.session
         switch mode {
         case .newEntry:
-            let standard = ManualEntry.defaultSpan(at: time.now, calendar: calendar)
+            let standard = ManualEntry.defaultSpan(
+                at: time.now, beforeSessionStarting: context.session?.firstStartedAt, calendar: calendar)
             let given =
                 prefill ?? EntryPrefill(span: DateInterval(start: standard.start, end: standard.end))
             (title, notes, tagIDs, pauses) = (given.title, given.notes, given.tagIDs, [])
@@ -90,6 +99,7 @@ public final class EntryEditorViewModel: Identifiable {
     }
 
     public func load() async {
+        await refreshSession()
         do {
             tags = try await stores.tags.tags(includeArchived: true)
         } catch {
@@ -97,9 +107,16 @@ public final class EntryEditorViewModel: Identifiable {
         }
     }
 
+    /// Reads the session again: one may have started while the sheet was open.
+    private func refreshSession() async {
+        // best effort: a failed read keeps what the caller gave, and Save reads again
+        if let loaded = try? await stores.activeSession.load() { runningSession = loaded } else { runningSession = nil }
+    }
+
     // MARK: What is shown
 
-    /// The start and end of the current session can't be edited (timer-core deferred).
+    /// The end can be edited on entries only: a session ends when it is logged. Its start can be (spec
+    /// session-start-edit D6).
     public var canEditTimes: Bool {
         if case .session = mode { false } else { true }
     }
@@ -115,8 +132,8 @@ public final class EntryEditorViewModel: Identifiable {
         case .newEntry, .entry:
             return (try? editedEntry())?.activeDuration  // try? best effort: `problem` says what is wrong
         case .session:
-            guard problem == nil else { return nil }
-            return .between(startedAt, endedAt) - pauses.totalDuration
+            guard let working = try? workingSession() else { return nil }  // try? best effort: `problem` says why
+            return TimerRules.activeDuration(of: working, at: time.now)
         }
     }
 
@@ -125,11 +142,7 @@ public final class EntryEditorViewModel: Identifiable {
         do {
             switch mode {
             case .newEntry, .entry: _ = try editedEntry()
-            case .session(let session):
-                _ = try ActiveSession(
-                    title: title, firstStartedAt: session.firstStartedAt, pauses: pauses,
-                    pausedSince: session.pausedSince ?? max(time.now, session.firstStartedAt)
-                ).validated()
+            case .session: _ = try workingSession()
             }
             return nil
         } catch {
@@ -138,6 +151,33 @@ public final class EntryEditorViewModel: Identifiable {
     }
 
     public var canSave: Bool { problem == nil && !isSaving }
+
+    /// The session as Save would leave it: the pauses as edited, then the start moved (clipping the pauses it
+    /// leaves outside), all checked once (spec session-start-edit D4).
+    private func workingSession() throws -> ActiveSession {
+        guard case .session(let session) = mode else { throw TimerError.noActiveSession }
+        let widest = min(startedAt, session.firstStartedAt)
+        // Pauses must lie inside the span, which for a running session ends now.
+        _ = try ActiveSession(
+            title: title, firstStartedAt: widest, pauses: pauses,
+            pausedSince: session.pausedSince ?? max(time.now, widest)
+        ).validated()
+        let edited = ActiveSession(
+            title: title, firstStartedAt: widest, pauses: pauses, pausedSince: session.pausedSince)
+        return try TimerRules.movingStart(of: edited, to: startedAt, at: time.now)
+    }
+
+    /// Counts the committed entries the session would overlap, from the start as set until the end of its span.
+    public func refreshOverlap() async {
+        guard case .session(let session) = mode else { return }
+        let end = session.pausedSince ?? max(time.now, startedAt)
+        guard end > startedAt else {
+            overlapCount = 0
+            return
+        }
+        let overlapping = try? await stores.entries.entries(overlapping: DateInterval(start: startedAt, end: end))
+        overlapCount = overlapping?.count ?? 0  // best effort: the warning is advice, Save doesn't depend on it
+    }
 
     // MARK: Edits
 
@@ -168,6 +208,7 @@ public final class EntryEditorViewModel: Identifiable {
 
     /// Returns whether the sheet can close.
     public func save() async -> Bool {
+        await refreshSession()
         guard canSave else { return false }
         isSaving = true
         defer { isSaving = false }
@@ -204,6 +245,11 @@ public final class EntryEditorViewModel: Identifiable {
     private func editedEntry() throws -> TimeEntry {
         guard case .entry(let original) = mode else { return try newEntry(titled: title) }
         guard endedAt <= time.now || endedAt == original.endedAt else { throw ManualEntryProblem.inFuture }
+        // An entry that already lay over the session may be edited otherwise; moving it there isn't allowed.
+        let moved = startedAt != original.startedAt || endedAt != original.endedAt
+        if moved, ManualEntry.runsOver(runningSession, startedAt: startedAt, endedAt: endedAt, at: time.now) {
+            throw ManualEntryProblem.overRunningSession
+        }
         var edited = original
         // Only re-time when the times changed: a v1 entry or a lunch deduction keeps its active time otherwise.
         if startedAt != original.startedAt || endedAt != original.endedAt {
@@ -217,7 +263,9 @@ public final class EntryEditorViewModel: Identifiable {
     }
 
     private func newEntry(titled title: String) throws -> TimeEntry {
-        if let problem = ManualEntry.problem(startedAt: startedAt, endedAt: endedAt, pauses: pauses, at: time.now) {
+        if let problem = ManualEntry.problem(
+            startedAt: startedAt, endedAt: endedAt, pauses: pauses, at: time.now, runningSession: runningSession)
+        {
             throw problem
         }
         return try ManualEntry.entry(
@@ -243,6 +291,7 @@ public final class EntryEditorViewModel: Identifiable {
             removedPauses: before.map(\.id).filter { id in !pauses.contains { $0.id == id } },
             changedPauses: pauses.filter { pause in before.contains { $0.id == pause.id && $0 != pause } },
             addedPauses: pauses.filter { pause in !before.contains { $0.id == pause.id } }
-                .map { DateInterval(start: $0.startedAt, end: max($0.startedAt, $0.endedAt)) })
+                .map { DateInterval(start: $0.startedAt, end: max($0.startedAt, $0.endedAt)) },
+            startedAt: startedAt == session.firstStartedAt ? nil : startedAt)
     }
 }

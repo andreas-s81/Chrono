@@ -39,11 +39,17 @@ public enum BreakRhythm: String, Sendable, CaseIterable {
 public struct LunchRule: Sendable, Equatable {
     public var deduction: Duration
     public var threshold: Duration
+    /// When the break starts in a default workday (spec schedule D9). The proposal itself doesn't use it.
+    public var start: TimeOfDay
 
-    public init(deduction: Duration, threshold: Duration) {
+    public init(deduction: Duration, threshold: Duration, start: TimeOfDay = ScheduleLimits.defaultLunchStart) {
         self.deduction = deduction
         self.threshold = threshold
+        self.start = start
     }
+
+    /// The break from `start` for `deduction`, in minutes after midnight.
+    public var minutes: Range<Int> { start.minutes..<(start.minutes + Int(deduction.wholeMinutes)) }
 
     /// The deduction to propose when committing `session` at `now`, or `nil`.
     public func proposedDeduction(for session: ActiveSession, at now: Date) -> Duration? {

@@ -3,8 +3,8 @@ import Foundation
 /// The one public way to ask for a target (spec schedule "Services"). It combines the saved settings, the overrides
 /// and the cached holidays, and never fetches.
 public actor DailyTargetService {
-    private let stores: Stores
-    private let calendar: Calendar
+    let stores: Stores
+    let calendar: Calendar
     private let logger = LogCategory.schedule.logger
 
     public init(stores: Stores, calendar: Calendar) {
@@ -16,16 +16,27 @@ public actor DailyTargetService {
         try await targets(in: day...day)[day] ?? .zero
     }
 
+    /// The target, marker and holiday flag of `day` (spec schedule D29).
+    public func status(on day: DayKey) async throws -> DayStatus {
+        try await statuses(in: day...day)[day] ?? DayStatus(target: .zero)
+    }
+
     /// Every day's target in `range`.
     public func targets(in range: ClosedRange<DayKey>) async throws -> [DayKey: Duration] {
+        try await statuses(in: range).mapValues(\.target)
+    }
+
+    /// Every day's status in `range`: one call for a week, a month or a year (spec schedule D29).
+    public func statuses(in range: ClosedRange<DayKey>) async throws -> [DayKey: DayStatus] {
         let settings = await ScheduleRepository.load(from: stores.settings).settings
         let adjustments = TargetAdjustments(
             holidays: try await holidays(in: range, settings: settings),
-            overrides: try await stores.targetOverrides.overrides(in: range))
-        var result: [DayKey: Duration] = [:]
+            overrides: try await stores.targetOverrides.overrides(in: range),
+            daysOff: try await stores.daysOff.daysOff(in: range))
+        var result: [DayKey: DayStatus] = [:]
         var day: DayKey? = range.lowerBound
         while let current = day, current <= range.upperBound {
-            result[current] = DailyTarget.target(
+            result[current] = DailyTarget.status(
                 on: current, settings: settings, adjustments: adjustments, firstWeekday: calendar.firstWeekday)
             day = current.adding(days: 1)
         }
@@ -39,18 +50,31 @@ public actor DailyTargetService {
         return try await targets(in: first...last).values.reduce(.zero, +)
     }
 
-    /// The targets of `range` now, then whenever a save, an override or a holiday fetch changes them.
+    /// The targets of `range` now, then whenever a save, an override, a day off or a holiday fetch changes them.
     public nonisolated func observeTargets(in range: ClosedRange<DayKey>)
         -> AsyncThrowingStream<[DayKey: Duration], any Error>
     {
+        observe(in: range) { service in try await service.targets(in: range) }
+    }
+
+    /// The statuses of `range` now, then whenever anything that decides them changes.
+    public nonisolated func observeStatuses(in range: ClosedRange<DayKey>)
+        -> AsyncThrowingStream<[DayKey: DayStatus], any Error>
+    {
+        observe(in: range) { service in try await service.statuses(in: range) }
+    }
+
+    private nonisolated func observe<Value: Sendable & Equatable>(
+        in range: ClosedRange<DayKey>, compute: @escaping @Sendable (DailyTargetService) async throws -> Value
+    ) -> AsyncThrowingStream<Value, any Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
-                var last: [DayKey: Duration]?
+                var last: Value?
                 do {
                     for await _ in changes(in: range) {
-                        let targets = try await targets(in: range)
-                        if targets != last { continuation.yield(targets) }
-                        last = targets
+                        let value = try await compute(self)
+                        if value != last { continuation.yield(value) }
+                        last = value
                     }
                     continuation.finish()
                 } catch {
@@ -61,7 +85,7 @@ public actor DailyTargetService {
         }
     }
 
-    private func holidays(in range: ClosedRange<DayKey>, settings: ScheduleSettings) async throws -> Set<DayKey> {
+    func holidays(in range: ClosedRange<DayKey>, settings: ScheduleSettings) async throws -> Set<DayKey> {
         guard let region = settings.holidays.region else { return [] }
         let cached = try await stores.holidays.holidays(
             countryCode: region.countryCode, years: range.lowerBound.year...range.upperBound.year)
@@ -87,9 +111,11 @@ public actor DailyTargetService {
                 watched?.task.cancel()
             }
             let overrides = Self.signal(continuation, for: stores.targetOverrides.observeOverrides(in: range))
+            let daysOff = Self.signal(continuation, for: stores.daysOff.observeDaysOff(in: range))
             continuation.onTermination = { _ in
                 schedule.cancel()
                 overrides.cancel()
+                daysOff.cancel()
             }
         }
     }

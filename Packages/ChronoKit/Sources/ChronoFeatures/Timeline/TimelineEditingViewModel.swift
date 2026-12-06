@@ -1,24 +1,7 @@
 import ChronoCore
 import Foundation
 
-/// A one-click entry (spec timeline D17).
-public struct QuickPreset: Equatable, Identifiable, Sendable {
-    public let title: String
-    public let length: Duration
-
-    public var id: String { title }
-
-    /// The design's four; their lengths are `TimelineLimits.presetLengths`.
-    public static var all: [QuickPreset] {
-        let titles = [
-            TimelineStrings.presetReview, TimelineStrings.presetAudit, TimelineStrings.presetSync,
-            TimelineStrings.presetDocs,
-        ]
-        return zip(titles, TimelineLimits.presetLengths).map { QuickPreset(title: $0, length: $1) }
-    }
-}
-
-/// What the timeline changes: new, edited, duplicated and deleted entries, presets and day targets. A file ending
+/// What the timeline changes: new, edited, duplicated and deleted entries and day targets. A file ending
 /// in `ViewModel.swift`, so the view-model rules and coverage gate apply to it.
 extension TimelineViewModel {
     public var isEditorOpen: Bool { editor != nil }
@@ -26,12 +9,13 @@ extension TimelineViewModel {
     /// A day that hasn't begun can't take an entry.
     public var canAddEntry: Bool { selectedDay <= today }
 
-    /// "Add Entry": on the selected day, ending now today, else where a preset of that length would go (D8).
+    /// "Add Entry": on the selected day, ending now today, else after that day's last entry (D8).
     public func presentNewEntry() {
         guard canAddEntry else { return }
         let length = Duration.minutes(TrackerLimits.manualEntryMinutes)
         if selectedDay == today {
-            let span = ManualEntry.defaultSpan(at: time.now, calendar: calendar)
+            let span = ManualEntry.defaultSpan(
+                at: time.now, beforeSessionStarting: controls.session?.firstStartedAt, calendar: calendar)
             open(.newEntry, prefill: EntryPrefill(span: DateInterval(start: span.start, end: span.end)))
         } else if let span = placement(on: selectedDay, length: length) {
             open(.newEntry, prefill: EntryPrefill(span: span))
@@ -69,7 +53,9 @@ extension TimelineViewModel {
     private func open(_ mode: EntryEditorViewModel.Mode, prefill: EntryPrefill? = nil) {
         guard editor == nil else { return }
         editor = EntryEditorViewModel(
-            mode: mode, context: .init(stores: stores, timer: timer, time: time, calendar: calendar), prefill: prefill)
+            mode: mode,
+            context: .init(stores: stores, timer: timer, time: time, calendar: calendar, session: controls.session),
+            prefill: prefill)
     }
 
     public func requestDelete(_ entry: TimeEntry) {
@@ -95,29 +81,19 @@ extension TimelineViewModel {
     }
 
     private func placement(on day: DayKey, length: Duration) -> DateInterval? {
-        let context = EntryPlacement.DayContext(entries: entries, coreStart: coreStart)
-        return EntryPlacement.preset(on: day, length: length, context: context, at: time.now, calendar: calendar)
+        let context = EntryPlacement.DayContext(entries: entries, coreStart: schedule.coreWindow.start)
+        return EntryPlacement.slot(on: day, length: length, context: context, at: time.now, calendar: calendar)
     }
 
-    /// Creates the preset's entry on the selected day at once and selects it (D17).
-    public func apply(_ preset: QuickPreset) async {
-        // A second click before the first entry is stored would be placed on the same free time.
-        guard !isApplyingPreset, let span = placement(on: selectedDay, length: preset.length) else { return }
-        isApplyingPreset = true
-        defer { isApplyingPreset = false }
-        let entry = ManualEntry.entry(
-            title: preset.title, startedAt: span.start, endedAt: span.end, tagIDs: [], notes: nil)
-        do {
-            try await stores.entries.insertMakingRoom(entry)
-            selection = .entry(entry.id)
-        } catch {
-            failure = TrackerStrings.saveFailed(ErrorStrings.reason(error))
-            LogCategory.timeline.logger.error("Preset failed: \(String(describing: error), privacy: .private)")
-        }
+    /// Whether the ± buttons and ⌥−/⌥+ change `day`: not on vacation and sick days, where the marker wins over an
+    /// override and a change would have no effect (spec schedule D30).
+    public func canAdjustTarget(on day: DayKey) -> Bool {
+        dayOff(on: day)?.zeroesTarget != true
     }
 
     /// Moves a day's target by `steps` of 15 minutes, within what an override allows (D16).
     public func adjustTarget(on day: DayKey, by steps: Int) async {
+        guard canAdjustTarget(on: day) else { return }
         let wanted = target(on: day) + TimelineLimits.targetStep * steps
         let limits = ScheduleLimits.targetOverride
         let clamped = min(max(wanted, limits.lowerBound), limits.upperBound)

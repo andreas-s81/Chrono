@@ -150,6 +150,55 @@ struct ScheduleAutomationReminderTests {
     }
 }
 
+@Suite("ScheduleAutomation: a moved start (spec session-start-edit D3, D8)", .timeLimit(.minutes(1)))
+struct ScheduleAutomationMovedStartTests {
+    @Test("Reminders are planned again from the new start")
+    func replans() async throws {
+        let rig = Rig()
+        let running = try await rig.started()
+        defer { running.cancel() }
+        await eventually { rig.reminders.planned.first?.fireAt == monday(9, 50) }
+
+        rig.time.now = monday(9, 20)
+        _ = try await rig.timer.moveStart(to: monday(8, 50))
+
+        await eventually { rig.reminders.planned.first?.fireAt == monday(9, 40) }
+    }
+
+    @Test("A question stays open when the start moves earlier, and its answer still applies")
+    func earlierKeepsTheQuestion() async throws {
+        let rig = Rig()
+        let running = try await rig.started()
+        defer { running.cancel() }
+        await rig.awayAndBack()
+        let question = try #require(await rig.question())
+
+        _ = try await rig.timer.moveStart(to: monday(8, 50))
+        await rig.automation.answer(IdleAnswer(promptID: question.id, choice: .removeIdle))
+
+        let session = try #require(try await rig.session())
+        #expect(session.firstStartedAt == monday(8, 50))
+        #expect(session.pauses.map(\.kind) == [.idle])
+    }
+
+    @Test("A question is dropped when the start moves to after the idle time began")
+    func laterDropsTheQuestion() async throws {
+        let rig = Rig()
+        let running = try await rig.started()
+        defer { running.cancel() }
+        await rig.awayAndBack()
+        let question = try #require(await rig.question())
+        var prompts = await rig.automation.prompts().makeAsyncIterator()
+        #expect(await prompts.next() == .some(question))
+
+        _ = try await rig.timer.moveStart(to: monday(11, 10))
+
+        #expect(await prompts.next() == .some(nil))
+        await rig.automation.answer(IdleAnswer(promptID: question.id, choice: .removeIdle))
+        #expect(try await rig.session()?.pauses.isEmpty == true)
+    }
+}
+
 @Suite("ScheduleAutomation: idle time (criterion 7)", .timeLimit(.minutes(1)))
 struct ScheduleAutomationIdleTests {
     @Test("On return the user is asked about exactly the time away; Keep changes nothing")

@@ -41,6 +41,26 @@ struct AnalyticsReportTests {
         #expect(low.consistencyWord == .irregular)
     }
 
+    @Test(
+        "A marked day of any kind is a day off: no missed day, no lower average, consistency or streak (spec analytics D18)"
+    )
+    func daysOff() {
+        // Monday the 7th and Wednesday the 9th worked a full day; Tuesday the 8th was marked and kept its 8 h target.
+        let entries = [workday(7, hours: 8), workday(9, hours: 8)]
+        let unmarked = report(aggregates(entries))
+        #expect(unmarked.average == .hours(8) * 2 / 3)
+        #expect(unmarked.compliance == AnalyticsReport.Compliance(met: 2, of: 3))
+        #expect(unmarked.streak.days == 1, "the missed Tuesday ends the streak")
+
+        // The caller marks the day whatever its kind: the target is zeroed here, so a kept target doesn't count.
+        let marked = report(aggregates(entries, daysOff: [decDay(8)]))
+        #expect(marked.average == .hours(8))
+        #expect(marked.compliance == AnalyticsReport.Compliance(met: 2, of: 2))
+        #expect(marked.consistency == 100)
+        #expect(marked.streak.days == 2, "the marked day is skipped, not counted and not breaking")
+        #expect(marked.days.first { $0.day == decDay(8) }?.target == .zero)
+    }
+
     @Test("Nothing tracked leaves every figure empty")
     func empty() {
         let result = report(aggregates([]))

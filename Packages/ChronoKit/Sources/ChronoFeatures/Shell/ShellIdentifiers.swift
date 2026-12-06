@@ -13,8 +13,9 @@ public enum ShellAccessibilityID {
     public static let date = "toolbar.date"
     public static let search = "toolbar.search"
     public static let quickStartHint = "toolbar.quickStartHint"
-    public static let themeToggle = "toolbar.themeToggle"
     public static let startupError = "startup.error"
+    /// The theme card of the Appearance screen.
+    public static func themeCard(_ theme: AppearanceTheme) -> String { "appearance.theme.\(theme.rawValue)" }
 }
 
 /// SF Symbol names the shell draws (NFR MN4).
@@ -27,13 +28,15 @@ public enum ShellSymbol {
         case .analytics: "chart.line.uptrend.xyaxis"
         case .tags: "tag"
         case .schedule: "slider.horizontal.3"
+        case .appearance: "paintpalette"
         case .portability: "externaldrive"
         }
     }
 
     public static let newTag = "plus"
     public static let date = "calendar"
-    public static let themeToggle = "circle.lefthalf.filled"
+    public static let breadcrumb = "chevron.right"
+    public static let themeSelected = "checkmark.circle.fill"
     public static let startupWarning = "exclamationmark.triangle.fill"
 }
 

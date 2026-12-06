@@ -149,7 +149,8 @@ public final class TrackerViewModel {
 
     private func makeEditor(_ mode: EntryEditorViewModel.Mode) -> EntryEditorViewModel {
         EntryEditorViewModel(
-            mode: mode, context: .init(stores: stores, timer: timer, time: time, calendar: calendar))
+            mode: mode,
+            context: .init(stores: stores, timer: timer, time: time, calendar: calendar, session: controls.session))
     }
 
     public func requestDelete(_ entry: TimeEntry) {

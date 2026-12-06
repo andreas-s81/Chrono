@@ -75,6 +75,59 @@ struct ExportEncoderTests {
         #expect(Set(first.keys) == ["id", "title", "startedAt", "endedAt", "activeSeconds"])
     }
 
+    // MARK: Days off (spec data-portability D7)
+
+    private func inputWithDaysOff(_ entries: [TimeEntry] = []) -> ExportInput {
+        ExportInput(
+            entries: entries, tags: [Self.deep, Self.ui],
+            daysOff: [DayOff(day: decDay(9), kind: .sick), DayOff(day: decDay(8), kind: .vacation)],
+            range: nil, exportedAt: dec(8, 12), calendar: berlin)
+    }
+
+    @Test("The JSON lists the days off by day with the kind, and no key at all when the include is off")
+    func jsonDaysOff() throws {
+        let root = try object(ExportEncoder.json(inputWithDaysOff(), options: ExportOptions()))
+        let marked = try #require(root["daysOff"] as? [[String: String]])
+        #expect(marked == [["day": "2026-12-08", "kind": "vacation"], ["day": "2026-12-09", "kind": "sick"]])
+        #expect(root["version"] as? Int == 1)
+
+        let off = try object(ExportEncoder.json(inputWithDaysOff(), options: ExportOptions(includeDaysOff: false)))
+        #expect(off["daysOff"] == nil)
+
+        let none = try object(ExportEncoder.json(input([]), options: ExportOptions()))
+        #expect((none["daysOff"] as? [Any])?.isEmpty == true)
+    }
+
+    @Test("Time off in lieu is written under its own key")
+    func jsonKinds() throws {
+        let marker = ExportInput(
+            entries: [], tags: [], daysOff: [DayOff(day: decDay(8), kind: .timeOffInLieu)], range: nil,
+            exportedAt: dec(8, 12), calendar: berlin)
+        let root = try object(ExportEncoder.json(marker, options: ExportOptions()))
+        #expect((root["daysOff"] as? [[String: String]])?.first?["kind"] == "timeOffInLieu")
+    }
+
+    @Test("Markdown names the kind in the day's heading; a marked day without entries still gets a section")
+    func markdownDaysOff() {
+        let worked = entry("Work", notes: nil, start: dec(8, 9), end: dec(8, 11), pauses: [])
+        let text = ExportEncoder.markdown(inputWithDaysOff([worked]), options: ExportOptions())
+        #expect(text.contains("## 2026-12-08 · Tue · 2h 00m · Vacation"))
+        #expect(text.contains("## 2026-12-09 · Wed · Sick day\n"))
+        #expect(!text.contains("No entries in this range."))
+
+        let off = ExportEncoder.markdown(inputWithDaysOff([worked]), options: ExportOptions(includeDaysOff: false))
+        #expect(!off.contains("Vacation") && !off.contains("2026-12-09"))
+        #expect(off.contains("## 2026-12-08 · Tue · 2h 00m\n"))
+    }
+
+    @Test("The CSV is one row per entry and is the same with or without days off")
+    func csvUnchanged() {
+        let worked = entry("Work", notes: nil, start: dec(8, 9), end: dec(8, 11), pauses: [])
+        let with = ExportEncoder.csv(inputWithDaysOff([worked]), options: ExportOptions(format: .csv))
+        let without = ExportEncoder.csv(input([worked]), options: ExportOptions(format: .csv))
+        #expect(with == without)
+    }
+
     @Test("A range is written as its two ends, and an empty export has an empty list")
     func jsonRangeAndEmpty() throws {
         let range = DateInterval(start: dec(1, 0), end: dec(8, 0))
