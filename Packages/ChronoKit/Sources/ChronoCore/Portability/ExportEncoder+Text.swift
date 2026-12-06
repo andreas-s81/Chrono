@@ -31,10 +31,15 @@ extension ExportEncoder {
         return "\"" + value.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }
 
+    /// `6h 30m` whatever the Mac's language, like the weekdays and clock times (spec D10): the file reads the same
+    /// everywhere.
+    private static let fileLocale = Locale(identifier: "en_US_POSIX")
+    private static let duration = DurationFormat.hoursAndMinutes.locale(fileLocale)
+
     /// A section per day with entries, oldest first (spec D10). Times are local.
     public static func markdown(_ input: ExportInput, options: ExportOptions) -> String {
         var calendar = input.calendar
-        calendar.locale = Locale(identifier: "en_US_POSIX")
+        calendar.locale = fileLocale
         let names = Dictionary(uniqueKeysWithValues: input.tags.map { ($0.id, $0.name) })
         let days = Dictionary(grouping: input.entries) { DayKey($0.startedAt, calendar: calendar) }
         var lines = ["# Chrono time entries", ""]
@@ -45,7 +50,7 @@ extension ExportEncoder {
             let weekday =
                 day.noon(in: calendar).map { calendar.shortWeekdaySymbols[calendar.component(.weekday, from: $0) - 1] }
                 ?? ""
-            lines.append("## \(day) · \(weekday) · \(total.formatted(DurationFormat.hoursAndMinutes))")
+            lines.append("## \(day) · \(weekday) · \(total.formatted(Self.duration))")
             lines.append("")
             for entry in entries { lines += entryLines(entry, names: names, calendar: calendar, options: options) }
             lines.append("")
@@ -58,7 +63,7 @@ extension ExportEncoder {
     ) -> [String] {
         let title = entry.title.isEmpty ? "Untitled" : entry.title
         var line =
-            "- \(clock(entry.startedAt, calendar))–\(clock(entry.endedAt, calendar)) \(title) (\(entry.activeDuration.formatted(DurationFormat.hoursAndMinutes)))"
+            "- \(clock(entry.startedAt, calendar))–\(clock(entry.endedAt, calendar)) \(title) (\(entry.activeDuration.formatted(Self.duration)))"
         if options.includeTags {
             line += entry.tagIDs.compactMap { names[$0] }.map { " #\($0)" }.joined()
         }
@@ -83,7 +88,7 @@ extension ExportEncoder {
     /// `09:05`: always two digits, 24 hours, in the calendar's time zone.
     private static func clock(_ date: Date, _ calendar: Calendar) -> String {
         let style = Date.FormatStyle(
-            locale: Locale(identifier: "en_US_POSIX"), calendar: calendar, timeZone: calendar.timeZone)
+            locale: fileLocale, calendar: calendar, timeZone: calendar.timeZone)
         return date.formatted(style.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
     }
 }

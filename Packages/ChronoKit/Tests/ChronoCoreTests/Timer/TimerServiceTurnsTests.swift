@@ -92,6 +92,17 @@ struct TimerServiceExpectingTests {
         return (harness, old.firstStartedAt)
     }
 
+    @Test("A command expecting a later start than the stored session's is refused too")
+    func expectingLaterStart() async throws {
+        let (harness, _) = try await replaced()
+        let later = at(200)
+        await #expect(throws: TimerError.sessionChanged) { try await harness.service.commit(expecting: later) }
+        await #expect(throws: TimerError.sessionChanged) {
+            try await harness.service.updateDraft(SessionDraft(title: "x"), expecting: later)
+        }
+        #expect(try await harness.stores.activeSession.load()?.title == "New")
+    }
+
     @Test("Nothing meant for an ended session touches its successor")
     func successorUntouched() async throws {
         let (harness, old) = try await replaced()
@@ -105,6 +116,12 @@ struct TimerServiceExpectingTests {
         await #expect(throws: TimerError.sessionChanged) { try await harness.service.discard(expecting: old) }
         await #expect(throws: TimerError.sessionChanged) {
             try await harness.service.apply(SessionEdit(session: old, draft: SessionDraft()))
+        }
+        await #expect(throws: TimerError.sessionChanged) {
+            try await harness.service.splitAtIdle(from: at(65), resumingAt: at(80), expecting: old)
+        }
+        await #expect(throws: TimerError.sessionChanged) {
+            try await harness.service.removeIdle(from: at(65), until: at(80), expecting: old)
         }
         #expect(try await harness.stores.activeSession.load() == before)
 

@@ -16,7 +16,16 @@ enum TimelineStrings {
     static var presetDocs: String { String(localized: "Docs", bundle: .module) }
     /// "+45m Review": no words of its own to translate.
     static func preset(_ length: String, _ title: String) -> String {
-        ["+" + length, title].joined(separator: " ")
+        String(localized: "timeline.preset", defaultValue: "+\(length) \(title)", bundle: .module)
+    }
+    static func overlapItem(_ title: String, _ range: String) -> String {
+        SharedStrings.withDetail(title, range)
+    }
+    static func increase(_ amount: String) -> String {
+        String(localized: "timeline.increase", defaultValue: "+\(amount)", bundle: .module)
+    }
+    static func decrease(_ amount: String) -> String {
+        String(localized: "timeline.decrease", defaultValue: "−\(amount)", bundle: .module)
     }
 
     static func scope(_ scope: TimelineScope) -> String {

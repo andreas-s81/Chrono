@@ -321,6 +321,12 @@
     "A pause must lie inside the entry." : {
       "extractionState" : "manual"
     },
+    "A saved setting can't be read." : {
+      "extractionState" : "manual"
+    },
+    "A tag it uses no longer exists." : {
+      "extractionState" : "manual"
+    },
     "Actions for #%@" : {
       "extractionState" : "manual"
     },
@@ -382,6 +388,12 @@
       "extractionState" : "manual"
     },
     "Analytics" : {
+      "extractionState" : "manual"
+    },
+    "Another tag already has this name." : {
+      "extractionState" : "manual"
+    },
+    "Another tag already uses this short code." : {
       "extractionState" : "manual"
     },
     "Archive" : {
@@ -513,6 +525,9 @@
     "Chrono couldn't save the theme" : {
       "extractionState" : "manual"
     },
+    "Chrono's data can't be reached." : {
+      "extractionState" : "manual"
+    },
     "Chrono, paused, %@" : {
       "extractionState" : "manual"
     },
@@ -585,6 +600,9 @@
     "Couldn't load the countries" : {
       "extractionState" : "manual"
     },
+    "Couldn't load the tags: %@" : {
+      "extractionState" : "manual"
+    },
     "Couldn't load the timeline: %@" : {
       "extractionState" : "manual"
     },
@@ -592,6 +610,9 @@
       "extractionState" : "manual"
     },
     "Couldn't make a backup: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't read the backup settings: %@" : {
       "extractionState" : "manual"
     },
     "Couldn't read the backups: %@" : {
@@ -604,6 +625,9 @@
       "extractionState" : "manual"
     },
     "Couldn't save the entry: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't save the file: %@" : {
       "extractionState" : "manual"
     },
     "Couldn't save the schedule" : {
@@ -897,6 +921,12 @@
       "extractionState" : "manual"
     },
     "Irregular" : {
+      "extractionState" : "manual"
+    },
+    "It has already been saved." : {
+      "extractionState" : "manual"
+    },
+    "It no longer exists." : {
       "extractionState" : "manual"
     },
     "Its %@ of tracked time will be gone. This can't be undone." : {
@@ -1478,10 +1508,16 @@
     "Teal" : {
       "extractionState" : "manual"
     },
+    "That pause no longer exists." : {
+      "extractionState" : "manual"
+    },
     "The backup holds a timer. It will be there when you reopen Chrono, counting from when it started." : {
       "extractionState" : "manual"
     },
     "The core window must start before it ends." : {
+      "extractionState" : "manual"
+    },
+    "The day's target is out of range." : {
       "extractionState" : "manual"
     },
     "The days don't add up to the weekly target." : {
@@ -1502,6 +1538,9 @@
     "The file was made by a newer version of Chrono." : {
       "extractionState" : "manual"
     },
+    "The holiday data isn't valid." : {
+      "extractionState" : "manual"
+    },
     "The part of the day meant for deep work" : {
       "extractionState" : "manual"
     },
@@ -1511,10 +1550,16 @@
     "The same every day, or hours per day" : {
       "extractionState" : "manual"
     },
+    "The tag isn't valid." : {
+      "extractionState" : "manual"
+    },
     "The theme applies until you quit. %@" : {
       "extractionState" : "manual"
     },
     "The timer didn't change: %@" : {
+      "extractionState" : "manual"
+    },
+    "The timer isn't running." : {
       "extractionState" : "manual"
     },
     "The timer that is running now will be replaced too." : {
@@ -1728,6 +1773,39 @@
     },
     "quick start" : {
       "extractionState" : "manual"
+    },
+    "timeline.decrease" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "−%@"
+          }
+        }
+      }
+    },
+    "timeline.increase" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%@"
+          }
+        }
+      }
+    },
+    "timeline.preset" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%1$@ %2$@"
+          }
+        }
+      }
     },
     "untitled" : {
       "extractionState" : "manual"

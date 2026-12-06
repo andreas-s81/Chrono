@@ -5,8 +5,12 @@ import SwiftUI
 /// The tags as a table (spec tags "Table"). A double-click edits; the context menu matches the card's.
 struct TagsTable: View {
     private enum Layout {
-        static let rowHeight: CGFloat = 44
-        static let headerHeight: CGFloat = 40
+        /// Each row's content is pinned to this height, so the table's height below is exact (measured in the
+        /// rendering test's PNG: macOS adds `rowPadding` around it).
+        static let cellHeight: CGFloat = 36
+        static let rowPadding: CGFloat = 8
+        static let rowHeight = cellHeight + rowPadding
+        static let headerHeight: CGFloat = 34
     }
 
     @Environment(\.locale) private var locale
@@ -18,10 +22,11 @@ struct TagsTable: View {
             TableColumn(TagsStrings.nameField) { card in
                 HStack(spacing: Spacing.md) {
                     ColorDot(colorHex: card.tag.colorHex)
-                    Text(verbatim: "#\(card.tag.name)")
+                    Text(verbatim: TagPill.label(card.tag.name))
                         .chronoFont(.body)
                 }
                 .opacity(card.tag.isArchived ? Opacity.disabled : 1)
+                .frame(height: Layout.cellHeight)
             }
             TableColumn(TagsStrings.codeField) { monospaced($0.tag.shortCode ?? TagsStrings.none) }
             TableColumn(TagsStrings.weeklyTarget) { monospaced(targetText($0)) }

@@ -234,4 +234,24 @@ struct TimerControlsViewModelTests {
         #expect(model.state == .idle)
         #expect(model.failure?.hasPrefix("The timer didn't change") == true)
     }
+
+    @Test("A failed observation is reported and followed again after a pause")
+    func resubscribes() async throws {
+        let (stores, flaky) = InMemoryStores().withFlakySession()
+        let time = ManualTimeSource(december(7, 8))
+        let timer = TimerService(activeSession: stores.activeSession, time: time)
+        let alarm = Alarm()
+        let model = TimerControlsViewModel(stores: stores, timer: timer, time: time, sleep: alarm.sleep)
+        let running = Task { await model.run() }
+        defer {
+            running.cancel()
+            alarm.ring()
+        }
+        await eventually { alarm.requested == [Resubscription.retryDelay] }
+        #expect(model.failure != nil)
+        alarm.ring()
+        await eventually { flaky.observationCount == 2 }
+        _ = try await timer.start(SessionDraft(title: "Back"))
+        await eventually { model.session?.title == "Back" }
+    }
 }

@@ -17,7 +17,12 @@ struct SystemNotificationClient: NotificationClient {
     private var center: UNUserNotificationCenter { .current() }
 
     func authorization() async -> ReminderAuthorization {
-        switch await center.notificationSettings().authorizationStatus {
+        Self.authorization(of: await center.notificationSettings().authorizationStatus)
+    }
+
+    /// Provisional and ephemeral permission deliver too, so they count as authorized.
+    static func authorization(of status: UNAuthorizationStatus) -> ReminderAuthorization {
+        switch status {
         case .notDetermined: .notDetermined
         case .denied: .denied
         default: .authorized

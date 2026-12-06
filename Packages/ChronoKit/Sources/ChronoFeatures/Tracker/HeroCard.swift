@@ -10,6 +10,7 @@ enum TrackerFocus: Hashable {
 /// Status, clock, focus item, tags and the timer buttons.
 struct HeroCard: View {
     @Environment(\.chronoTheme) private var theme
+    @Environment(\.locale) private var locale
     let model: TrackerViewModel
 
     private var controls: TimerControlsViewModel { model.controls }
@@ -55,7 +56,10 @@ struct HeroCard: View {
     /// The time, with the date too when the session started on another day.
     private func started(_ session: ActiveSession) -> String {
         let isToday = model.calendar.isDate(session.firstStartedAt, inSameDayAs: model.now)
-        return session.firstStartedAt.formatted(date: isToday ? .omitted : .abbreviated, time: .standard)
+        var style = Date.FormatStyle(date: isToday ? .omitted : .abbreviated, time: .standard, locale: locale)
+        // The injected calendar's zone, as the day test above uses: the two must agree.
+        style.timeZone = model.calendar.timeZone
+        return session.firstStartedAt.formatted(style)
     }
 }
 

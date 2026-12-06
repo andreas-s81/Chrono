@@ -44,6 +44,7 @@ struct ScheduleScreenViewModelTests {
         running.cancel()
         running = Task { await model.run() }
         defer { running.cancel() }
+        // Nothing to wait for: the check is that a restarted run doesn't overwrite the draft.
         try await Task.sleep(for: .milliseconds(50))
         #expect(model.draft.weeklyTarget == .minutes(2_250))
 
@@ -183,7 +184,7 @@ struct HolidaysViewModelTests {
         #expect(holidays.matchingCountries("ger").map(\.code) == ["DE"])
         #expect(holidays.matchingCountries("at").map(\.code) == ["AT"])
         #expect(holidays.matchingCountries(" ").count == 2)
-        #expect(holidays.countryName("DE") == "Germany")
+        #expect(holidays.countryName("DE", locale: Locale(identifier: "en_US")) == "Germany")
     }
 
     @Test("A newly saved country is downloaded and shown for the drafted region")

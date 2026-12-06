@@ -57,7 +57,7 @@ private struct TagEditorPreview: View {
         ChronoCard {
             HStack(spacing: Spacing.md) {
                 ColorDot(colorHex: model.colorHex)
-                Text(verbatim: "#\(model.name.isEmpty ? TagsStrings.untitled : model.name)")
+                Text(verbatim: TagPill.label(model.name.isEmpty ? TagsStrings.untitled : model.name))
                     .chronoFont(.bodyEmphasis)
                     .foregroundStyle(model.name.isEmpty ? theme.colors.textMuted : theme.colors.textPrimary)
                     .lineLimit(1)
@@ -216,13 +216,17 @@ private struct TagTargetStepper: View {
 
 #Preview("Create") {
     ThemePreviews {
-        TagEditorSheet(model: TagEditorViewModel(mode: .create, existing: [], store: InMemoryStores().tags))
+        TagEditorSheet(
+            model: TagEditorViewModel(
+                mode: .create, existing: [], store: InMemoryStores().tags, presets: TagPalette.presets))
     }
 }
 
 #Preview("Edit, with errors") {
     let catalog = PreviewFixtures.TagCatalog()
-    let model = TagEditorViewModel(mode: .edit(catalog.tags[0]), existing: catalog.tags, store: InMemoryStores().tags)
+    let model = TagEditorViewModel(
+        mode: .edit(catalog.tags[0]), existing: catalog.tags, store: InMemoryStores().tags,
+        presets: TagPalette.presets)
     model.setName("deep work!")
     model.setShortCode("1X")
     return ThemePreviews { TagEditorSheet(model: model) }

@@ -15,7 +15,7 @@ struct HistoryCard: View {
     var body: some View {
         ChronoCard {
             VStack(alignment: .leading, spacing: Spacing.lg) {
-                ScheduleCardHeader(
+                CardHeader(
                     symbol: PortabilitySymbol.history, title: PortabilityViewStrings.historyTitle,
                     subtitle: PortabilityViewStrings.stored(model.snapshots.count))
                 if model.snapshots.isEmpty {
@@ -25,7 +25,7 @@ struct HistoryCard: View {
                 } else {
                     ForEach(model.snapshots) { snapshot in
                         row(snapshot)
-                        ScheduleDivider()
+                        CardDivider()
                     }
                     total
                 }
@@ -42,9 +42,12 @@ struct HistoryCard: View {
             Text(PortabilityViewStrings.deleteMessage)
         }
         .fileExporter(
-            isPresented: $isSaving, document: PortabilityFile(data: copy?.data ?? Data()),
-            contentType: PortabilityFile.sqlite, defaultFilename: copy?.snapshot.name ?? ""
-        ) { _ in copy = nil }
+            isPresented: $isSaving, document: SavedFile(data: copy?.data ?? Data()),
+            contentType: SavedFile.sqlite, defaultFilename: copy?.snapshot.name ?? ""
+        ) { result in
+            model.saveFinished(result)
+            copy = nil
+        }
     }
 
     private func row(_ snapshot: Snapshot) -> some View {
@@ -66,6 +69,7 @@ struct HistoryCard: View {
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.chronoIcon(size: .compact))
+            .disabled(model.isWorking)
             .help(PortabilityViewStrings.restoreLabel(when))
             .accessibilityLabel(PortabilityViewStrings.restoreLabel(when))
             .accessibilityIdentifier(PortabilityAccessibilityID.rowRestore)

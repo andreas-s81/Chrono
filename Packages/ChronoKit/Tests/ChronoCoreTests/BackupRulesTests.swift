@@ -134,6 +134,18 @@ struct BackupRulesTests {
         #expect(RetentionRules.removals(from: all, policy: off, now: now).isEmpty)
     }
 
+    @Test("A snapshot exactly 90 calendar days old is kept; a second older goes")
+    func ageBoundary() throws {
+        let now = dec(7, 10)
+        let cutoff = try #require(
+            SnapshotName.utcCalendar.date(byAdding: .day, value: -BackupPolicy.maximumAgeDays, to: now))
+        let atCutoff = snapshot(.daily, cutoff)
+        let older = snapshot(.daily, cutoff.addingTimeInterval(-1))
+        let newest = snapshot(.daily, dec(6, 9))
+        let policy = BackupPolicy(frequency: .daily, keepLast: nil, pruneOlderThanDays: true)
+        #expect(RetentionRules.removals(from: [newest, atCutoff, older], policy: policy, now: now) == [older])
+    }
+
     @Test("Manual and 'before restore' snapshots are never removed and don't count toward the number")
     func exempt() {
         let manual = (0..<5).map { snapshot(.manual, dec(1 + $0, 9)) }

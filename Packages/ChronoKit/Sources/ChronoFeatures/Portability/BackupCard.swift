@@ -11,12 +11,12 @@ struct BackupCard: View {
     var body: some View {
         ChronoCard {
             VStack(alignment: .leading, spacing: Spacing.xl) {
-                ScheduleCardHeader(
+                CardHeader(
                     symbol: PortabilitySymbol.backups, title: PortabilityViewStrings.backupsTitle,
                     subtitle: PortabilityViewStrings.backupsSubtitle)
                 frequency
                 location
-                ScheduleDivider()
+                CardDivider()
                 retention
             }
         }
@@ -37,7 +37,7 @@ struct BackupCard: View {
     }
 
     private var location: some View {
-        ScheduleRow(title: PortabilityViewStrings.locationTitle, detail: PortabilityViewStrings.locationDetail) {
+        SettingRow(title: PortabilityViewStrings.locationTitle, detail: PortabilityViewStrings.locationDetail) {
             Button(PortabilityViewStrings.reveal, systemImage: PortabilitySymbol.reveal, action: reveal)
                 .buttonStyle(ChronoButtonStyle(.secondary))
                 .accessibilityIdentifier(PortabilityAccessibilityID.reveal)
@@ -46,7 +46,7 @@ struct BackupCard: View {
 
     private var retention: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            ScheduleRow(title: PortabilityViewStrings.retentionTitle, detail: PortabilityViewStrings.retentionDetail) {
+            SettingRow(title: PortabilityViewStrings.retentionTitle, detail: PortabilityViewStrings.retentionDetail) {
                 Picker(
                     PortabilityViewStrings.retentionTitle,
                     selection: Binding(
@@ -62,7 +62,7 @@ struct BackupCard: View {
                 .accessibilityIdentifier(PortabilityAccessibilityID.keep)
             }
             Toggle(
-                PortabilityViewStrings.pruneOlder(Int(BackupPolicy.maximumAge.wholeSeconds / Self.secondsPerDay)),
+                PortabilityViewStrings.pruneOlder(BackupPolicy.maximumAgeDays),
                 isOn: Binding(
                     get: { model.policy.pruneOlderThanDays },
                     set: { new in Task { await model.choose(pruneOlderThanDays: new) } })
@@ -72,8 +72,6 @@ struct BackupCard: View {
             .accessibilityIdentifier(PortabilityAccessibilityID.prune)
         }
     }
-
-    private static let secondsPerDay: Int64 = Duration.hours(24).wholeSeconds
 
     private static func title(_ frequency: BackupFrequency) -> String {
         switch frequency {

@@ -11,4 +11,11 @@ public enum PanelPlacement {
         let y = max(anchor.minY - gap - size.height, screen.minY)
         return CGPoint(x: x, y: y)
     }
+
+    /// Whether the panel closes when it loses the keyboard. Not when the mouse is on the status item: that click
+    /// closes it through the item's toggle, and closing here too would make the same click reopen it.
+    public static func closesOnResign(anchor: CGRect?, mouse: CGPoint) -> Bool {
+        guard let anchor else { return true }
+        return !anchor.contains(mouse)
+    }
 }

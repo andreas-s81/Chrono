@@ -12,10 +12,7 @@ public struct GRDBHolidayStore: HolidayStore {
 
     public func countries() async throws -> [HolidayCountry] {
         try await translatingErrors(path: writer.path) {
-            try await writer.read { db in
-                try Row.fetchAll(db, sql: "SELECT code, name FROM holidayCountry")
-                    .map { HolidayCountry(code: $0["code"], name: $0["name"]) }
-            }
+            try await writer.read { db in try Self.fetchCountries(db) }
         }
         .sortedByName()
     }
@@ -74,7 +71,10 @@ public struct GRDBHolidayStore: HolidayStore {
             try await writer.read { db in
                 let rows = try Row.fetchAll(
                     db, sql: "SELECT year, fetchedAt FROM holidayYear WHERE countryCode = ?", arguments: [countryCode])
-                return rows.reduce(into: [:]) { result, row in result[row["year"] as Int] = row["fetchedAt"] as Date }
+                return try rows.reduce(into: [:]) { result, row in
+                    result[try row.decode(Int.self, forColumn: "year")] = try row.decode(
+                        Date.self, forColumn: "fetchedAt")
+                }
             }
         }
     }
@@ -85,6 +85,19 @@ public struct GRDBHolidayStore: HolidayStore {
             .stream(in: writer)
     }
 
+    static func fetchCountries(_ db: Database) throws -> [HolidayCountry] {
+        try Row.fetchAll(db, sql: "SELECT code, name FROM holidayCountry").map { row in
+            HolidayCountry(
+                code: try row.decode(String.self, forColumn: "code"),
+                name: try row.decode(String.self, forColumn: "name"))
+        }
+    }
+
+    /// Every cached holiday, of every country.
+    static func fetchAll(_ db: Database) throws -> [PublicHoliday] {
+        try fetch(db, where: "1 = 1", arguments: [])
+    }
+
     private static func fetch(_ db: Database, where condition: String, arguments: StatementArguments) throws
         -> [PublicHoliday]
     {
@@ -92,11 +105,13 @@ public struct GRDBHolidayStore: HolidayStore {
             db, sql: "SELECT day, localName, name, subdivisionCodes FROM publicHoliday WHERE \(condition)",
             arguments: arguments)
         let holidays = try rows.compactMap { row -> PublicHoliday? in
-            guard let day = DayKey(row["day"]) else { return nil }
-            let codes = try (row["subdivisionCodes"] as String?).map { json in
+            guard let day = DayKey(try row.decode(String.self, forColumn: "day")) else { return nil }
+            let codes = try row.decode(String?.self, forColumn: "subdivisionCodes").map { json in
                 try JSONDecoder().decode([String].self, from: Data(json.utf8))
             }
-            return PublicHoliday(day: day, localName: row["localName"], name: row["name"], subdivisionCodes: codes)
+            return PublicHoliday(
+                day: day, localName: try row.decode(String.self, forColumn: "localName"),
+                name: try row.decode(String.self, forColumn: "name"), subdivisionCodes: codes)
         }
         return HolidayStoreRules.sorted(holidays)
     }

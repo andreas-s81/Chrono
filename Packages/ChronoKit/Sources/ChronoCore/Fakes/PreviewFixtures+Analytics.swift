@@ -41,7 +41,7 @@ extension PreviewFixtures {
                 let hour = firstHour + index * 3 + back % 2
                 guard let start = calendar.date(bySettingHour: hour, minute: (back * 5) % 4 * 15, second: 0, of: day)
                 else { return nil }
-                let end = start.addingTimeInterval(TimeInterval(minutes * 60))
+                let end = start.addingTimeInterval(TimeInterval(minutes * ClockUnits.secondsPerMinute))
                 let tag = (back + index) % (tags.count + 1)
                 return TimeEntry(
                     id: id(back, index), title: "Work", startedAt: start, endedAt: end,

@@ -36,6 +36,26 @@ struct TagsSidebarViewModelTests {
         #expect(model.rows[1].hoursText(locale: posix) == "18h")
     }
 
+    @Test("The sidebar's feed leaves the all-time totals unread; the screen's reads them")
+    func noAllTimeTotals() async throws {
+        let engineering = tag("Engineering", order: 0)
+        try await stores.tags.insert(engineering)
+        try await stores.entries.insert(entry(atHours(-24 * 30), minutes: 600, tags: [engineering]))
+        var sidebar = TagsFeed(stores: stores.stores, days: days, time: time, calendar: testCalendar)
+        sidebar.includesAllTime = false
+        let screen = TagsFeed(stores: stores.stores, days: days, time: time, calendar: testCalendar)
+        var snapshots: [Bool: TagsSnapshot] = [:]
+        let tasks = [(sidebar, false), (screen, true)].map { feed, key in
+            Task { await feed.run(update: { snapshots[key] = $0 }, fail: { _ in }) }
+        }
+        defer {
+            for task in tasks { task.cancel() }
+        }
+        await eventually { snapshots.count == 2 }
+        #expect(snapshots[false]?.allTime.byTag.isEmpty == true)
+        #expect(snapshots[true]?.allTime.byTag[engineering.id]?.activeDuration == .minutes(600))
+    }
+
     @Test("A new entry shows up without reloading")
     func followsChanges() async throws {
         let engineering = tag("Engineering", order: 0)

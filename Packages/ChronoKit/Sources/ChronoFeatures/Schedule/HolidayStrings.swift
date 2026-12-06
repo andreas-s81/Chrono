@@ -42,7 +42,7 @@ enum HolidayStrings {
         return String(localized: "\(holidays) in \(String(year))", bundle: .module)
     }
     static func named(_ name: String, _ code: String) -> String {
-        String(localized: "\(name) (\(code))", bundle: .module)
+        SharedStrings.withDetail(name, code)
     }
 
     /// Region names exist for Germany's states (D19); other codes are shown as they are.

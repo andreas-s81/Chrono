@@ -128,7 +128,7 @@ struct TagPicker: View {
         } label: {
             HStack(spacing: Spacing.md) {
                 ColorDot(colorHex: tag.colorHex)
-                Text(verbatim: "#\(tag.name)").chronoFont(.body)
+                Text(verbatim: TagPill.label(tag.name)).chronoFont(.body)
                 Spacer(minLength: Spacing.md)
                 if isChosen {
                     Image(systemName: TrackerSymbol.check).accessibilityHidden(true)

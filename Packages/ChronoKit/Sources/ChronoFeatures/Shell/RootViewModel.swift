@@ -55,7 +55,7 @@ public final class RootViewModel {
             }
         } catch {
             logger.error(
-                "Couldn't read the stored theme, using Obsidian: \(String(describing: error), privacy: .public)")
+                "Couldn't read the stored theme, using Obsidian: \(String(describing: error), privacy: .private)")
         }
     }
 
@@ -67,8 +67,8 @@ public final class RootViewModel {
         do {
             try await settings.setValue(id, for: Self.themeKey)
         } catch {
-            logger.error("Couldn't save the theme: \(String(describing: error), privacy: .public)")
-            saveError = String(describing: error)
+            logger.error("Couldn't save the theme: \(String(describing: error), privacy: .private)")
+            saveError = ErrorStrings.reason(error)
         }
     }
 

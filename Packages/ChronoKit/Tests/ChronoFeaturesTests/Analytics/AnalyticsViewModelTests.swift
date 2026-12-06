@@ -165,4 +165,38 @@ struct AnalyticsViewModelTests {
         #expect(healthy.model.failure == nil)
         again.cancel()
     }
+
+    @Test("A source that fails after loading takes the figures away, so none show stale")
+    func failureAfterLoading() async throws {
+        let tags = ScriptedTagStore()
+        let harness = try await AnalyticsHarness(stores: InMemoryStores().with(tags: tags), insertTag: false)
+        let task = harness.following()
+        defer { task.cancel() }
+        await eventually { harness.model.isLoaded }
+        tags.fail(observer: 0)
+        await eventually { harness.model.failure != nil }
+        #expect(!harness.model.isLoaded)
+        #expect(harness.model.report(at: harness.time.now) == nil)
+    }
+
+    @Test("While a new range starts, the old follow's values and failures are ignored")
+    func olderFollowIgnored() async throws {
+        let tags = ScriptedTagStore()
+        let harness = try await AnalyticsHarness(stores: InMemoryStores().with(tags: tags), insertTag: false)
+        let old = harness.following()
+        defer { old.cancel() }
+        await eventually { harness.model.isLoaded }
+        // The view starts the new follow before the old one has stopped.
+        harness.model.show(.sevenDays)
+        let new = harness.following()
+        defer { new.cancel() }
+        // The old figures stay until the new ones are complete, so wait for the new period itself.
+        await eventually { harness.model.report(at: harness.time.now)?.days.count == 7 }
+        tags.fail(observer: 0)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(harness.model.failure == nil)
+        #expect(harness.model.report(at: harness.time.now)?.days.count == 7)
+        tags.fail(observer: 1)
+        await eventually { harness.model.failure != nil }
+    }
 }

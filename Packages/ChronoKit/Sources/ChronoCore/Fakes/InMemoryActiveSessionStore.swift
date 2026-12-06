@@ -22,6 +22,7 @@ public struct InMemoryActiveSessionStore: ActiveSessionStore {
         let entry = try EntryRules.validate(entry)
         try await backend.mutate { (state) throws(PersistenceError) in
             guard state.session != nil else { throw .notFound }
+            guard state.entries[entry.id] == nil else { throw .duplicateID(entry.id) }
             try EntryRules.ensureKnown(entry.tagIDs, known: Set(state.tags.keys))
             state.entries[entry.id] = entry
             state.session = nil
@@ -33,6 +34,7 @@ public struct InMemoryActiveSessionStore: ActiveSessionStore {
         let next = try ActiveSessionRules.validate(next)
         try await backend.mutate { (state) throws(PersistenceError) in
             guard state.session != nil else { throw .notFound }
+            guard state.entries[entry.id] == nil else { throw .duplicateID(entry.id) }
             let known = Set(state.tags.keys)
             try EntryRules.ensureKnown(entry.tagIDs, known: known)
             try EntryRules.ensureKnown(next.tagIDs, known: known)

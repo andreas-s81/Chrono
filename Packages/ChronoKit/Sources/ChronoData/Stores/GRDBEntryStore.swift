@@ -87,6 +87,9 @@ public struct GRDBEntryStore: EntryStore {
 
     /// Inserts `entry`, its tags and its pauses. Used by `GRDBActiveSessionStore.commit` inside its own transaction.
     static func insert(_ entry: TimeEntry, at now: Date, _ db: Database) throws {
+        guard try !TimeEntryRecord.exists(db, key: entry.id) else {
+            throw ChronoCore.PersistenceError.duplicateID(entry.id)
+        }
         try ensureKnownTags(entry.tagIDs, db)
         try TimeEntryRecord(entry, createdAt: now, updatedAt: now).insert(db)
         try writeTags(of: entry, db)
@@ -135,15 +138,15 @@ public struct GRDBEntryStore: EntryStore {
                 """,
             arguments: arguments)
         while let row = try rows.next() {
-            byTag[row["tagId"]] = totals(of: row)
+            byTag[try row.decode(UUID.self, forColumn: "tagId")] = try totals(of: row)
         }
-        return EntryTotalsReport(overall: overallRow.map(totals) ?? .none, byTag: byTag)
+        return EntryTotalsReport(overall: try overallRow.map(totals) ?? .none, byTag: byTag)
     }
 
     /// Reads a `(n, s)` aggregate row: an entry count and whole seconds (0 when there are no rows).
-    private static func totals(of row: Row) -> EntryTotals {
-        let seconds: Int64 = row["s"]
-        return EntryTotals(entryCount: row["n"], activeDuration: .seconds(seconds))
+    private static func totals(of row: Row) throws -> EntryTotals {
+        let seconds = try row.decode(Int64.self, forColumn: "s")
+        return EntryTotals(entryCount: try row.decode(Int.self, forColumn: "n"), activeDuration: .seconds(seconds))
     }
 
     private static func fetchTagIDs(_ db: Database, entryIDs: [TimeEntry.ID]) throws -> [TimeEntry.ID: [Tag.ID]] {
@@ -161,8 +164,8 @@ public struct GRDBEntryStore: EntryStore {
         var result: [TimeEntry.ID: [Tag.ID]] = [:]
         let rows = try Row.fetchCursor(db, sql: sql, arguments: arguments)
         while let row = try rows.next() {
-            let entryID: UUID = row["entryId"]
-            let tagID: UUID = row["tagId"]
+            let entryID = try row.decode(UUID.self, forColumn: "entryId")
+            let tagID = try row.decode(UUID.self, forColumn: "tagId")
             result[entryID, default: []].append(tagID)
         }
         return result

@@ -23,6 +23,9 @@ public struct GRDBTagStore: TagStore {
         let now = time.now
         try await translatingErrors(path: writer.path) {
             try await writer.write { db in
+                guard try !TagRecord.exists(db, key: tag.id) else {
+                    throw ChronoCore.PersistenceError.duplicateID(tag.id)
+                }
                 try Self.ensureUnique(tag, db)
                 try TagRecord(tag, createdAt: now).insert(db)
             }
@@ -73,7 +76,7 @@ public struct GRDBTagStore: TagStore {
             .stream(in: writer)
     }
 
-    private static func fetchTags(_ db: Database, includeArchived: Bool) throws -> [Tag] {
+    static func fetchTags(_ db: Database, includeArchived: Bool) throws -> [Tag] {
         let request = includeArchived ? TagRecord.all() : TagRecord.filter(Column("isArchived") == false)
         return TagRules.sorted(try request.fetchAll(db).map(\.tag))
     }
@@ -87,10 +90,15 @@ public struct GRDBTagStore: TagStore {
     private static func ensureUnique(_ tag: Tag, _ db: Database) throws {
         let others = try Row.fetchAll(
             db, sql: "SELECT id, name, shortCode FROM tag WHERE id != ?", arguments: [tag.id.databaseKey])
-        if others.contains(where: { TagRules.namesCollide($0["name"], tag.name) }) {
+        if try others.contains(where: { TagRules.namesCollide(try $0.decode(String.self, forColumn: "name"), tag.name) }
+        ) {
             throw ChronoCore.PersistenceError.duplicateTagName(tag.name)
         }
-        if let code = tag.shortCode, others.contains(where: { TagRules.shortCodesCollide($0["shortCode"], code) }) {
+        if let code = tag.shortCode,
+            try others.contains(where: {
+                TagRules.shortCodesCollide(try $0.decode(String?.self, forColumn: "shortCode"), code)
+            })
+        {
             throw ChronoCore.PersistenceError.duplicateShortCode(code)
         }
     }

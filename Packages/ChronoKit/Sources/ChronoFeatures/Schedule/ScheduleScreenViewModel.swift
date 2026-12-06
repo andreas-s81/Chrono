@@ -123,8 +123,8 @@ public final class ScheduleScreenViewModel {
         do {
             try await ScheduleRepository.save(settings, to: stores.settings)
         } catch {
-            saveFailure = ScheduleStrings.saveFailed(String(describing: error))
-            LogCategory.schedule.logger.error("Saving failed: \(String(describing: error), privacy: .public)")
+            saveFailure = ScheduleStrings.saveFailed(ErrorStrings.reason(error))
+            LogCategory.schedule.logger.error("Saving failed: \(String(describing: error), privacy: .private)")
             return
         }
         saved = settings

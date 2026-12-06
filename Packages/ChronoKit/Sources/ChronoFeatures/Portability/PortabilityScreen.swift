@@ -54,12 +54,15 @@ public struct PortabilityScreen: View {
         }
     }
 
+    /// Whole paragraphs, each a complete sentence of its own, so no grammar joins them (NFR MN5).
     private static func message(for request: RestoreRequest) -> String {
-        var parts = [PortabilityViewStrings.restoreMessage(request.entryCount)]
-        if request.replacesRunningSession { parts.append(PortabilityViewStrings.restoreRunning) }
-        if request.restoresSession { parts.append(PortabilityViewStrings.restoresTimer) }
-        return parts.joined(separator: " ")
+        var paragraphs = [PortabilityViewStrings.restoreMessage(request.entryCount)]
+        if request.replacesRunningSession { paragraphs.append(PortabilityViewStrings.restoreRunning) }
+        if request.restoresSession { paragraphs.append(PortabilityViewStrings.restoresTimer) }
+        return paragraphs.joined(separator: paragraphBreak)
     }
+
+    private static let paragraphBreak = "\n\n"
 
     private static let historyWidth: CGFloat = 380
 
@@ -83,6 +86,7 @@ public struct PortabilityScreen: View {
                 isChoosingFile = true
             }
             .buttonStyle(ChronoButtonStyle(.secondary, shape: .rounded))
+            .disabled(model.isWorking)
             .accessibilityIdentifier(PortabilityAccessibilityID.restoreFile)
             Button(PortabilityViewStrings.runBackupNow, systemImage: PortabilitySymbol.runNow) {
                 Task { await model.runBackupNow() }

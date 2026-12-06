@@ -95,12 +95,20 @@ public final class AppDatabase: Sendable {
             let writer = try makeWriter()
             try Migrations.migrator.migrate(writer)
             let mode = try writer.read { try String.fetchOne($0, sql: "PRAGMA journal_mode") } ?? "unknown"
-            logger.notice("Opened database at \(path, privacy: .public) (journal_mode=\(mode, privacy: .public))")
+            logger.notice(
+                "Opened database at \(loggedPath(path), privacy: .public) (journal_mode=\(mode, privacy: .public))")
             return AppDatabase(writer: writer)
         } catch {
-            logger.error("Opening database at \(path, privacy: .public) failed: \(error, privacy: .public)")
+            logger.error(
+                "Opening database at \(loggedPath(path), privacy: .public) failed: \(error, privacy: .private)")
             throw .storageUnavailable(path: path, underlying: String(describing: error))
         }
+    }
+
+    /// The path with the home folder shown as `~`, so the public log doesn't carry the user's name.
+    static func loggedPath(_ path: String) -> String {
+        let home = NSHomeDirectory()
+        return path.hasPrefix(home) ? "~" + path.dropFirst(home.count) : path
     }
 
     private struct NewerSchemaError: Error, CustomStringConvertible {

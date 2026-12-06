@@ -18,9 +18,10 @@ struct V1Session {
             let row = try Row.fetchOne(
                 db, sql: "SELECT firstStartedAt, accumulatedSeconds, resumedAt FROM activeSession")
         else { return nil }
-        let seconds: Int64 = row["accumulatedSeconds"]
+        let seconds = try row.decode(Int64.self, forColumn: "accumulatedSeconds")
         return V1Session(
-            firstStartedAt: row["firstStartedAt"], accumulated: TimeInterval(seconds), resumedAt: row["resumedAt"])
+            firstStartedAt: try row.decode(Date.self, forColumn: "firstStartedAt"), accumulated: TimeInterval(seconds),
+            resumedAt: try row.decode(Date?.self, forColumn: "resumedAt"))
     }
 
     /// Writes the v2 timing of the session into the rebuilt tables.

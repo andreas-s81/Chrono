@@ -40,7 +40,8 @@ public struct CapacitySummary: Sendable, Equatable {
     public let dailyPace: Duration
     public let isEven: Bool
     public let nextHoliday: ObservedHoliday?
-    /// The ISO-style week number of `nextHoliday`.
+    /// The week number of `nextHoliday` in the injected calendar (its `firstWeekday` and
+    /// `minimumDaysInFirstWeek`), the same weeks the rest of Chrono uses (spec timeline D2).
     public let nextHolidayWeek: Int?
     /// Break time in an average day: whole work-and-rest cycles times the rest.
     public let dailyRest: Duration

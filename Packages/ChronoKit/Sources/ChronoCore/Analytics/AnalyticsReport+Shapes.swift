@@ -5,7 +5,9 @@ extension AnalyticsAggregates {
     /// tracked time wins a tie (D5).
     func peak(of bins: [Duration]) -> AnalyticsReport.PeakWindow? {
         let total = bins.reduce(.zero, +)
-        let width = AnalyticsLimits.peakWindow.components.seconds / Int64(AnalyticsLimits.binMinutes * 60)
+        let width =
+            AnalyticsLimits.peakWindow.components.seconds
+            / Int64(AnalyticsLimits.binMinutes * ClockUnits.secondsPerMinute)
         let count = Int(width)
         guard total > .zero, bins.count >= count else { return nil }
         var best = (start: 0, sum: Duration.zero)

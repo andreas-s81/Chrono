@@ -15,13 +15,13 @@ struct HolidaysCard: View {
     var body: some View {
         ChronoCard {
             VStack(alignment: .leading, spacing: Spacing.xl) {
-                ScheduleCardHeader(
+                CardHeader(
                     symbol: ScheduleSymbol.holidays, title: HolidayStrings.title, subtitle: HolidayStrings.subtitle)
                 CountryPicker(model: model)
                 if region != nil { regionRows }
                 quota
                 if region != nil {
-                    ScheduleDivider()
+                    CardDivider()
                     upcoming
                     status
                 }

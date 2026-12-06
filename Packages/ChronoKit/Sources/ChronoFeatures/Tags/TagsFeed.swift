@@ -18,6 +18,8 @@ struct TagsFeed: Sendable {
     let days: any DayChangeSource
     let time: any TimeSource
     let calendar: Calendar
+    /// The sidebar shows only this week: it leaves the all-time totals, a read over every entry, empty.
+    var includesAllTime = true
 
     /// Runs until the calling task is cancelled, sending each complete snapshot to `update`. A failing
     /// observation is reported to `fail` once; the others keep running.
@@ -31,6 +33,7 @@ struct TagsFeed: Sendable {
                 return
             }
             let assembler = await SnapshotAssembler(update: update)
+            if !includesAllTime { await assembler.leaveAllTimeEmpty() }
             await observe(week: week, into: assembler, fail: fail)
         }
     }
@@ -47,8 +50,10 @@ struct TagsFeed: Sendable {
             group.addTask {
                 await forward(stores.entries.observeTotals(startingIn: week), fail) { assembler.week = $0 }
             }
-            group.addTask {
-                await forward(stores.entries.observeTotals(startingIn: nil), fail) { assembler.allTime = $0 }
+            if includesAllTime {
+                group.addTask {
+                    await forward(stores.entries.observeTotals(startingIn: nil), fail) { assembler.allTime = $0 }
+                }
             }
             group.addTask { [days] in
                 for await _ in days.dayChanges() { return true }
@@ -97,6 +102,10 @@ private final class SnapshotAssembler {
 
     init(update: @escaping @MainActor (TagsSnapshot) -> Void) {
         self.update = update
+    }
+
+    func leaveAllTimeEmpty() {
+        allTime = EntryTotalsReport(overall: .none, byTag: [:])
     }
 
     private func send() {

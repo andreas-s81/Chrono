@@ -12,7 +12,8 @@ struct LogCategoryTests {
     func categories() {
         #expect(
             LogCategory.allCases.map(\.rawValue) == [
-                "app", "persistence", "design", "shell", "timer", "tags", "schedule",
+                "app", "persistence", "design", "shell", "timer", "tags", "schedule", "tracker", "menu-bar", "timeline",
+                "analytics", "data-portability",
             ])
     }
 

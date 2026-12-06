@@ -39,7 +39,7 @@ private struct TagCardTitle: View {
     var body: some View {
         HStack(spacing: Spacing.md) {
             ColorDot(colorHex: tag.colorHex)
-            Text(verbatim: "#\(tag.name)")
+            Text(verbatim: TagPill.label(tag.name))
                 .chronoFont(.bodyEmphasis)
                 .foregroundStyle(theme.colors.textPrimary)
                 .lineLimit(1)

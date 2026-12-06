@@ -94,7 +94,7 @@ public enum ShortcutText {
     private static func key(_ key: KeyEquivalent) -> String {
         switch key {
         case .return: "⏎"
-        case .space: "Space"
+        case .space: ShellStrings.spaceKey
         case .escape: "⎋"
         case .tab: "⇥"
         case .delete: "⌫"

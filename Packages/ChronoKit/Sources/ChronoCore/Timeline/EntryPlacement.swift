@@ -3,8 +3,8 @@ import Foundation
 /// Where a new entry goes when it comes from the timeline rather than from typed times (spec timeline D8, D11,
 /// D17). `nil` means there is nowhere before now for it.
 public enum EntryPlacement {
-    private static let minutesPerHour = 60
-    private static let minutesPerDay = 24 * minutesPerHour
+    private static let minutesPerHour = ClockUnits.minutesPerHour
+    private static let minutesPerDay = ClockUnits.minutesPerDay
 
     /// A drag between two hours of `day`, in either direction: snapped outwards to the step, at least one step, and
     /// cut at now.

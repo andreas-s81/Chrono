@@ -18,7 +18,7 @@ public enum PauseEditing {
     public static func updating(
         _ id: Pause.ID, to interval: DateInterval, in entry: TimeEntry
     ) throws(TimerError) -> TimeEntry {
-        try replacingPauses(of: entry, with: try moving(id, to: interval, in: entry.pauses))
+        try replacingPauses(of: entry, with: try moving(id, to: interval.start, interval.end, in: entry.pauses))
     }
 
     /// Deletes pause `id`; its time counts as active again.
@@ -57,7 +57,8 @@ public enum PauseEditing {
     public static func updating(
         _ id: Pause.ID, to interval: DateInterval, in session: ActiveSession, at now: Date
     ) throws(TimerError) -> ActiveSession {
-        try replacingPauses(of: session, with: try moving(id, to: interval, in: session.pauses), at: now)
+        try replacingPauses(
+            of: session, with: try moving(id, to: interval.start, interval.end, in: session.pauses), at: now)
     }
 
     /// Deletes one of the session's finished pauses.
@@ -67,7 +68,41 @@ public enum PauseEditing {
         return edited
     }
 
+    // MARK: - Several changes at once
+
+    /// Removes, moves and adds pauses on `entry` together, then checks the final list once: a set of changes that is
+    /// valid in the end is never refused for a state in between (spec timer-core D11).
+    public static func applying(
+        removed: [Pause.ID], changed: [Pause], added: [DateInterval], to entry: TimeEntry
+    ) throws(TimerError) -> TimeEntry {
+        try replacingPauses(
+            of: entry, with: try finalPauses(entry.pauses, removed: removed, changed: changed, added: added))
+    }
+
+    /// The same for the current session's finished pauses.
+    public static func applying(
+        removed: [Pause.ID], changed: [Pause], added: [DateInterval], to session: ActiveSession, at now: Date
+    ) throws(TimerError) -> ActiveSession {
+        try replacingPauses(
+            of: session, with: try finalPauses(session.pauses, removed: removed, changed: changed, added: added),
+            at: now)
+    }
+
     // MARK: - Private
+
+    /// `pauses` with `removed` gone, `changed` moved (keeping id and kind) and `added` appended as `manual`.
+    private static func finalPauses(
+        _ pauses: [Pause], removed: [Pause.ID], changed: [Pause], added: [DateInterval]
+    ) throws(TimerError) -> [Pause] {
+        var result = pauses
+        for id in removed {
+            result = try without(id, in: result)
+        }
+        for pause in changed {
+            result = try moving(pause.id, to: pause.startedAt, pause.endedAt, in: result)
+        }
+        return result + added.map(Pause.init)
+    }
 
     private static func replacingPauses(of entry: TimeEntry, with pauses: [Pause]) throws(TimerError) -> TimeEntry {
         var edited = entry
@@ -110,13 +145,13 @@ public enum PauseEditing {
         }
     }
 
-    private static func moving(_ id: Pause.ID, to interval: DateInterval, in pauses: [Pause]) throws(TimerError)
-        -> [Pause]
-    {
+    private static func moving(
+        _ id: Pause.ID, to start: Date, _ end: Date, in pauses: [Pause]
+    ) throws(TimerError) -> [Pause] {
         guard let index = pauses.firstIndex(where: { $0.id == id }) else { throw .pauseNotFound }
         var moved = pauses
-        moved[index].startedAt = interval.start
-        moved[index].endedAt = interval.end
+        moved[index].startedAt = start
+        moved[index].endedAt = end
         return moved
     }
 

@@ -7,9 +7,10 @@ public protocol TimeSource: Sendable {
     var now: Date { get }
 }
 
-/// The production `TimeSource`: the only place in Chrono allowed to read the system clock.
+/// The production `TimeSource`: the only place in Chrono allowed to read the system clock. Its times sit at the
+/// millisecond the stores keep them to (spec timer-core D6).
 public struct SystemTimeSource: TimeSource {
     public init() {}
 
-    public var now: Date { Date.now }
+    public var now: Date { Date.now.atStoredMillisecond }
 }

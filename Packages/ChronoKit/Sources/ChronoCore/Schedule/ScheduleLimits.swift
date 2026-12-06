@@ -6,7 +6,7 @@ public enum ScheduleLimits {
     public static let targetStep = Duration.minutes(30)
     public static let weeklyPresets: [Duration] = [.hours(35), .minutes(2_250), .hours(40), .hours(45)]
     public static let timeStepMinutes = 15
-    public static let minutesPerDay = 1_440
+    public static let minutesPerDay = ClockUnits.minutesPerDay
     public static let lunchDeduction = Duration.minutes(15)...Duration.minutes(90)
     public static let lunchDeductionStep = Duration.minutes(5)
     public static let lunchThreshold = Duration.hours(3)...Duration.hours(8)

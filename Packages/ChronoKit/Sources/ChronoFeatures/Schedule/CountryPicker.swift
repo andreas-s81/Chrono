@@ -11,6 +11,7 @@ struct CountryPicker: View {
     }
 
     @Environment(\.chronoTheme) private var theme
+    @Environment(\.locale) private var locale
     let model: ScheduleScreenViewModel
     @State private var isChoosing = false
     @State private var query = ""
@@ -23,7 +24,7 @@ struct CountryPicker: View {
             isChoosing = true
         } label: {
             HStack(spacing: Spacing.md) {
-                Text(chosen.map(holidays.countryName) ?? HolidayStrings.chooseCountry)
+                Text(chosen.map { holidays.countryName($0, locale: locale) } ?? HolidayStrings.chooseCountry)
                     .chronoFont(.bodyEmphasis)
                 Spacer(minLength: Spacing.md)
                 Image(systemName: ScheduleSymbol.choose)
@@ -33,7 +34,7 @@ struct CountryPicker: View {
         }
         .buttonStyle(ChronoButtonStyle(.secondary, shape: .rounded))
         .accessibilityLabel(HolidayStrings.country)
-        .accessibilityValue(chosen.map(holidays.countryName) ?? HolidayStrings.noCountry)
+        .accessibilityValue(chosen.map { holidays.countryName($0, locale: locale) } ?? HolidayStrings.noCountry)
         .accessibilityIdentifier(ScheduleAccessibilityID.country)
         .popover(isPresented: $isChoosing) { list }
     }

@@ -40,6 +40,9 @@ enum TrackerStrings {
     static func loadFailed(_ reason: String) -> String {
         String(localized: "Couldn't load today: \(reason)", bundle: .module)
     }
+    static func tagsFailed(_ reason: String) -> String {
+        String(localized: "Couldn't load the tags: \(reason)", bundle: .module)
+    }
     static func saveFailed(_ reason: String) -> String {
         String(localized: "Couldn't save the entry: \(reason)", bundle: .module)
     }

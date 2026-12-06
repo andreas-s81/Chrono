@@ -11,7 +11,8 @@ public enum RetentionRules {
         let newestFirst = snapshots.sorted { ($0.date, $0.name) > ($1.date, $1.name) }
         guard let newest = newestFirst.first else { return [] }
         let automatic = newestFirst.filter(\.kind.isAutomatic)
-        let cutoff = now.addingTimeInterval(-TimeInterval(BackupPolicy.maximumAge.wholeSeconds))
+        // Calendar days in UTC, the time zone snapshot names use, so a DST change can't move the cutoff by an hour.
+        let cutoff = SnapshotName.utcCalendar.date(byAdding: .day, value: -BackupPolicy.maximumAgeDays, to: now) ?? now
         var removed: [Snapshot] = []
         for (index, snapshot) in automatic.enumerated() where snapshot.id != newest.id {
             let tooMany = policy.keepLast.map { index >= $0 } ?? false

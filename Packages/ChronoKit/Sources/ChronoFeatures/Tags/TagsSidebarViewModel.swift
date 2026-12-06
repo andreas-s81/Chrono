@@ -32,7 +32,7 @@ public final class TagsSidebarViewModel {
 
     /// Built by the composition root with the app's stores and day-change source, or with fakes in tests.
     public init(stores: Stores, days: any DayChangeSource, time: any TimeSource, calendar: Calendar) {
-        feed = TagsFeed(stores: stores, days: days, time: time, calendar: calendar)
+        feed = TagsFeed(stores: stores, days: days, time: time, calendar: calendar, includesAllTime: false)
     }
 
     /// Follows the stores until cancelled; called from the view's `.task`.
@@ -41,7 +41,7 @@ public final class TagsSidebarViewModel {
             update: { [weak self] in self?.apply($0) },
             fail: { [weak self] error in
                 self?.hasFailed = true
-                LogCategory.tags.logger.error("Sidebar tags failed: \(String(describing: error), privacy: .public)")
+                LogCategory.tags.logger.error("Sidebar tags failed: \(String(describing: error), privacy: .private)")
             })
     }
 

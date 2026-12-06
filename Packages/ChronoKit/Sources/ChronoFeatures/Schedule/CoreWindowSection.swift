@@ -17,7 +17,7 @@ struct CoreWindowSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            ScheduleRow(title: ScheduleStrings.coreWindowTitle, detail: ScheduleStrings.coreWindowSubtitle) {
+            SettingRow(title: ScheduleStrings.coreWindowTitle, detail: ScheduleStrings.coreWindowSubtitle) {
                 Button(ScheduleStrings.timeRange(text(window.start), text(window.end))) { isEditing = true }
                     .buttonStyle(ChronoButtonStyle(.secondary))
                     .accessibilityIdentifier(ScheduleAccessibilityID.coreWindow)

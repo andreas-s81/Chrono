@@ -12,7 +12,11 @@ public final class BackupScheduler {
 
     /// Goes up whenever the scheduler changes the folder, so the screen reloads its history.
     public private(set) var revision = 0
-    public private(set) var failure: String?
+    /// What went wrong, for the screen: the last backup's failure, else why the chosen policy isn't followed.
+    public var failure: String? { backupFailure ?? policyFailure }
+    private var backupFailure: String?
+    /// Set when the stored policy can't be read; it stays until dismissed, since the standard policy runs instead.
+    private var policyFailure: String?
 
     private let store: any BackupStore
     private let settings: any SettingsStore
@@ -21,9 +25,12 @@ public final class BackupScheduler {
     private let sleep: Sleep
     private let retryDelay: Duration
 
+    /// How long a failed automatic snapshot waits before it is tried again (spec data-portability D14).
+    public static let standardRetryDelay: Duration = .minutes(15)
+
     public init(
         store: any BackupStore, settings: any SettingsStore, time: any TimeSource, calendar: Calendar,
-        retryDelay: Duration = .minutes(15), sleep: @escaping Sleep = { try await Task.sleep(for: $0) }
+        retryDelay: Duration = standardRetryDelay, sleep: @escaping Sleep = { try await Task.sleep(for: $0) }
     ) {
         self.store = store
         self.settings = settings
@@ -44,12 +51,20 @@ public final class BackupScheduler {
                 cycle = Task { await follow(policy) }
             }
         } catch {
-            LogCategory.persistence.logger.error(
-                "Reading the backup policy: \(String(describing: error), privacy: .public)")
+            // The standard policy keeps backups going; the message says why the chosen one isn't followed (AR9).
+            LogCategory.portability.logger.error(
+                "Reading the backup policy: \(String(describing: error), privacy: .private)")
+            policyFailure = PortabilityStrings.settingsReadFailed(ErrorStrings.reason(error))
             cycle?.cancel()
-            cycle = Task { await follow(.standard) }
-            await cycle?.value
+            cycle = nil
+            await follow(.standard)
         }
+    }
+
+    /// Clears the message once it has been seen.
+    public func dismissFailure() {
+        backupFailure = nil
+        policyFailure = nil
     }
 
     /// With "On Quit" chosen, makes the snapshot as Chrono quits. Never throws and never blocks quitting.
@@ -73,8 +88,8 @@ public final class BackupScheduler {
             try await store.create(kind: policy.frequency.kind, at: time.now)
             try await store.prune(policy: policy, now: time.now)
         } catch {
-            LogCategory.persistence.logger.error(
-                "Quit snapshot failed: \(String(describing: error), privacy: .public)")
+            LogCategory.portability.logger.error(
+                "Quit snapshot failed: \(String(describing: error), privacy: .private)")
         }
     }
 
@@ -91,7 +106,7 @@ public final class BackupScheduler {
                 else { return }
                 if due <= now {
                     try await store.create(kind: policy.frequency.kind, at: now)
-                    failure = nil
+                    backupFailure = nil
                     revision += 1
                     await prune(policy)
                 } else {
@@ -100,9 +115,9 @@ public final class BackupScheduler {
             } catch is CancellationError {
                 return
             } catch {
-                failure = PortabilityStrings.backupFailed(PortabilityStrings.describe(error))
-                LogCategory.persistence.logger.error(
-                    "Backup failed: \(String(describing: error), privacy: .public)")
+                backupFailure = PortabilityStrings.backupFailed(ErrorStrings.reason(error))
+                LogCategory.portability.logger.error(
+                    "Backup failed: \(String(describing: error), privacy: .private)")
                 // best-effort: a cancelled retry sleep ends the loop through the check above
                 try? await sleep(retryDelay)
             }
@@ -114,7 +129,7 @@ public final class BackupScheduler {
             let removed = try await store.prune(policy: policy, now: time.now)
             if !removed.isEmpty { revision += 1 }
         } catch {
-            failure = PortabilityStrings.pruneFailed(PortabilityStrings.describe(error))
+            backupFailure = PortabilityStrings.pruneFailed(ErrorStrings.reason(error))
         }
     }
 }

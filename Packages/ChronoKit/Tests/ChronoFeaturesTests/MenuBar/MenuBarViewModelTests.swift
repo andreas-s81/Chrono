@@ -54,6 +54,25 @@ struct StatusLabelViewModelTests {
         #expect(shown.first == "Ready")
         #expect(shown.last == "Ready")
     }
+
+    @Test("A failed observation is followed again after a pause, and the label catches up")
+    func resubscribes() async throws {
+        let (stores, flaky) = InMemoryStores().withFlakySession()
+        let time = ManualTimeSource(december(7, 9))
+        let alarm = Alarm()
+        let model = StatusLabelViewModel(
+            stores: stores, time: time, locale: Locale(identifier: "en_US"), sleep: alarm.sleep)
+        let running = Task { await model.run() }
+        defer {
+            running.cancel()
+            alarm.ring()
+        }
+        await eventually { alarm.requested == [Resubscription.retryDelay] }
+        alarm.ring()
+        await eventually { flaky.observationCount == 2 }
+        _ = try await TimerService(activeSession: stores.activeSession, time: time).start(SessionDraft(title: ""))
+        await eventually { model.label.title == "00:00:00" }
+    }
 }
 
 @Suite("QuickStart (spec menu-bar criterion 7)", .timeLimit(.minutes(1)))

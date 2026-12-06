@@ -12,7 +12,8 @@ struct TagEditorViewModelTests {
     private let posix = Locale(identifier: "en_US_POSIX")
 
     private func editor(_ mode: TagEditorViewModel.Mode = .create, existing: [Tag] = []) -> TagEditorViewModel {
-        TagEditorViewModel(mode: mode, existing: existing, store: stores.tags, locale: posix)
+        TagEditorViewModel(
+            mode: mode, existing: existing, store: stores.tags, presets: TagPalette.presets, locale: posix)
     }
 
     @Test(
@@ -163,7 +164,8 @@ struct TagEditorViewModelTests {
 
     @Test("Any other failure keeps the sheet open with an alert")
     func unknownFailure() async {
-        let model = TagEditorViewModel(mode: .create, existing: [], store: FailingTagStore(), locale: posix)
+        let model = TagEditorViewModel(
+            mode: .create, existing: [], store: FailingTagStore(), presets: TagPalette.presets, locale: posix)
         model.setName("writing")
         #expect(await !model.save())
         #expect(model.alertMessage?.hasPrefix("Chrono couldn't save the tag.") == true)

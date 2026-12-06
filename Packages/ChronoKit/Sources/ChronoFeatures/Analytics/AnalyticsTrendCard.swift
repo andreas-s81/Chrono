@@ -10,7 +10,6 @@ struct AnalyticsTrendCard: View {
         static let swatch: CGFloat = 10
         static let targetWidth: CGFloat = 14
         static let targetLine: CGFloat = 2
-        static let dimmed = 0.45
         /// Up to this many days every day gets a label with its weekday.
         static let weekDays = 7
         static let axisLabels = 5
@@ -114,7 +113,7 @@ struct AnalyticsTrendCard: View {
     private func color(_ figure: AnalyticsReport.DayFigure) -> Color {
         let base = figure.reachedTarget ? theme.colors.accentPrimary : theme.colors.textMuted
         guard let day = hovered?.wrappedValue, day != figure.day else { return base }
-        return base.opacity(Layout.dimmed)
+        return base.opacity(Opacity.chartMuted)
     }
 
     private var chart: some View {

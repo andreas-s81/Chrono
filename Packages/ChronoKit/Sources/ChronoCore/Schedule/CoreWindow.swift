@@ -7,13 +7,11 @@ public struct TimeOfDay: Sendable, Hashable, Comparable {
     }
 
     public init(hour: Int, minute: Int = 0) {
-        self.init(minutes: hour * Self.minutesPerHour + minute)
+        self.init(minutes: hour * ClockUnits.minutesPerHour + minute)
     }
 
-    public var hour: Int { minutes / Self.minutesPerHour }
-    public var minute: Int { minutes % Self.minutesPerHour }
-
-    private static let minutesPerHour = 60
+    public var hour: Int { minutes / ClockUnits.minutesPerHour }
+    public var minute: Int { minutes % ClockUnits.minutesPerHour }
 
     public static func < (lhs: TimeOfDay, rhs: TimeOfDay) -> Bool { lhs.minutes < rhs.minutes }
 }

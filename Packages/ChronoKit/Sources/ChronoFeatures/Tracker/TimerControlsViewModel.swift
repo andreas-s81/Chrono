@@ -33,13 +33,22 @@ public final class TimerControlsViewModel {
     private var isTitleDirty = false
     private var reportedState: TimerState?
 
-    public init(stores: Stores, timer: TimerService, time: any TimeSource) {
+    private let sleep: Resubscription.Sleep
+
+    public init(
+        stores: Stores, timer: TimerService, time: any TimeSource,
+        sleep: @escaping Resubscription.Sleep = Resubscription.systemSleep
+    ) {
+        self.sleep = sleep
         self.stores = stores
         self.timer = timer
         self.time = time
     }
 
     // MARK: What is shown
+
+    /// A session is running, so time-based figures move.
+    public var isRunning: Bool { session?.isRunning ?? false }
 
     public var state: TimerState {
         guard let session else { return .idle }
@@ -58,7 +67,7 @@ public final class TimerControlsViewModel {
 
     // MARK: Following the stores
 
-    /// Runs until cancelled; started once by the composition root.
+    /// Runs until cancelled; started once by the composition root. A failed observation is reported and started again.
     public func run() async {
         async let sessions: Void = followSession()
         async let catalog: Void = followTags()
@@ -66,19 +75,13 @@ public final class TimerControlsViewModel {
     }
 
     private func followSession() async {
-        do {
-            for try await new in stores.activeSession.observe() { apply(new) }
-        } catch {
-            report(error)
-        }
+        await Resubscription.follow(
+            { stores.activeSession.observe() }, sleep: sleep, failed: report, apply: { apply($0) })
     }
 
     private func followTags() async {
-        do {
-            for try await new in stores.tags.observeTags(includeArchived: true) { tags = new }
-        } catch {
-            report(error)
-        }
+        await Resubscription.follow(
+            { stores.tags.observeTags(includeArchived: true) }, sleep: sleep, failed: report, apply: { tags = $0 })
     }
 
     /// Takes over a new session value, keeping text typed for the same session.
@@ -171,7 +174,7 @@ public final class TimerControlsViewModel {
 
     func report(_ error: any Error) {
         let ended = (error as? TimerError) == .sessionChanged || (error as? TimerError) == .noActiveSession
-        failure = ended ? TrackerStrings.sessionEnded : TrackerStrings.commandFailed(String(describing: error))
-        LogCategory.timer.logger.error("Command failed: \(String(describing: error), privacy: .public)")
+        failure = ended ? TrackerStrings.sessionEnded : TrackerStrings.commandFailed(ErrorStrings.reason(error))
+        LogCategory.tracker.logger.error("Command failed: \(String(describing: error), privacy: .private)")
     }
 }

@@ -54,6 +54,28 @@ struct PauseEditingEntryTests {
         #expect(throws: TimerError.pauseNotFound) { try PauseEditing.updating(UUID(), to: span(1, 2), in: original) }
     }
 
+    @Test("Several changes are checked once, on the final list: moves that cross in between are accepted")
+    func batchCheckedOnce() throws {
+        let original = entry()
+        var first = original.pauses[0]
+        var second = original.pauses[1]
+        // 10:30–10:45 → 10:55–11:05 overlaps the old 11:00–11:20 until that one moves to 11:05–11:15.
+        first.startedAt = t(55)
+        first.endedAt = t(65)
+        second.startedAt = t(65)
+        second.endedAt = t(75)
+        let edited = try PauseEditing.applying(
+            removed: [], changed: [first, second], added: [span(100, 110)], to: original)
+        #expect(edited.pauses.map(\.startedAt) == [t(55), t(65), t(100)])
+        #expect(edited.activeDuration == .minutes(90))
+        #expect(throws: TimerError.invalidPause(.pausesOverlap)) {
+            try PauseEditing.applying(removed: [], changed: [first], added: [], to: original)
+        }
+        #expect(throws: TimerError.pauseNotFound) {
+            try PauseEditing.applying(removed: [UUID()], changed: [], added: [], to: original)
+        }
+    }
+
     @Test("Retiming to 10:35–12:00 clips the first pause to 10:35–10:45 and gives 55 min")
     func retime() throws {
         let edited = try PauseEditing.retiming(entry(), startedAt: t(35), endedAt: t(120))
@@ -113,6 +135,23 @@ struct PauseEditingSessionTests {
         #expect(TimerRules.activeDuration(of: moved, at: t(60)) == .minutes(37))
         let removed = try PauseEditing.removing(moved.pauses[0].id, from: moved)
         #expect(TimerRules.activeDuration(of: removed, at: t(60)) == .minutes(52))
+    }
+
+    @Test("A session's pause changes are checked once against now, on the final list")
+    func batchOnSession() throws {
+        let withTwo = try PauseEditing.adding(span(50, 55), to: running, at: t(60))
+        var first = withTwo.pauses[0]
+        var second = withTwo.pauses[1]
+        first.startedAt = t(48)
+        first.endedAt = t(52)
+        second.startedAt = t(52)
+        second.endedAt = t(58)
+        let edited = try PauseEditing.applying(
+            removed: [], changed: [first, second], added: [], to: withTwo, at: t(60))
+        #expect(TimerRules.activeDuration(of: edited, at: t(60)) == .minutes(50))
+        #expect(throws: TimerError.invalidPause(.pauseOutsideSpan)) {
+            try PauseEditing.applying(removed: [], changed: [], added: [span(58, 61)], to: withTwo, at: t(60))
+        }
     }
 
     @Test("A pause ending after now is refused while running")

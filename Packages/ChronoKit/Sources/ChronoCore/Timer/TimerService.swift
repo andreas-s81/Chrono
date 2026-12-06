@@ -122,7 +122,13 @@ public actor TimerService {
     func save(_ session: ActiveSession) async throws(TimerError) -> ActiveSession {
         let session = try validated(session)
         try await persisting { try await store.save(session) }
-        return session
+        return try await readBack(session)
+    }
+
+    /// The session as the store reads it back, to the last bit: what an observation delivers next, so a screen holding
+    /// the returned value matches it (spec timer-core D6). `saved` if the store holds none.
+    func readBack(_ saved: ActiveSession) async throws(TimerError) -> ActiveSession {
+        try await persisting { try await store.load() } ?? saved
     }
 
     /// Makes `next` the session. An existing one is committed with it atomically, or replaced if too short (D2).
@@ -140,7 +146,7 @@ public actor TimerService {
             logger.notice("Replaced a session too short to keep")
             return try await save(next)
         }
-        return next
+        return try await readBack(next)
     }
 
     /// Runs a store call and turns its error into `.persistence`.

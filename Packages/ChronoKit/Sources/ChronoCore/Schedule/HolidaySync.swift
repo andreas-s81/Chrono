@@ -51,7 +51,7 @@ public actor HolidaySync {
         do {
             guard try await stores.holidays.countries().isEmpty else { return }
         } catch {
-            logger.error("Reading countries failed: \(String(describing: error), privacy: .public)")
+            logger.error("Reading countries failed: \(String(describing: error), privacy: .private)")
         }
         await run([.countries])
     }
@@ -77,7 +77,7 @@ public actor HolidaySync {
             try await stores.settings.setValue(today, for: .holidayLastAttempt)
             await run(years.map { .year($0, countryCode: region.countryCode) })
         } catch {
-            logger.error("The daily holiday check failed: \(String(describing: error), privacy: .public)")
+            logger.error("The daily holiday check failed: \(String(describing: error), privacy: .private)")
         }
     }
 
@@ -123,7 +123,7 @@ public actor HolidaySync {
             return true
         } catch {
             logger.error(
-                "Fetching \(String(describing: request), privacy: .public) failed: \(String(describing: error), privacy: .public)"
+                "Fetching \(String(describing: request), privacy: .public) failed: \(String(describing: error), privacy: .private)"
             )
             return false
         }

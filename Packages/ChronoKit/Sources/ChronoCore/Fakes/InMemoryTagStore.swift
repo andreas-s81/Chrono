@@ -11,6 +11,7 @@ public struct InMemoryTagStore: TagStore {
     public func insert(_ tag: Tag) async throws {
         let tag = try Self.validate(tag)
         try await backend.mutate { (state) throws(PersistenceError) in
+            guard state.tags[tag.id] == nil else { throw .duplicateID(tag.id) }
             try Self.ensureUnique(tag, in: state)
             state.tags[tag.id] = tag
         }

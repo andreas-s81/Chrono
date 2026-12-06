@@ -42,11 +42,22 @@ public struct GRDBTargetOverrideStore: TargetOverrideStore {
     }
 
     private static func fetch(_ db: Database, in range: ClosedRange<DayKey>) throws -> [DayKey: Duration] {
-        let rows = try Row.fetchAll(
-            db, sql: "SELECT day, targetSeconds FROM targetOverride WHERE day BETWEEN ? AND ?",
-            arguments: [range.lowerBound.description, range.upperBound.description])
-        return rows.reduce(into: [:]) { result, row in
-            if let day = DayKey(row["day"]) { result[day] = .seconds(row["targetSeconds"] as Int64) }
+        try decode(
+            Row.fetchAll(
+                db, sql: "SELECT day, targetSeconds FROM targetOverride WHERE day BETWEEN ? AND ?",
+                arguments: [range.lowerBound.description, range.upperBound.description]))
+    }
+
+    /// Every stored override.
+    static func fetchAll(_ db: Database) throws -> [DayKey: Duration] {
+        try decode(Row.fetchAll(db, sql: "SELECT day, targetSeconds FROM targetOverride"))
+    }
+
+    private static func decode(_ rows: [Row]) throws -> [DayKey: Duration] {
+        return try rows.reduce(into: [:]) { result, row in
+            if let day = DayKey(try row.decode(String.self, forColumn: "day")) {
+                result[day] = .seconds(try row.decode(Int64.self, forColumn: "targetSeconds"))
+            }
         }
     }
 }

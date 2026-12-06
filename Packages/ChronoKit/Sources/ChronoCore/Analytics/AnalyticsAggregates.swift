@@ -95,8 +95,9 @@ struct AnalyticsTally: Sendable, Equatable {
             var cursor = segment.start
             while cursor < segment.end {
                 let parts = calendar.dateComponents([.hour, .minute, .second], from: cursor)
-                let seconds = ((parts.hour ?? 0) * 60 + (parts.minute ?? 0)) * 60 + (parts.second ?? 0)
-                let step = AnalyticsLimits.binMinutes * 60
+                let minutes = (parts.hour ?? 0) * ClockUnits.minutesPerHour + (parts.minute ?? 0)
+                let seconds = minutes * ClockUnits.secondsPerMinute + (parts.second ?? 0)
+                let step = AnalyticsLimits.binMinutes * ClockUnits.secondsPerMinute
                 let bin = min(seconds / step, AnalyticsLimits.binsPerDay - 1)
                 let next = min(segment.end, cursor.addingTimeInterval(TimeInterval(step - seconds % step)))
                 bins[bin] += .seconds(next.timeIntervalSince(cursor) * scale)

@@ -25,6 +25,9 @@ public struct WeekSummary: Sendable, Equatable {
         target > .zero ? logged / target : 0
     }
 
+    /// `fraction` held to 0…1, for a bar that can't overfill.
+    public var filledFraction: Double { min(max(fraction, 0), 1) }
+
     /// `entries` must hold at least those that start in this week or the one before.
     public static func make(
         week: [DayKey], entries: [TimeEntry], session: ActiveSession?, targets: [DayKey: Duration], at now: Date,

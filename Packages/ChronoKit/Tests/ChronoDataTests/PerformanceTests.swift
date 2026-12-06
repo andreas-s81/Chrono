@@ -45,13 +45,10 @@ struct PerformanceTests {
         let oneYear = interval(from: 0, length: 365 * 86_400)
 
         _ = try await store.entries(overlapping: oneYear)  // warm-up: first query compiles statements
-        let fetchStarted = ContinuousClock.now
-        let yearEntries = try await store.entries(overlapping: oneYear)
-        let fetchTime = ContinuousClock.now - fetchStarted
-
-        let totalsStarted = ContinuousClock.now
-        let totals = try await store.totals(startingIn: nil).byTag
-        let totalsTime = ContinuousClock.now - totalsStarted
+        var yearEntries: [TimeEntry] = []
+        let fetchTime = try await fastest { yearEntries = try await store.entries(overlapping: oneYear) }
+        var totals: [Tag.ID: EntryTotals] = [:]
+        let totalsTime = try await fastest { totals = try await store.totals(startingIn: nil).byTag }
 
         print(
             "PERF insert 10k: \(insertTime), 1-year fetch (\(yearEntries.count) entries): \(fetchTime), tag totals: \(totalsTime)"
@@ -69,15 +66,18 @@ struct PerformanceTests {
         let stores = database.stores(time: FixedTimeSource(.testReference))
         _ = try await stores.entries.totals(startingIn: nil)  // warm-up
 
-        let started = ContinuousClock.now
-        var tags = stores.tags.observeTags(includeArchived: true).makeAsyncIterator()
-        var week = stores.entries.observeTotals(startingIn: interval(from: 0, length: 7 * 86_400))
-            .makeAsyncIterator()
-        var allTime = stores.entries.observeTotals(startingIn: nil).makeAsyncIterator()
-        let loadedTags = try await tags.next()
-        let loadedWeek = try await week.next()
-        let loadedAll = try await allTime.next()
-        let elapsed = ContinuousClock.now - started
+        var loadedTags: [Tag]?
+        var loadedWeek: EntryTotalsReport?
+        var loadedAll: EntryTotalsReport?
+        let elapsed = try await fastest {
+            var tags = stores.tags.observeTags(includeArchived: true).makeAsyncIterator()
+            var week = stores.entries.observeTotals(startingIn: interval(from: 0, length: 7 * 86_400))
+                .makeAsyncIterator()
+            var allTime = stores.entries.observeTotals(startingIn: nil).makeAsyncIterator()
+            loadedTags = try await tags.next()
+            loadedWeek = try await week.next()
+            loadedAll = try await allTime.next()
+        }
 
         print("PERF tags screen data: \(elapsed)")
         #expect(loadedTags?.count == Self.tagCount)
@@ -102,18 +102,21 @@ struct PerformanceTests {
         _ = try await stores.entries.entries(overlapping: twoDays)  // warm-up
         let now = today.start.addingTimeInterval(day / 2)
 
-        let started = ContinuousClock.now
-        var values = stores.entries.observeEntries(overlapping: twoDays).makeAsyncIterator()
-        let entries = try #require(try await values.next())
-        let rows = DayLog.rows(entries: entries, session: nil, at: now, calendar: calendar)
-        let sections = DayLog.sections(of: rows, filter: nil, calendar: calendar)
-        let stats = DayStats.make(entries: entries, session: nil, target: .hours(8), at: now, calendar: calendar)
-        let elapsed = ContinuousClock.now - started
+        var rows: [LogRow] = []
+        var sections: [LogSection] = []
+        var stats: DayStats?
+        let elapsed = try await fastest {
+            var values = stores.entries.observeEntries(overlapping: twoDays).makeAsyncIterator()
+            let entries = try #require(try await values.next())
+            rows = DayLog.rows(entries: entries, session: nil, at: now, calendar: calendar)
+            sections = DayLog.sections(of: rows, filter: nil, calendar: calendar)
+            stats = DayStats.make(entries: entries, session: nil, target: .hours(8), at: now, calendar: calendar)
+        }
 
         print("PERF tracker day (\(rows.count) rows): \(elapsed)")
         #expect(rows.count >= 50)
         #expect(!sections.isEmpty)
-        #expect(stats.sessionCount == rows.count)
+        #expect(stats?.sessionCount == rows.count)
         #expect(elapsed < .milliseconds(100))
     }
 
@@ -149,12 +152,10 @@ struct PerformanceTests {
             return (blocks.count, summary.logged)
         }
 
-        let weekStarted = ContinuousClock.now
-        let weekData = try await load(week, scope: .week)
-        let weekTime = ContinuousClock.now - weekStarted
-        let monthStarted = ContinuousClock.now
-        let monthData = try await load(month, scope: .month)
-        let monthTime = ContinuousClock.now - monthStarted
+        var weekData = (blocks: 0, logged: Duration.zero)
+        let weekTime = try await fastest { weekData = try await load(week, scope: .week) }
+        var monthData = (blocks: 0, logged: Duration.zero)
+        let monthTime = try await fastest { monthData = try await load(month, scope: .month) }
 
         print(
             "PERF timeline week (\(weekData.blocks) blocks): \(weekTime), month (\(monthData.blocks) blocks): \(monthTime)"
@@ -179,10 +180,9 @@ struct PerformanceTests {
         let service = DailyTargetService(stores: stores, calendar: calendar)
         _ = try await stores.entries.entries(overlapping: interval(from: 0, length: 86_400))  // warm-up
 
-        func load(_ range: AnalyticsRange) async throws -> (Duration, Int) {
+        func load(_ range: AnalyticsRange) async throws -> Int {
             let period = AnalyticsPeriod.make(range, today: DayKey(now, calendar: calendar))
             let window = try #require(period.entryInterval(calendar: calendar))
-            let started = ContinuousClock.now
             var entries = stores.entries.observeEntries(overlapping: window).makeAsyncIterator()
             let loaded = try #require(try await entries.next())
             let first = try #require(period.days.first)
@@ -198,14 +198,16 @@ struct PerformanceTests {
                     targets: targets, tagOrder: []),
                 calendar: calendar)
             let report = aggregates.report(session: nil, at: now, calendar: calendar)
-            return (ContinuousClock.now - started, report.days.count)
+            return report.days.count
         }
 
-        let ninety = try await load(.ninetyDays)
-        let year = try await load(.yearToDate)
-        print("PERF analytics 90D: \(ninety.0) (\(ninety.1) days), YTD: \(year.0) (\(year.1) days)")
-        #expect(ninety.0 < .milliseconds(150))
-        #expect(year.0 < .milliseconds(250))
+        var ninetyDays = 0
+        let ninety = try await fastest { ninetyDays = try await load(.ninetyDays) }
+        var yearDays = 0
+        let year = try await fastest { yearDays = try await load(.yearToDate) }
+        print("PERF analytics 90D: \(ninety) (\(ninetyDays) days), YTD: \(year) (\(yearDays) days)")
+        #expect(ninety < .milliseconds(150))
+        #expect(year < .milliseconds(250))
     }
 
     @Test("What the command palette reads when it opens, all 10,000 entries and the tags, takes under 150 ms")
@@ -214,11 +216,13 @@ struct PerformanceTests {
         let stores = database.stores(time: FixedTimeSource(.testReference))
         _ = try await stores.entries.entries(overlapping: interval(from: 0, length: 86_400))  // warm-up
 
-        let started = ContinuousClock.now
-        let tags = try await stores.tags.tags(includeArchived: true)
-        let entries = try await stores.entries.entries(
-            overlapping: DateInterval(start: .distantPast, end: .distantFuture))
-        let time = ContinuousClock.now - started
+        var tags: [Tag] = []
+        var entries: [TimeEntry] = []
+        let time = try await fastest {
+            tags = try await stores.tags.tags(includeArchived: true)
+            entries = try await stores.entries.entries(
+                overlapping: DateInterval(start: .distantPast, end: .distantFuture))
+        }
         print("PERF palette load: \(time) (\(entries.count) entries, \(tags.count) tags)")
         #expect(entries.count == Self.entryCount)
         #expect(time < .milliseconds(150))

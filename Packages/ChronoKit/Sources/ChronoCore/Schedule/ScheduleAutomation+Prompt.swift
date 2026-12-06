@@ -21,18 +21,21 @@ extension ScheduleAutomation {
         await reminders.withdrawIdlePrompt()
         logger.notice("Idle time answered: \(String(describing: answer.choice), privacy: .public)")
         do {
-            // The store may be ahead of the observation: only act on the session the question was about.
-            guard Self.fits(question.period, try await stores.activeSession.load()) else { return }
+            // The store may be ahead of the observation: only act on the session the question was about, and tell
+            // the timer which one it is, so a session started meanwhile is left alone.
+            let session = try await stores.activeSession.load()
+            guard Self.fits(question.period, session), let started = session?.firstStartedAt else { return }
+            let period = question.period
             switch answer.choice {
             case .keep:
                 break
             case .removeIdle:
-                _ = try await timer.removeIdle(from: question.period.start, until: question.period.end)
+                _ = try await timer.removeIdle(from: period.start, until: period.end, expecting: started)
             case .split:
-                _ = try await timer.splitAtIdle(from: question.period.start, resumingAt: question.period.end)
+                _ = try await timer.splitAtIdle(from: period.start, resumingAt: period.end, expecting: started)
             }
         } catch {
-            logger.error("Applying the idle answer failed: \(String(describing: error), privacy: .public)")
+            logger.error("Applying the idle answer failed: \(String(describing: error), privacy: .private)")
         }
     }
 

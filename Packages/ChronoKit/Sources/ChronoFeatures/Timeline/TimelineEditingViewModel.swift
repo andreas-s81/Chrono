@@ -8,14 +8,13 @@ public struct QuickPreset: Equatable, Identifiable, Sendable {
 
     public var id: String { title }
 
-    /// The design's four.
+    /// The design's four; their lengths are `TimelineLimits.presetLengths`.
     public static var all: [QuickPreset] {
-        [
-            QuickPreset(title: TimelineStrings.presetReview, length: .minutes(45)),
-            QuickPreset(title: TimelineStrings.presetAudit, length: .minutes(75)),
-            QuickPreset(title: TimelineStrings.presetSync, length: .minutes(30)),
-            QuickPreset(title: TimelineStrings.presetDocs, length: .minutes(60)),
+        let titles = [
+            TimelineStrings.presetReview, TimelineStrings.presetAudit, TimelineStrings.presetSync,
+            TimelineStrings.presetDocs,
         ]
+        return zip(titles, TimelineLimits.presetLengths).map { QuickPreset(title: $0, length: $1) }
     }
 }
 
@@ -70,11 +69,18 @@ extension TimelineViewModel {
     private func open(_ mode: EntryEditorViewModel.Mode, prefill: EntryPrefill? = nil) {
         guard editor == nil else { return }
         editor = EntryEditorViewModel(
-            mode: mode, stores: stores, timer: timer, time: time, calendar: calendar, prefill: prefill)
+            mode: mode, context: .init(stores: stores, timer: timer, time: time, calendar: calendar), prefill: prefill)
     }
 
     public func requestDelete(_ entry: TimeEntry) {
         pendingDeletion = entry
+    }
+
+    /// The sheet has gone: a delete asked for inside it is confirmed now.
+    public func editorDismissed() {
+        guard let entry = deletionAfterSheet else { return }
+        deletionAfterSheet = nil
+        requestDelete(entry)
     }
 
     public func delete(_ entry: TimeEntry) async {
@@ -83,8 +89,8 @@ extension TimelineViewModel {
             try await stores.entries.delete(id: entry.id)
             if selection == .entry(entry.id) { selection = nil }
         } catch {
-            failure = TrackerStrings.deleteFailed(String(describing: error))
-            LogCategory.timer.logger.error("Delete failed: \(String(describing: error), privacy: .public)")
+            failure = TrackerStrings.deleteFailed(ErrorStrings.reason(error))
+            LogCategory.timeline.logger.error("Delete failed: \(String(describing: error), privacy: .private)")
         }
     }
 
@@ -95,15 +101,18 @@ extension TimelineViewModel {
 
     /// Creates the preset's entry on the selected day at once and selects it (D17).
     public func apply(_ preset: QuickPreset) async {
-        guard let span = placement(on: selectedDay, length: preset.length) else { return }
+        // A second click before the first entry is stored would be placed on the same free time.
+        guard !isApplyingPreset, let span = placement(on: selectedDay, length: preset.length) else { return }
+        isApplyingPreset = true
+        defer { isApplyingPreset = false }
         let entry = ManualEntry.entry(
             title: preset.title, startedAt: span.start, endedAt: span.end, tagIDs: [], notes: nil)
         do {
             try await stores.entries.insert(entry)
             selection = .entry(entry.id)
         } catch {
-            failure = TrackerStrings.saveFailed(String(describing: error))
-            LogCategory.timer.logger.error("Preset failed: \(String(describing: error), privacy: .public)")
+            failure = TrackerStrings.saveFailed(ErrorStrings.reason(error))
+            LogCategory.timeline.logger.error("Preset failed: \(String(describing: error), privacy: .private)")
         }
     }
 
@@ -122,14 +131,19 @@ extension TimelineViewModel {
 
     private func setOverride(_ value: Duration?, on day: DayKey) async {
         // Shown at once, so a second press starts from the first one's value.
+        let previous = overrides[day]
         overrides[day] = value
         pinned[day] = value
         do {
             try await stores.targetOverrides.setOverride(value, for: day)
+            // After a reset, show the planned target at once rather than the old override until the store reports.
+            if value == nil { pinned[day] = try? await targetService.target(on: day) }  // best-effort: else it waits
         } catch {
+            // The store didn't change: show what it holds again.
+            overrides[day] = previous
             pinned[day] = nil
-            failure = TimelineStrings.targetFailed(String(describing: error))
-            LogCategory.schedule.logger.error("Override failed: \(String(describing: error), privacy: .public)")
+            failure = TimelineStrings.targetFailed(ErrorStrings.reason(error))
+            LogCategory.timeline.logger.error("Override failed: \(String(describing: error), privacy: .private)")
         }
     }
 }

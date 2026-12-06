@@ -7,7 +7,18 @@ import os
 /// The menu-bar status item is created here, once the app has finished launching.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let startup = Startup.open(AppConfiguration(arguments: ProcessInfo.processInfo.arguments))
+    let startup = Startup.open(AppConfiguration(arguments: AppDelegate.launchArguments))
+
+    /// The test options (`-ChronoInMemoryStore` and the ones that need it) only count in a Debug build, which is what
+    /// the UI tests run. A Release build ignores them, so a stray argument can never start a session whose writes
+    /// vanish at quit.
+    private static var launchArguments: [String] {
+        #if DEBUG
+            ProcessInfo.processInfo.arguments
+        #else
+            []
+        #endif
+    }
 
     /// The automatic backups run for the app's lifetime, whether or not the Backup & Export screen is open.
     private var backups: Task<Void, Never>?
@@ -52,7 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         do {
             try dependencies.database.checkpoint()
         } catch {
-            logger.error("Checkpoint on quit failed: \(error, privacy: .public)")  // never blocks quitting
+            logger.error("Checkpoint on quit failed: \(error, privacy: .private)")  // never blocks quitting
         }
     }
 

@@ -15,6 +15,12 @@ enum PortabilityStrings {
     static func deleteFailed(_ reason: String) -> String {
         String(localized: "Couldn't delete the backup: \(reason)", bundle: .module)
     }
+    static func settingsReadFailed(_ reason: String) -> String {
+        String(localized: "Couldn't read the backup settings: \(reason)", bundle: .module)
+    }
+    static func saveFailed(_ reason: String) -> String {
+        String(localized: "Couldn't save the file: \(reason)", bundle: .module)
+    }
     static func settingsFailed(_ reason: String) -> String {
         String(localized: "Couldn't save the backup settings: \(reason)", bundle: .module)
     }
@@ -37,24 +43,5 @@ enum PortabilityStrings {
     }
     static func noticeRestoreFailed(_ reason: String) -> String {
         String(localized: "The restore couldn't be applied, so your data is unchanged: \(reason)", bundle: .module)
-    }
-
-    private static var notADatabase: String {
-        String(localized: "The file isn't a readable database.", bundle: .module)
-    }
-    private static var notChrono: String { String(localized: "The file isn't a Chrono database.", bundle: .module) }
-    private static var newerSchema: String {
-        String(localized: "The file was made by a newer version of Chrono.", bundle: .module)
-    }
-
-    /// A reason a person can read.
-    static func describe(_ error: any Error) -> String {
-        switch error as? BackupError {
-        case .notADatabase: notADatabase
-        case .notChrono: notChrono
-        case .newerSchema: newerSchema
-        case .fileFailure(let reason): reason
-        case nil: String(describing: error)
-        }
     }
 }

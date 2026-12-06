@@ -21,7 +21,9 @@ public struct TrackerScreen: View {
                 VStack(alignment: .leading, spacing: Spacing.xxl) {
                     HeroCard(model: model)
                     // The running session moves the figures; once a minute is as fine as they are shown.
-                    TimelineView(.everyMinute) { _ in TrackerTiles(stats: model.stats) }
+                    TimelineView(.everyMinute(while: model.controls.isRunning)) { _ in
+                        TrackerTiles(stats: model.stats)
+                    }
                     DayLogList(model: model, openExport: openExport)
                 }
                 .padding(Spacing.huge)
@@ -33,8 +35,8 @@ public struct TrackerScreen: View {
         .task { await model.run() }
         // The sheet goes with the screen; left open in the model it would block ⌘↩ and ⌥T with nothing to see.
         .onDisappear { model.editor = nil }
-        .sheet(item: $model.editor) { editor in
-            EntryEditorSheet(model: editor, calendar: model.calendar, delete: deletion(of: editor))
+        .sheet(item: $model.editor, onDismiss: model.editorDismissed) { editor in
+            EntryEditorSheet(model: editor, calendar: model.calendar)
                 .chronoTheme(theme)
         }
         .alert(
@@ -51,7 +53,7 @@ public struct TrackerScreen: View {
                     entry.activeDuration.formatted(DurationFormat.compact.locale(locale))))
         }
         .alert(
-            TrackerViewStrings.timeline,
+            ShellStrings.liveTracker,
             isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
             presenting: model.failure
         ) { _ in
@@ -60,10 +62,6 @@ public struct TrackerScreen: View {
         }
     }
 
-    private func deletion(of editor: EntryEditorViewModel) -> (() -> Void)? {
-        guard case .entry(let entry) = editor.mode else { return nil }
-        return { model.requestDelete(entry) }
-    }
 }
 
 /// The shortcuts at the bottom of the screen (D17).

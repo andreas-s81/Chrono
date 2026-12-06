@@ -17,8 +17,10 @@ struct TagsRenderingTests {
     ) async -> TagsScreenViewModel {
         let time = FixedTimeSource(now)
         let model = TagsScreenViewModel(
-            stores: stores.stores, timer: TimerService(activeSession: stores.activeSession, time: time),
-            days: ManualDayChangeSource(), time: time, calendar: testCalendar, defaults: defaults)
+            context: .init(
+                stores: stores.stores, timer: TimerService(activeSession: stores.activeSession, time: time),
+                days: ManualDayChangeSource(), time: time, calendar: testCalendar),
+            presets: TagPalette.presets, defaults: defaults)
         let task = Task { await model.run() }
         await eventually { model.isLoaded }
         task.cancel()
@@ -97,9 +99,11 @@ struct TagsRenderingTests {
     @Test("The sheet draws in create and edit mode, with field errors, in both themes", arguments: ThemeID.allCases)
     func sheetDraws(theme: ThemeID) throws {
         let catalog = PreviewFixtures.TagCatalog(calendar: testCalendar)
-        let create = TagEditorViewModel(mode: .create, existing: catalog.tags, store: InMemoryStores().tags)
+        let create = TagEditorViewModel(
+            mode: .create, existing: catalog.tags, store: InMemoryStores().tags, presets: TagPalette.presets)
         let edit = TagEditorViewModel(
-            mode: .edit(catalog.tags[0]), existing: catalog.tags, store: InMemoryStores().tags)
+            mode: .edit(catalog.tags[0]), existing: catalog.tags, store: InMemoryStores().tags,
+            presets: TagPalette.presets)
         edit.setName("deep work!")
         edit.setShortCode("1X")
         for (name, model) in [("create", create), ("edit", edit)] {

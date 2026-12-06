@@ -2,26 +2,27 @@ import Foundation
 
 /// Idle handling and hand-edited pauses on the current session (spec timer-core, D4, D7, D11).
 extension TimerService {
-    /// Drops the time from `idleStart` until now as an `idle` pause; the session keeps running.
-    public func removeIdle(from idleStart: Date, until returned: Date? = nil) async throws(TimerError)
-        -> ActiveSession
-    {
+    /// Drops the time from `idleStart` until now as an `idle` pause; the session keeps running. With `expecting`,
+    /// only the session that started then (D11): an answer can't act on a session started after its question.
+    public func removeIdle(
+        from idleStart: Date, until returned: Date? = nil, expecting: Date? = nil
+    ) async throws(TimerError) -> ActiveSession {
         await turn()
         defer { endTurn() }
-        let session = try await current()
+        let session = try await current(expecting: expecting)
         let trimmed = try TimerRules.removeIdle(from: idleStart, until: returned, of: session, at: time.now)
         logger.notice("Removed idle time")
         return try await save(trimmed)
     }
 
     /// Commits the work before `idleStart` (unless under a minute) and starts an empty session at the return time
-    /// (D7), which is now unless `returned` says earlier.
+    /// (D7), which is now unless `returned` says earlier. `expecting` as for `removeIdle`.
     public func splitAtIdle(
-        from idleStart: Date, resumingAt returned: Date? = nil
+        from idleStart: Date, resumingAt returned: Date? = nil, expecting: Date? = nil
     ) async throws(TimerError) -> (committed: TimeEntry?, next: ActiveSession) {
         await turn()
         defer { endTurn() }
-        let session = try await current()
+        let session = try await current(expecting: expecting)
         let (committed, next) = try TimerRules.splitAtIdle(
             from: idleStart, resumingAt: returned, of: session, at: time.now)
         guard let committed else {
@@ -30,7 +31,7 @@ extension TimerService {
         }
         try await persisting { try await store.commit(committed, thenStart: next) }
         log(committed: committed)
-        return (committed, next)
+        return (committed, try await readBack(next))
     }
 
     /// Adds a finished `manual` pause covering `interval`.
@@ -63,16 +64,9 @@ extension TimerService {
         await turn()
         defer { endTurn() }
         var session = try await current(expecting: edit.session)
-        for id in edit.removedPauses {
-            session = try PauseEditing.removing(id, from: session)
-        }
-        for pause in edit.changedPauses {
-            let interval = DateInterval(start: pause.startedAt, end: max(pause.startedAt, pause.endedAt))
-            session = try PauseEditing.updating(pause.id, to: interval, in: session, at: time.now)
-        }
-        for interval in edit.addedPauses {
-            session = try PauseEditing.adding(interval, to: session, at: time.now)
-        }
+        session = try PauseEditing.applying(
+            removed: edit.removedPauses, changed: edit.changedPauses, added: edit.addedPauses, to: session,
+            at: time.now)
         session.title = edit.draft.title
         session.tagIDs = edit.draft.tagIDs
         session.notes = edit.draft.notes

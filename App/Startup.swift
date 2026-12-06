@@ -1,5 +1,6 @@
 import ChronoCore
 import ChronoData
+import ChronoDesign
 import ChronoFeatures
 import ChronoSystem
 import Foundation
@@ -22,10 +23,11 @@ enum Startup {
                 folders = BackupFolders.inMemory()
             } else {
                 let url = try databaseURL()
-                // A staged restore is applied before anything opens the database (spec data-portability D6).
-                notice = PortabilityWiring.notice(for: PendingRestore.apply(beside: url, now: time.now))
-                database = try AppDatabase.onDisk(at: url)
                 folders = BackupFolders.onDisk(beside: url)
+                // A staged restore is applied before anything opens the database (spec data-portability D6).
+                let launch = try AppDatabase.launch(at: url, backups: folders.backups, now: time.now)
+                notice = PortabilityWiring.notice(for: launch.restore)
+                database = launch.database
             }
             return .ready(
                 assemble(
@@ -51,9 +53,8 @@ enum Startup {
         // One timer for the whole app: every screen that starts or stops a session goes through it.
         let timer = TimerService(activeSession: stores.activeSession, time: time)
         let tags = TagsDependencies(
-            screen: TagsScreenViewModel(
-                stores: stores, timer: timer, days: days, time: time, calendar: calendar, defaults: defaults),
-            sidebar: TagsSidebarViewModel(stores: stores, days: days, time: time, calendar: calendar))
+            context: .init(stores: stores, timer: timer, days: days, time: time, calendar: calendar), defaults: defaults
+        )
         let schedule = ScheduleWiring(
             stores: stores, timer: timer, time: time, days: days, calendar: calendar,
             usesFakes: configuration.usesInMemoryStore
@@ -63,7 +64,8 @@ enum Startup {
         if let minutes = configuration.seedSessionMinutes {
             TrackerWiring.seed(minutes: minutes, stores: stores, time: time)
         }
-        let timeline = TimelineWiring.make(stores: stores, tracker: tracker, calendar: calendar, defaults: defaults)
+        let timeline = TimelineWiring.make(
+            stores: stores, tracker: tracker, days: days, calendar: calendar, defaults: defaults)
         let palette = PaletteWiring.make(stores: stores, shell: shell, tags: tags, tracker: tracker)
         ShellWiring.registerActions(shell: shell, tags: tags, palette: palette)
         let analytics = AnalyticsWiring.make(stores: stores, days: days, time: time, calendar: calendar)
@@ -135,4 +137,13 @@ struct TagsDependencies {
     let screen: TagsScreenViewModel
     /// The PROJECTS & TAGS list in the sidebar.
     let sidebar: TagsSidebarViewModel
+
+    /// The screen gets design-system's tag palette here, so its view models need not import `ChronoDesign`
+    /// (foundation resolved decision 9).
+    @MainActor
+    init(context: TagsScreenViewModel.Context, defaults: UserDefaults) {
+        screen = TagsScreenViewModel(context: context, presets: TagPalette.presets, defaults: defaults)
+        sidebar = TagsSidebarViewModel(
+            stores: context.stores, days: context.days, time: context.time, calendar: context.calendar)
+    }
 }

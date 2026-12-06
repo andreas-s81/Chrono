@@ -67,7 +67,7 @@ public struct GRDBActiveSessionStore: ActiveSessionStore {
             .stream(in: writer)
     }
 
-    private static func fetchSession(_ db: Database) throws -> ActiveSession? {
+    static func fetchSession(_ db: Database) throws -> ActiveSession? {
         guard let record = try ActiveSessionRecord.fetchOne(db, key: ActiveSessionRecord.singletonID) else {
             return nil
         }

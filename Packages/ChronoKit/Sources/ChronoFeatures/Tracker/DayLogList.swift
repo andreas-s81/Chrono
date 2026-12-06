@@ -28,7 +28,7 @@ struct DayLogList: View {
             SectionHeader(title: TrackerViewStrings.timeline, count: model.rows.count)
             filterChip(TrackerViewStrings.all, tag: nil, identifier: TrackerAccessibilityID.filterAll)
             ForEach(model.filterTags) { tag in
-                filterChip("#\(tag.name)", tag: tag.id, identifier: TrackerAccessibilityID.filter(tag.name))
+                filterChip(TagPill.label(tag.name), tag: tag.id, identifier: TrackerAccessibilityID.filter(tag.name))
             }
             Button(TrackerViewStrings.openExport, systemImage: TrackerSymbol.export, action: openExport)
                 .buttonStyle(.chronoIcon(size: .compact))
@@ -56,8 +56,8 @@ struct DayLogList: View {
 
     private func block(_ section: LogSection) -> some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            // The running row's time moves the subtotal, so redraw by the minute.
-            TimelineView(.everyMinute) { _ in
+            // The running row's time moves the subtotal, so redraw by the minute while it runs.
+            TimelineView(.everyMinute(while: model.controls.isRunning)) { _ in
                 HStack(spacing: Spacing.md) {
                     Label(title(of: section.block), systemImage: symbol(of: section.block))
                         .chronoFont(.label)

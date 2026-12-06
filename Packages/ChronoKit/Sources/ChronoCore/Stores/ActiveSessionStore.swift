@@ -6,11 +6,11 @@ public protocol ActiveSessionStore: Sendable {
     /// Removes the session, if any.
     func discard() async throws
     /// Inserts `entry` and removes the session in ONE transaction: either both happen or neither.
-    /// Throws `.notFound` without a session, `.invalidEntry` or `.unknownTag` for a bad entry.
+    /// Throws `.notFound` without a session, `.duplicateID`, `.invalidEntry` or `.unknownTag` for a bad entry.
     func commit(_ entry: TimeEntry) async throws
     /// Inserts `entry` and replaces the session with `next` in ONE transaction, so observers never see "no
-    /// session" in between (spec timer-core, D2). Throws `.notFound` without a session, `.invalidEntry` or
-    /// `.unknownTag` for a bad entry or session, leaving everything unchanged.
+    /// session" in between (spec timer-core, D2). Throws `.notFound` without a session, `.duplicateID`, `.invalidEntry`
+    /// or `.unknownTag` for a bad entry or session, leaving everything unchanged.
     func commit(_ entry: TimeEntry, thenStart next: ActiveSession) async throws
     /// Emits the current session (or `nil`) immediately, then after every change.
     func observe() -> AsyncThrowingStream<ActiveSession?, any Error>

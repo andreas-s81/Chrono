@@ -1,12 +1,13 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// A file the save panel writes: export or snapshot bytes that are already made.
-struct PortabilityFile: FileDocument {
+/// A file the save panel writes, from bytes that are already made: an export, a snapshot copy, or an analytics
+/// report or chart.
+struct SavedFile: FileDocument {
     static let markdown = UTType(filenameExtension: "md") ?? .plainText
     static let sqlite = UTType(filenameExtension: "sqlite") ?? .data
 
-    static var readableContentTypes: [UTType] { [.json, .commaSeparatedText, markdown, sqlite, .data] }
+    static var readableContentTypes: [UTType] { [.json, .commaSeparatedText, markdown, sqlite, .pdf, .png, .data] }
 
     let data: Data
 

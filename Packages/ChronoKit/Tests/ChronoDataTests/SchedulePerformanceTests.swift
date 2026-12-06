@@ -41,9 +41,8 @@ struct SchedulePerformanceTests {
         let year = DayKey(year: 2026, month: 1, day: 1)...DayKey(year: 2026, month: 12, day: 31)
         _ = try await service.targets(in: year)  // warm-up: first queries compile statements
 
-        let started = ContinuousClock.now
-        let targets = try await service.targets(in: year)
-        let elapsed = ContinuousClock.now - started
+        var targets: [DayKey: Duration] = [:]
+        let elapsed = try await fastest { targets = try await service.targets(in: year) }
 
         print("PERF year of targets: \(elapsed)")
         #expect(targets.count == 365)

@@ -41,6 +41,25 @@ struct FocusTargetViewModelTests {
         #expect(model.value(locale: english) == "6h 41m / 8h")
     }
 
+    @Test("A run started on a new day isn't overwritten by an older run that hasn't stopped yet")
+    func olderRunIgnored() async throws {
+        let model = model
+        let old = Task { await model.run() }
+        defer { old.cancel() }
+        await eventually { model.target == .hours(8) }
+        // Saturday: the card comes back and starts again before the old run has seen any day change.
+        time.now = december(12, 10)
+        let new = Task { await model.run() }
+        defer { new.cancel() }
+        await eventually { model.target == .zero }
+
+        var settings = ScheduleDefaults.settings
+        settings.weeklyTarget = .minutes(2_250)
+        try await ScheduleRepository.save(settings, to: stores.settings)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(model.target == .zero, "Monday's new target must not land on Saturday")
+    }
+
     @Test("A save changes the target, and a new day starts again")
     func changes() async throws {
         try await logMorning()

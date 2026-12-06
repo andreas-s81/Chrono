@@ -36,7 +36,7 @@ struct TrackerWiring {
             do {
                 try await stores.activeSession.save(ActiveSession(title: "", firstStartedAt: start))
             } catch {
-                LogCategory.timer.logger.error("Seeding failed: \(String(describing: error), privacy: .public)")
+                LogCategory.tracker.logger.error("Seeding failed: \(String(describing: error), privacy: .private)")
             }
         }
     }

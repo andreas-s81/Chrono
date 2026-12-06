@@ -27,16 +27,14 @@ struct PalettePerformanceTests {
         let model = CommandPaletteViewModel(
             stores: memory.stores, canPresent: { true }, actions: .init(go: { _ in }, show: { _ in }, open: { _ in }))
 
-        let loadStarted = ContinuousClock.now
-        await model.load()
-        let loadTime = ContinuousClock.now - loadStarted
+        let loadTime = await fastest { await model.load() }
 
         // A query nothing matches reads every candidate: the slowest keystroke there is.
         model.query = "cafe 99"
         let found = model.items.count
-        let keyStarted = ContinuousClock.now
-        model.query = "zzzz"
-        let keyTime = ContinuousClock.now - keyStarted
+        // Each run types a different query that matches nothing, so none is answered from the last one.
+        var misses = ["zzzz", "zzzy", "zzzx"].makeIterator()
+        let keyTime = await fastest { model.query = misses.next() ?? "zzzw" }
 
         print("PERF palette index 10k: \(loadTime), keystroke: \(keyTime)")
         #expect(found > 0)

@@ -13,8 +13,6 @@ struct EntryEditorSheet: View {
     @Environment(\.locale) private var locale
     @Bindable var model: EntryEditorViewModel
     let calendar: Calendar
-    /// Asks to delete the entry; `nil` when there is nothing to delete.
-    var delete: (() -> Void)?
 
     private var heading: String {
         switch model.mode {
@@ -80,10 +78,11 @@ struct EntryEditorSheet: View {
 
     private var buttons: some View {
         HStack {
-            if let delete {
+            if model.canDelete {
+                // The confirmation comes from the screen's `onDismiss`: an alert can't show while the sheet closes.
                 Button(TrackerViewStrings.deleteEntry) {
+                    model.requestDelete()
                     dismiss()
-                    delete()
                 }
                 .buttonStyle(ChronoButtonStyle(.destructive, shape: .rounded))
             }

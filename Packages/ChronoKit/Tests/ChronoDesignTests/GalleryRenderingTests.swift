@@ -33,9 +33,9 @@ struct GalleryRenderingTests {
                 "ChronoCard", "StatTile", "SectionHeader", "EmptyState", "ChronoProgressBar", "SegmentedDashes",
                 "TagPill", "ColorDot", "Keycap", "StatusBadge", "ChronoButtonStyle", "ChronoSegmentedControl",
                 "ChronoTextField", "ProgressRing", "ChronoSearchField", "ShortcutHint", "ChronoIconButtonStyle",
-                "ChronoAppIcon",
+                "ChronoAppIcon", "CardHeader", "CardDivider", "SettingRow", "ChoiceTile",
             ])
-        #expect(names.count == 18)
+        #expect(names.count == 22)
     }
 
     @Test("The gallery shows every state criterion 4 asks for")

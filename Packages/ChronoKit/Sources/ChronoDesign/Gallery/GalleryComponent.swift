@@ -21,6 +21,10 @@ enum GalleryComponent: String, CaseIterable, Identifiable {
     case shortcutHint = "ShortcutHint"
     case iconButtonStyle = "ChronoIconButtonStyle"
     case appIcon = "ChronoAppIcon"
+    case cardHeader = "CardHeader"
+    case cardDivider = "CardDivider"
+    case settingRow = "SettingRow"
+    case choiceTile = "ChoiceTile"
 
     var id: Self { self }
     var name: String { rawValue }
@@ -46,6 +50,10 @@ enum GalleryComponent: String, CaseIterable, Identifiable {
         case .shortcutHint: ["Space", "⌘⏎", "⌥Space"]
         case .iconButtonStyle: ["normal", "compact", "disabled"]
         case .appIcon: ["20 pt", "64 pt"]
+        case .cardHeader: ["plain", "with control"]
+        case .cardDivider: ["default"]
+        case .settingRow: ["with toggle"]
+        case .choiceTile: ["selected", "unselected"]
         }
     }
 
@@ -69,6 +77,10 @@ enum GalleryComponent: String, CaseIterable, Identifiable {
         case .shortcutHint: GalleryDemos.shortcutHints
         case .iconButtonStyle: GalleryDemos.iconButtons
         case .appIcon: GalleryDemos.appIcons
+        case .cardHeader: GalleryDemos.cardHeaders
+        case .cardDivider: GalleryDemos.cardDividers
+        case .settingRow: GalleryDemos.settingRows
+        case .choiceTile: GalleryDemos.choiceTiles
         }
     }
 }
@@ -78,6 +90,7 @@ enum GallerySymbol {
     static let add = "plus"
     static let edit = "pencil"
     static let discard = "trash"
+    static let schedule = "calendar"
 }
 
 /// Sizes used only by the gallery (NFR MN1).

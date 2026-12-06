@@ -9,7 +9,7 @@ struct TimelineSideColumn: View {
 
     var body: some View {
         // The running session moves the figures; once a minute is as fine as they are shown.
-        TimelineView(.everyMinute) { _ in
+        TimelineView(.everyMinute(while: model.controls.isRunning)) { _ in
             VStack(spacing: Spacing.lg) {
                 TimelineMetricsCard(model: model, summary: model.summary)
                 TimelineBreakdownCard(model: model)
@@ -69,8 +69,8 @@ private struct TimelineMetricsCard: View {
 
     private func changeLine(_ change: Duration) -> some View {
         let isUp = change >= .zero
-        let sign = isUp ? "+" : "−"
-        let amount = sign + format.hours(isUp ? change : .zero - change)
+        let size = format.hours(isUp ? change : .zero - change)
+        let amount = isUp ? TimelineStrings.increase(size) : TimelineStrings.decrease(size)
         return Label(
             TimelineStrings.versusLastWeek(amount),
             systemImage: isUp ? TimelineSymbol.changeUp : TimelineSymbol.changeDown
@@ -95,15 +95,10 @@ private struct TimelineMetricsCard: View {
         .clipShape(Capsule())
         // A progress indicator, so it has a role as well as a name and value.
         .accessibilityRepresentation {
-            ProgressView(value: fraction) { Text(SharedStrings.weeklyTarget) }
+            ProgressView(value: summary.filledFraction) { Text(SharedStrings.weeklyTarget) }
                 .accessibilityLabel(SharedStrings.weeklyTarget)
                 .accessibilityValue(SharedStrings.ratio(format.hours(summary.logged), format.hours(summary.target)))
         }
-    }
-
-    /// The share of the weekly target logged, 0 to 1.
-    private var fraction: Double {
-        summary.target > .zero ? min(max(summary.logged / summary.target, 0), 1) : 0
     }
 
     private var chart: some View {

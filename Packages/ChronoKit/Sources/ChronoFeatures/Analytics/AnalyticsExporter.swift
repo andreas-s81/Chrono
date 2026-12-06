@@ -5,25 +5,6 @@ import Observation
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// A file the save panel writes: CSV, PDF or PNG bytes that are already made.
-struct ReportFile: FileDocument {
-    static var readableContentTypes: [UTType] { [.commaSeparatedText, .pdf, .png] }
-
-    let data: Data
-
-    init(data: Data) {
-        self.data = data
-    }
-
-    init(configuration: ReadConfiguration) throws {
-        data = configuration.file.regularFileContents ?? Data()
-    }
-
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: data)
-    }
-}
-
 /// What the Export menu and the "Save as Image" buttons ask for (spec analytics D12, D13).
 enum ReportExport {
     case csv, pdf, json
@@ -36,7 +17,7 @@ enum ReportExport {
 final class AnalyticsExporter {
     var isPresented = false
     var failure: String?
-    private(set) var file: ReportFile?
+    private(set) var file: SavedFile?
     private(set) var contentType = UTType.commaSeparatedText
     private(set) var filename = ""
 
@@ -71,7 +52,7 @@ final class AnalyticsExporter {
             failure = AnalyticsStrings.exportFailed(AnalyticsStrings.nothingDrawn)
             return
         }
-        file = ReportFile(data: data)
+        file = SavedFile(data: data)
         contentType = type
         filename = name
         isPresented = true

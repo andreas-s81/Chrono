@@ -262,6 +262,23 @@ struct ScheduleAutomationIdleTests {
         #expect(rig.reminders.shownPrompts.count == 1)
     }
 
+    @Test("A pause forgets the absence being watched: after resuming, it asks nothing")
+    func pauseForgetsIdle() async throws {
+        let rig = Rig()
+        let running = try await rig.started()
+        defer { running.cancel() }
+        await rig.away(from: monday(11), now: monday(11, 30))
+        _ = try await rig.timer.pause()
+        await eventually { await !rig.automation.isPolling }
+
+        rig.time.now = monday(13)
+        rig.idle.setIdle(.zero)
+        _ = try await rig.timer.resume()
+        await eventually { await rig.automation.isPolling }
+        await rig.polled()
+        #expect(rig.reminders.shownPrompts.isEmpty)
+    }
+
     @Test("Short absences ask nothing")
     func shortAbsence() async throws {
         let rig = Rig()
@@ -290,6 +307,19 @@ struct IdleTrackerTests {
         let period = tracker.poll(idle: .zero, at: monday(11, 30), threshold: .five)
         #expect(period == IdlePeriod(start: monday(11), end: monday(11, 30)))
         #expect(!tracker.isIdle)
+    }
+
+    @Test("A newer input within the one-second jitter doesn't end the idle stretch; a later one does")
+    func jitter() {
+        var tracker = IdleTracker()
+        _ = tracker.poll(idle: .minutes(6), at: monday(11, 6), threshold: .five)
+        let start = monday(11)
+        let half = Duration.minutes(20) - .milliseconds(500)
+        #expect(tracker.poll(idle: half, at: monday(11, 20), threshold: .five) == nil)
+        #expect(tracker.poll(idle: .minutes(20) - .seconds(1), at: monday(11, 20), threshold: .five) == nil)
+        #expect(tracker.isIdle)
+        let period = tracker.poll(idle: .minutes(20) - .seconds(2), at: monday(11, 20), threshold: .five)
+        #expect(period == IdlePeriod(start: start, end: start.addingTimeInterval(2)))
     }
 
     @Test("Waking measures from the earlier of last input and sleep start")

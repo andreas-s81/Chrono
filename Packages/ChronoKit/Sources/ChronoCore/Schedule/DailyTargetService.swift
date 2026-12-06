@@ -102,7 +102,7 @@ public actor DailyTargetService {
                 for try await _ in values { continuation.yield() }
             } catch {
                 LogCategory.schedule.logger.error(
-                    "Watching targets failed: \(String(describing: error), privacy: .public)")
+                    "Watching targets failed: \(String(describing: error), privacy: .private)")
             }
         }
     }

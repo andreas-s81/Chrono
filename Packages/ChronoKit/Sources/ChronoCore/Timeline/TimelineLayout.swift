@@ -20,7 +20,7 @@ public struct TimelineBlock: Sendable, Equatable, Identifiable {
 /// Places rows into day columns (spec timeline D1, D3, D6, D7).
 public enum TimelineLayout {
     public static let hoursPerDay = 24.0
-    private static let minutesPerHour = 60.0
+    private static let minutesPerHour = Double(ClockUnits.minutesPerHour)
     private static let secondsPerHour = Duration.hours(1) / .seconds(1)
 
     /// The blocks of `day`, by start time. A row that crosses midnight is cut there.

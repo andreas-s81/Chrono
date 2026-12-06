@@ -117,6 +117,22 @@ struct BackupSchedulerTests {
         #expect(await harness.backups.madeKinds == [.daily])
     }
 
+    @Test("A policy that can't be read is reported; the standard one runs and cancelling stops it")
+    func failingPolicyStream() async throws {
+        let memory = InMemoryStores()
+        let stores = Stores(
+            tags: memory.tags, entries: memory.entries, activeSession: memory.activeSession,
+            settings: FailingSettingsStore(), targetOverrides: memory.targetOverrides, holidays: memory.holidays)
+        let harness = PortabilityHarness(stores: stores)
+        let task = Task { await harness.scheduler.run() }
+        await eventually { harness.alarm.requested.count == 1 }
+        #expect(harness.scheduler.failure?.contains("read the backup settings") == true)
+        #expect(await harness.backups.madeKinds == [.daily])
+        task.cancel()
+        harness.alarm.ring()
+        await task.value
+    }
+
     @Test("Starting under a policy prunes what it says; cancelling stops everything")
     func pruneAndCancel() async throws {
         let old = (0..<20).map {

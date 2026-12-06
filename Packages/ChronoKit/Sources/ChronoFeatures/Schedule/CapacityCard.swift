@@ -11,7 +11,7 @@ struct CapacityCard: View {
     var body: some View {
         ChronoCard {
             VStack(alignment: .leading, spacing: Spacing.xl) {
-                ScheduleCardHeader(
+                CardHeader(
                     symbol: ScheduleSymbol.capacity, title: ScheduleStrings.capacityTitle,
                     subtitle: ScheduleStrings.capacitySubtitle)
                 Grid(horizontalSpacing: Spacing.md, verticalSpacing: Spacing.md) {

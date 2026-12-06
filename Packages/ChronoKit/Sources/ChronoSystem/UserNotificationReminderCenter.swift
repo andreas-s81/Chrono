@@ -78,7 +78,7 @@ public final class UserNotificationReminderCenter: NSObject, ReminderCenter {
             do {
                 _ = try await client.requestAuthorization()
             } catch {
-                logger.error("Asking for notifications failed: \(String(describing: error), privacy: .public)")
+                logger.error("Asking for notifications failed: \(String(describing: error), privacy: .private)")
             }
         }
         return await client.authorization()
@@ -135,7 +135,7 @@ public final class UserNotificationReminderCenter: NSObject, ReminderCenter {
         do {
             try await client.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
         } catch {
-            logger.error("Scheduling a notification failed: \(String(describing: error), privacy: .public)")
+            logger.error("Scheduling a notification failed: \(String(describing: error), privacy: .private)")
         }
     }
 }

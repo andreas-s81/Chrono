@@ -2,6 +2,11 @@ import Foundation
 
 /// Text that more than one module shows, so each has one catalog entry.
 enum SharedStrings {
+    /// A name with a detail after it in brackets, such as a country and its code.
+    static func withDetail(_ main: String, _ detail: String) -> String {
+        String(localized: "\(main) (\(detail))", bundle: .module)
+    }
+
     static var weeklyTarget: String { String(localized: "Weekly Target", bundle: .module) }
     static var recording: String { String(localized: "Recording", bundle: .module) }
     /// "50m / 10m", "6h 40m / 8h".

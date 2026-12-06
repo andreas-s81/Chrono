@@ -22,7 +22,7 @@ public enum ScheduleRepository {
             return loaded(stored)
         } catch {
             LogCategory.schedule.logger.error(
-                "Reading the schedule failed: \(String(describing: error), privacy: .public)")
+                "Reading the schedule failed: \(String(describing: error), privacy: .private)")
             return .unreadable
         }
     }
@@ -36,7 +36,7 @@ public enum ScheduleRepository {
                     for try await stored in values { continuation.yield(loaded(stored)) }
                 } catch {
                     LogCategory.schedule.logger.error(
-                        "Observing the schedule failed: \(String(describing: error), privacy: .public)")
+                        "Observing the schedule failed: \(String(describing: error), privacy: .private)")
                     continuation.yield(.unreadable)
                 }
                 continuation.finish()

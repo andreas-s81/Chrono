@@ -1,8 +1,13 @@
 import Testing
 
+/// How long `eventually` waits before it records an issue. It is a guard against a hang, not a latency check: the
+/// fakes answer at once, but `make test-unit` runs five bundles in parallel with coverage on, and a starved main actor
+/// has taken over 3 s there. Latency budgets live in the performance suites.
+let eventuallyPatience: Duration = .seconds(10)
+
 /// Waits until `condition` holds, and records an issue if it doesn't within `limit`.
 func eventually(
-    within limit: Duration = .seconds(2),
+    within limit: Duration = eventuallyPatience,
     sourceLocation: SourceLocation = #_sourceLocation,
     _ condition: () async -> Bool
 ) async {

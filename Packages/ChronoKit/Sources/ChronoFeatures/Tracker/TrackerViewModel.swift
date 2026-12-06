@@ -13,7 +13,13 @@ public final class TrackerViewModel {
     public private(set) var isLoaded = false
     private var chosenFilter: Tag.ID?
     /// The open editor sheet.
-    public var editor: EntryEditorViewModel?
+    public var editor: EntryEditorViewModel? {
+        didSet {
+            if editor == nil, let entry = oldValue?.deletionRequested { deletionAfterSheet = entry }
+        }
+    }
+    /// An entry the closing sheet asked to delete; `editorDismissed()` asks for confirmation.
+    private var deletionAfterSheet: TimeEntry?
     /// The entry whose deletion waits for a yes.
     public var pendingDeletion: TimeEntry?
     public var isPickingTags = false
@@ -113,8 +119,8 @@ public final class TrackerViewModel {
         do {
             for try await value in values { apply(self, value) }
         } catch {
-            failure = TrackerStrings.loadFailed(String(describing: error))
-            LogCategory.timer.logger.error("Tracker: \(String(describing: error), privacy: .public)")
+            failure = TrackerStrings.loadFailed(ErrorStrings.reason(error))
+            LogCategory.tracker.logger.error("Tracker: \(String(describing: error), privacy: .private)")
         }
     }
 
@@ -142,11 +148,19 @@ public final class TrackerViewModel {
     }
 
     private func makeEditor(_ mode: EntryEditorViewModel.Mode) -> EntryEditorViewModel {
-        EntryEditorViewModel(mode: mode, stores: stores, timer: timer, time: time, calendar: calendar)
+        EntryEditorViewModel(
+            mode: mode, context: .init(stores: stores, timer: timer, time: time, calendar: calendar))
     }
 
     public func requestDelete(_ entry: TimeEntry) {
         pendingDeletion = entry
+    }
+
+    /// The sheet has gone: a delete asked for inside it is confirmed now.
+    public func editorDismissed() {
+        guard let entry = deletionAfterSheet else { return }
+        deletionAfterSheet = nil
+        requestDelete(entry)
     }
 
     public func delete(_ entry: TimeEntry) async {
@@ -154,8 +168,8 @@ public final class TrackerViewModel {
         do {
             try await stores.entries.delete(id: entry.id)
         } catch {
-            failure = TrackerStrings.deleteFailed(String(describing: error))
-            LogCategory.timer.logger.error("Delete failed: \(String(describing: error), privacy: .public)")
+            failure = TrackerStrings.deleteFailed(ErrorStrings.reason(error))
+            LogCategory.tracker.logger.error("Delete failed: \(String(describing: error), privacy: .private)")
         }
     }
 }

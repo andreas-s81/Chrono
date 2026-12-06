@@ -89,7 +89,7 @@ public actor ScheduleAutomation {
         do {
             for try await current in sessions { await apply(session: current) }
         } catch {
-            logger.error("Watching the session failed: \(String(describing: error), privacy: .public)")
+            logger.error("Watching the session failed: \(String(describing: error), privacy: .private)")
         }
     }
 

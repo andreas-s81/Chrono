@@ -11,15 +11,15 @@ struct WorkweekCard: View {
     var body: some View {
         ChronoCard {
             VStack(alignment: .leading, spacing: Spacing.xl) {
-                ScheduleCardHeader(
+                CardHeader(
                     symbol: ScheduleSymbol.workweek, title: ScheduleStrings.workweekTitle,
                     subtitle: ScheduleStrings.workweekSubtitle)
                 days
-                ScheduleDivider()
+                CardDivider()
                 WeeklyTargetSection(model: model)
-                ScheduleDivider()
+                CardDivider()
                 distribution
-                ScheduleDivider()
+                CardDivider()
                 CoreWindowSection(window: $model.draft.coreWindow, calendar: model.calendar)
             }
         }
@@ -45,7 +45,7 @@ struct WorkweekCard: View {
     }
 
     private var distribution: some View {
-        ScheduleRow(title: ScheduleStrings.distributionTitle, detail: ScheduleStrings.distributionSubtitle) {
+        SettingRow(title: ScheduleStrings.distributionTitle, detail: ScheduleStrings.distributionSubtitle) {
             ChronoSegmentedControl(
                 ScheduleStrings.distributionTitle, selection: isFlexible, options: [false, true]
             ) { flexible in
@@ -86,7 +86,7 @@ private struct DayChip: View {
                 model.draft.setActive(day, !isActive)
             }
         } label: {
-            ScheduleTile(
+            ChoiceTile(
                 title: model.calendar.shortStandaloneWeekdaySymbols[day.rawValue - 1], value: value,
                 isSelected: isActive)
         }
@@ -134,7 +134,7 @@ private struct WeeklyTargetSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            ScheduleRow(title: ScheduleStrings.weeklyHoursTitle, detail: ScheduleStrings.weeklyHoursSubtitle) {
+            SettingRow(title: ScheduleStrings.weeklyHoursTitle, detail: ScheduleStrings.weeklyHoursSubtitle) {
                 value
                 stepButton(ScheduleSymbol.more, ScheduleStrings.moreHours, up: true)
                 stepButton(ScheduleSymbol.fewer, ScheduleStrings.fewerHours, up: false)

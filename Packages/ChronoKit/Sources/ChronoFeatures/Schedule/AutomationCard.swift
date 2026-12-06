@@ -19,9 +19,9 @@ struct AutomationCard: View {
                 header
                 VStack(alignment: .leading, spacing: Spacing.xl) {
                     lunch
-                    ScheduleDivider()
+                    CardDivider()
                     idle
-                    ScheduleDivider()
+                    CardDivider()
                     rhythm
                 }
                 .disabled(!model.draft.automation.isEnabled)
@@ -31,7 +31,7 @@ struct AutomationCard: View {
     }
 
     private var header: some View {
-        ScheduleCardHeader(
+        CardHeader(
             symbol: ScheduleSymbol.automation, title: ScheduleStrings.automationTitle,
             subtitle: ScheduleStrings.automationSubtitle
         ) {
@@ -43,7 +43,7 @@ struct AutomationCard: View {
     }
 
     private var lunch: some View {
-        ScheduleRow(
+        SettingRow(
             title: ScheduleStrings.lunchTitle,
             detail: ScheduleStrings.lunchSummary(model.draft.automation.lunch, locale: locale)
         ) {
@@ -56,7 +56,7 @@ struct AutomationCard: View {
     }
 
     private var idle: some View {
-        ScheduleRow(title: ScheduleStrings.idleTitle, detail: ScheduleStrings.idleSubtitle) {
+        SettingRow(title: ScheduleStrings.idleTitle, detail: ScheduleStrings.idleSubtitle) {
             Picker(ScheduleStrings.idleTitle, selection: $model.draft.automation.idleThreshold) {
                 ForEach(IdleThreshold.allCases, id: \.self) { threshold in
                     Text(ScheduleStrings.minutes(threshold.rawValue)).tag(threshold)
@@ -85,7 +85,7 @@ struct AutomationCard: View {
         return Button {
             model.draft.automation.rhythm = option
         } label: {
-            ScheduleTile(
+            ChoiceTile(
                 title: ScheduleStrings.rhythm(option), value: ScheduleStrings.cycle(option, locale: locale),
                 isSelected: isSelected)
         }

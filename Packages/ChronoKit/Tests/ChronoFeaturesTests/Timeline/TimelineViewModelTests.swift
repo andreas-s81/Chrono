@@ -100,6 +100,11 @@ struct TimelineViewModelTests {
         #expect(model.columns.last == .folded([day(12), day(13)]))
         model.isWeekendOpened = true
         #expect(model.columns.count == 7)
+        model.headerClicked(day(12))
+        #expect(!model.isWeekendOpened, "an opened weekend day's header folds the weekend")
+        #expect(model.selectedDay == day(9))
+        model.headerClicked(day(10))
+        #expect(model.selectedDay == day(10))
         model.isWeekendOpened = false
         _ = try await harness.insert("weekend work", day: 12, from: (10, 0), to: (11, 0))
         await eventually { model.columns.count == 7 }
@@ -112,15 +117,45 @@ struct TimelineViewModelTests {
     func midnight() async throws {
         let harness = try await TimelineHarness()
         let model = harness.model
+        let days = ManualDayChangeSource()
+        let following = Task { await model.followDays(days) }
+        defer { following.cancel() }
+        await eventually { days.subscriberCount == 1 }
         harness.time.now = december(10, 0, 1)
+        days.send()
+        await eventually { model.today == day(10) }
         #expect(model.selectedDay == day(10))
 
         model.select(day: day(8))
         harness.time.now = december(11, 9)
+        days.send()
+        await eventually { model.today == day(11) }
         #expect(model.selectedDay == day(8))
         model.goToToday()
         harness.time.now = december(12, 9)
+        days.send()
+        await eventually { model.today == day(12) }
         #expect(model.selectedDay == day(12))
+    }
+
+    @Test("Over Sunday night the data range moves to the new week, so the screen refetches (D2)")
+    func rangeFollowsTheDay() async throws {
+        let harness = try await TimelineHarness()
+        let model = harness.model
+        let days = ManualDayChangeSource()
+        let following = Task { await model.followDays(days) }
+        defer { following.cancel() }
+        await eventually { days.subscriberCount == 1 }
+        harness.time.now = december(13, 23, 59)
+        days.send()
+        await eventually { model.today == day(13) }
+        let sunday = model.range
+        harness.time.now = december(14, 0, 1)
+        #expect(model.range == sunday, "nothing moves until the day change arrives")
+        days.send()
+        await eventually { model.today == day(14) }
+        #expect(model.range != sunday)
+        #expect(model.weekDays.first == day(14))
     }
 
     @Test("With a Sunday-first week each run of weekend days is its own strip")
@@ -331,6 +366,40 @@ struct TimelineEditingViewModelTests {
         #expect(try await harness.allEntries.count == 1)
     }
 
+    @Test("A second click on a preset while the first is being stored makes no second entry")
+    func presetTwice() async throws {
+        let harness = try await TimelineHarness()
+        let following = await harness.following()
+        defer { following.cancel() }
+        let model = harness.model
+        let review = try #require(QuickPreset.all.first)
+        async let first: Void = model.apply(review)
+        async let second: Void = model.apply(review)
+        _ = await (first, second)
+        #expect(try await harness.allEntries.count == 1)
+    }
+
+    @Test("A target that can't be stored goes back to what the store holds")
+    func targetRollsBack() async throws {
+        let memory = InMemoryStores()
+        let stores = Stores(
+            tags: memory.tags, entries: memory.entries, activeSession: memory.activeSession, settings: memory.settings,
+            targetOverrides: FailingOverrideStore(), holidays: memory.holidays)
+        let time = ManualTimeSource(december(9, 15))
+        let controls = TimerControlsViewModel(
+            stores: stores, timer: TimerService(activeSession: stores.activeSession, time: time), time: time)
+        let defaults = try ScratchDefaults()
+        let model = TimelineViewModel(
+            stores: stores, controls: controls, targets: DailyTargetService(stores: stores, calendar: scheduleCalendar),
+            calendar: scheduleCalendar, defaults: defaults.defaults)
+
+        await model.adjustTarget(on: day(9), by: 1)
+
+        #expect(model.failure != nil)
+        #expect(!model.isOverridden(day(9)))
+        #expect(model.target(on: day(9)) == .zero)
+    }
+
     @Test("− and + move a day's target in 15 minute steps within limits, and Reset restores it")
     func targets() async throws {
         let harness = try await TimelineHarness()
@@ -352,6 +421,18 @@ struct TimelineEditingViewModelTests {
         #expect(model.target(on: day(9)) == .zero)
 
         await model.resetTarget(on: day(9))
+        #expect(model.target(on: day(9)) == .hours(8), "the planned target shows at once")
         await eventually { model.target(on: day(9)) == .hours(8) && !model.isOverridden(day(9)) }
+    }
+}
+
+/// A `TargetOverrideStore` that reads nothing and refuses every write.
+private struct FailingOverrideStore: TargetOverrideStore {
+    struct Failure: Error {}
+
+    func overrides(in range: ClosedRange<DayKey>) async throws -> [DayKey: Duration] { [:] }
+    func setOverride(_ target: Duration?, for day: DayKey) async throws { throw Failure() }
+    func observeOverrides(in range: ClosedRange<DayKey>) -> AsyncThrowingStream<[DayKey: Duration], any Error> {
+        AsyncThrowingStream { $0.yield([:]) }
     }
 }

@@ -89,7 +89,8 @@ chrono/
 ChronoCore  ←  ChronoData
 ChronoCore  ←  ChronoSystem
 ChronoCore, ChronoDesign  ←  ChronoFeatures
-App  →  ChronoFeatures, ChronoData, ChronoSystem   (wires concrete implementations into protocols)
+App  →  ChronoFeatures, ChronoData, ChronoSystem, ChronoDesign   (wires concrete implementations into protocols,
+                                                       and design data such as the tag palette into view models)
 ```
 
 `ChronoFeatures` never imports GRDB, EventKit or Carbon. It talks to protocols defined in `ChronoCore`, which keeps every view model testable with in-memory fakes.
@@ -278,7 +279,7 @@ The targets map onto clean architecture: `ChronoCore` holds the entities, use ca
 | QA6 | Accessibility | Every control has a label; the core loop (start, pause, tag, commit, navigate) works with the keyboard alone; WCAG AA contrast (design-system tests); Reduce Motion honoured; VoiceOver announces a running timer at most once a minute. From `tracker` on, UI smoke flows run `performAccessibilityAudit()` (the revisit trigger in `CONSTRAINTS.md` "Not adopted"). | test / review |
 | QA7 | Localisation readiness | MN5 and MN6: no hard-coded user-facing strings, formats or week starts. | review |
 | QA8 | Maintainability | Specs match the code (update the spec first); `ChronoCore`/`ChronoData` coverage ≥ 95% (CONSTRAINTS); view-model files ≥ 90% line coverage. | lint (coverage gates, `make coverage`) / measured |
-| QA9 | Observability | One `Logger` category per module id (`LogCategory`); errors at `.error`, lifecycle at `.notice`; signposts around launch, route changes and DB queries that have a budget. | review |
+| QA9 | Observability | One `Logger` category per module id (`LogCategory`); errors at `.error`, lifecycle at `.notice`; an error's description is logged `privacy: .private`, since it can carry a tag name, a title or a path, while Chrono's own names, counts, ids and status codes are `.public` (revision 3, 2026-12-06); signposts around launch, route changes and DB queries that have a budget. | review |
 
 ### Definition of done (every module)
 
@@ -321,3 +322,4 @@ A module is done when, in addition to its own Success Criteria:
 6. **Non-Functional Requirements added** (2026-12-05): clean code, no magic numbers or strings, clean architecture with modern SwiftUI, and quality attributes. They apply to new work at once. Existing code is brought in line during the app-shell revision.
 7. **The "Golden Gate" design variants are not adopted where they conflict** (2026-12-05): Chrono stays on macOS 27 and GRDB (built and tested), not "macOS 16+" and SwiftData. From those variants Chrono takes `MenuBarExtra`, the `@Entry` environment macro (already in use) and `Transferable` exports.
 8. **One network exception: public holidays** (2026-12-05, `SPEC-schedule.md` D15–D17). `schedule` fetches public holidays from the Nager.Date API (`https://nagerholidays.com/api`, HTTPS, two read-only endpoints) through one client in `ChronoSystem`, sending only a year and a country code, and caches them in the database so the app works offline. This adds the `com.apple.security.network.client` entitlement and a `CONSTRAINTS.md` B8 exception for that one file. No other network access, sync, accounts or telemetry; any further host is Ask first. The Mac's calendars (EventKit) are not used.
+9. **`App/` may import `ChronoDesign`** (2026-12-06, revision 3). It passes design data to view models, so they keep to AR2 and import only `Observation` and `ChronoCore`: the tags screen and editor get `TagPalette.presets` as plain hex strings. `ChronoFeatures`' views keep importing `ChronoDesign` for tokens and components.

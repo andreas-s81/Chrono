@@ -177,6 +177,15 @@ struct FileBackupStoreTests {
         #expect(throws: BackupError.notChrono) { try FileBackupStore.verify(url) }
     }
 
+    @Test("A database with entries but no tag table isn't Chrono's")
+    func noTagTable() throws {
+        let url = try file("entries-only.sqlite") { url in
+            let queue = try DatabaseQueue(path: url.path(percentEncoded: false))
+            try queue.write { try $0.execute(sql: "CREATE TABLE timeEntry (id TEXT PRIMARY KEY)") }
+        }
+        #expect(throws: BackupError.notChrono) { try FileBackupStore.verify(url) }
+    }
+
     @Test("A database from a newer Chrono is refused")
     func newerSchema() async throws {
         let fixture = try await BackupFixture()

@@ -97,8 +97,8 @@ private struct Document: Encodable {
         }
 
         private static func clock(_ minute: Int) -> String {
-            let hours = minute / AnalyticsLimits.minutesPerHour
-            let minutes = minute % AnalyticsLimits.minutesPerHour
+            let hours = minute / ClockUnits.minutesPerHour
+            let minutes = minute % ClockUnits.minutesPerHour
             return (hours < 10 ? "0" : "") + "\(hours):" + (minutes < 10 ? "0" : "") + "\(minutes)"
         }
     }

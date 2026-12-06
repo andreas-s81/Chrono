@@ -1,15 +1,21 @@
-import ChronoDesign
 import SwiftUI
 
-/// A card's heading: symbol, title, subtitle and an optional control at the end, over a hairline.
-struct ScheduleCardHeader<Trailing: View>: View {
+/// A settings card's heading (spec design-system, revision 3): symbol, title, subtitle and an optional control at the end, over a hairline.
+public struct CardHeader<Trailing: View>: View {
     @Environment(\.chronoTheme) private var theme
     let symbol: String
     let title: String
     let subtitle: String
-    @ViewBuilder var trailing: Trailing
+    let trailing: Trailing
 
-    var body: some View {
+    public init(symbol: String, title: String, subtitle: String, @ViewBuilder trailing: () -> Trailing) {
+        self.symbol = symbol
+        self.title = title
+        self.subtitle = subtitle
+        self.trailing = trailing()
+    }
+
+    public var body: some View {
         VStack(spacing: Spacing.lg) {
             HStack(spacing: Spacing.lg) {
                 Image(systemName: symbol)
@@ -27,26 +33,28 @@ struct ScheduleCardHeader<Trailing: View>: View {
                 Spacer(minLength: Spacing.md)
                 trailing
             }
-            ScheduleDivider()
+            CardDivider()
         }
     }
 }
 
-extension ScheduleCardHeader where Trailing == EmptyView {
-    init(symbol: String, title: String, subtitle: String) {
+extension CardHeader where Trailing == EmptyView {
+    public init(symbol: String, title: String, subtitle: String) {
         self.init(symbol: symbol, title: title, subtitle: subtitle) { EmptyView() }
     }
 }
 
 /// The hairline between a card's sections.
-struct ScheduleDivider: View {
+public struct CardDivider: View {
     private enum Layout {
         static let height: CGFloat = 1
     }
 
     @Environment(\.chronoTheme) private var theme
 
-    var body: some View {
+    public init() {}
+
+    public var body: some View {
         Rectangle()
             .fill(theme.colors.borderSubtle)
             .frame(height: Layout.height)
@@ -55,13 +63,19 @@ struct ScheduleDivider: View {
 }
 
 /// A row's title over its explanation, with a control at the end.
-struct ScheduleRow<Control: View>: View {
+public struct SettingRow<Control: View>: View {
     @Environment(\.chronoTheme) private var theme
     let title: String
     let detail: String
-    @ViewBuilder var control: Control
+    let control: Control
 
-    var body: some View {
+    public init(title: String, detail: String, @ViewBuilder control: () -> Control) {
+        self.title = title
+        self.detail = detail
+        self.control = control()
+    }
+
+    public var body: some View {
         HStack(spacing: Spacing.lg) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(title)
@@ -78,13 +92,19 @@ struct ScheduleRow<Control: View>: View {
 }
 
 /// A selectable tile with a label over a value: the day chips and the rhythm tiles.
-struct ScheduleTile: View {
+public struct ChoiceTile: View {
     @Environment(\.chronoTheme) private var theme
     let title: String
     let value: String
     let isSelected: Bool
 
-    var body: some View {
+    public init(title: String, value: String, isSelected: Bool) {
+        self.title = title
+        self.value = value
+        self.isSelected = isSelected
+    }
+
+    public var body: some View {
         let shape = RoundedRectangle(cornerRadius: Radius.xl, style: .continuous)
         VStack(spacing: Spacing.xs) {
             Text(title)

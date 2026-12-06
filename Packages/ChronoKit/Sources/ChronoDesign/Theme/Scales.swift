@@ -49,6 +49,8 @@ public enum Opacity {
     public static let blockDimmed = 0.08
     /// The 1 pt highlight along a keycap's top edge.
     public static let keycapHighlight = 0.1
+    /// A chart mark set back behind the others: a bar off the hovered day, the "other" slice.
+    public static let chartMuted = 0.45
 }
 
 /// A drop shadow: a colour with its alpha, and a blur radius in points.

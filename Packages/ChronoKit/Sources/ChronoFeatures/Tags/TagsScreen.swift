@@ -140,7 +140,9 @@ extension TagsScreenViewModel {
     static func preview(_ stores: Stores, now: Date) -> TagsScreenViewModel {
         let time = FixedTimeSource(now)
         return TagsScreenViewModel(
-            stores: stores, timer: TimerService(activeSession: stores.activeSession, time: time),
-            days: ManualDayChangeSource(), time: time, calendar: .autoupdatingCurrent)
+            context: .init(
+                stores: stores, timer: TimerService(activeSession: stores.activeSession, time: time),
+                days: ManualDayChangeSource(), time: time, calendar: .autoupdatingCurrent),
+            presets: TagPalette.presets)
     }
 }

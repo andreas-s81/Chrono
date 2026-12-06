@@ -36,11 +36,9 @@ public struct TagsTiles: Equatable, Sendable {
 
     /// The cap as the tile shows it: "37.0 hrs/wk" (spec tags D7).
     public func capText(locale: Locale) -> String {
-        let hours = Double(weeklyTargetCap.components.seconds) / Self.secondsPerHour
+        let hours = weeklyTargetCap / .hours(1)
         return TagsStrings.hoursPerWeek(hours.formatted(.number.precision(.fractionLength(1)).locale(locale)))
     }
-
-    private static let secondsPerHour = Double(Duration.hours(1).components.seconds)
 }
 
 /// A delete waiting for confirmation (spec tags D6).

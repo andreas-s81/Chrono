@@ -31,8 +31,8 @@ struct TimelineCanvas: View {
     let model: TimelineViewModel
 
     var body: some View {
-        // By the minute, for the now line and the running block's height.
-        TimelineView(.everyMinute) { _ in grid(model.columns) }
+        // By the minute, for the now line and the running block's height; still when neither is shown.
+        TimelineView(.everyMinute(while: model.movesWithTime)) { _ in grid(model.columns) }
             .background(theme.colors.surfaceBase)
             .clipShape(RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
             .overlay(
@@ -120,11 +120,7 @@ private struct TimelineColumnHeaders: View {
         let isToday = day == model.today
         let logged = format.hours(model.logged(on: day))
         return Button {
-            if model.isWeekend(day) && model.isWeekendOpened {
-                model.isWeekendOpened = false
-            } else {
-                model.select(day: day)
-            }
+            model.headerClicked(day)
         } label: {
             VStack(spacing: Spacing.xxs) {
                 Text(format.weekday(day)).chronoFont(.label)

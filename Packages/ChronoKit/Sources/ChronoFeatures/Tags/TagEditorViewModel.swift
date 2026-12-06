@@ -1,5 +1,4 @@
 import ChronoCore
-import ChronoDesign
 import Foundation
 import Observation
 
@@ -24,7 +23,7 @@ public final class TagEditorViewModel: Identifiable {
     public var summary: String
     /// Set when Save fails for a reason no field explains; the sheet shows it as an alert and stays open.
     public var alertMessage: String?
-    /// The colours the sheet offers (D11).
+    /// The colours the sheet offers (D11): design-system's `TagPalette`, passed in by the composition root.
     public let presets: [String]
     /// Kinds already in use, for suggestions (D2).
     public let kindSuggestions: [String]
@@ -34,20 +33,25 @@ public final class TagEditorViewModel: Identifiable {
     private let existing: [Tag]
     private let store: any TagStore
     private let locale: Locale
+    /// Any valid colour, for checking one field on its own: the first preset.
+    private let probeColor: String
 
     /// `existing` is every tag, archived ones included: for the default colour, kind suggestions, the next sort
     /// position and naming the owner of a taken short code.
-    public init(mode: Mode, existing: [Tag], store: any TagStore, locale: Locale = .autoupdatingCurrent) {
+    public init(
+        mode: Mode, existing: [Tag], store: any TagStore, presets: [String], locale: Locale = .autoupdatingCurrent
+    ) {
         self.mode = mode
         self.existing = existing
         self.store = store
         self.locale = locale
-        presets = TagPalette.presets
+        self.presets = presets
+        probeColor = presets.first ?? ""
         kindSuggestions = Array(Set(existing.compactMap(\.kind))).sorted()
         switch mode {
         case .create:
             name = ""
-            colorHex = TagColorChoice.defaultColor(from: TagPalette.presets, existing: existing) ?? ""
+            colorHex = TagColorChoice.defaultColor(from: presets, existing: existing) ?? ""
             targetText = ""
             shortCode = ""
             kind = ""
@@ -102,7 +106,7 @@ public final class TagEditorViewModel: Identifiable {
         guard !text.isEmpty else { return .some(nil) }
         do {
             let hours = try Double(text, format: .number.locale(locale))
-            return .some(.seconds(hours * Self.secondsPerHour))
+            return .some(.hours(1) * hours)
         } catch {
             return nil  // not a number: `targetError` says so
         }
@@ -111,20 +115,20 @@ public final class TagEditorViewModel: Identifiable {
     public var nameError: String? {
         if let savedNameError { return savedNameError }
         guard !name.isEmpty else { return nil }  // empty: Save is disabled, nothing to explain yet
-        return Self.message(for: Self.check { Tag(name: name, colorHex: Self.validColor, sortOrder: 0) })
+        return Self.message(for: Self.check { Tag(name: name, colorHex: probeColor, sortOrder: 0) })
     }
 
     public var shortCodeError: String? {
         if let savedCodeError { return savedCodeError }
-        return Self.message(for: Self.check { Self.probe(shortCode: shortCode) })
+        return Self.message(for: Self.check { probe(shortCode: shortCode) })
     }
 
-    public var kindError: String? { Self.message(for: Self.check { Self.probe(kind: kind) }) }
-    public var summaryError: String? { Self.message(for: Self.check { Self.probe(summary: summary) }) }
+    public var kindError: String? { Self.message(for: Self.check { probe(kind: kind) }) }
+    public var summaryError: String? { Self.message(for: Self.check { probe(summary: summary) }) }
 
     public var targetError: String? {
         guard let target = parsedTarget else { return TagsStrings.targetInvalid }
-        return Self.message(for: Self.check { Self.probe(weeklyTarget: target) })
+        return Self.message(for: Self.check { probe(weeklyTarget: target) })
     }
 
     public var canSave: Bool {
@@ -150,8 +154,8 @@ public final class TagEditorViewModel: Identifiable {
             let owner = existing.first { $0.shortCode?.caseInsensitiveCompare(taken) == .orderedSame }
             savedCodeError = TagsStrings.codeTaken(taken.uppercased(), owner?.name ?? "")
         } catch {
-            alertMessage = TagsStrings.saveFailed(String(describing: error))
-            LogCategory.tags.logger.error("Saving a tag failed: \(String(describing: error), privacy: .public)")
+            alertMessage = TagsStrings.saveFailed(ErrorStrings.reason(error))
+            LogCategory.tags.logger.error("Saving a tag failed: \(String(describing: error), privacy: .private)")
         }
         return false
     }
@@ -178,15 +182,11 @@ public final class TagEditorViewModel: Identifiable {
     // MARK: Rules
 
     private static let placeholderLength = 3
-    /// Any valid colour, for checking one field on its own.
-    private static let validColor = TagPalette.presets[0]
-    private static let secondsPerHour = Double(Duration.hours(1).components.seconds)
-
-    private static func probe(
+    private func probe(
         shortCode: String? = nil, summary: String? = nil, kind: String? = nil, weeklyTarget: Duration? = nil
     ) -> Tag {
         Tag(
-            name: "probe", colorHex: validColor, sortOrder: 0, shortCode: shortCode, summary: summary, kind: kind,
+            name: "probe", colorHex: probeColor, sortOrder: 0, shortCode: shortCode, summary: summary, kind: kind,
             weeklyTarget: weeklyTarget)
     }
 
@@ -213,7 +213,7 @@ public final class TagEditorViewModel: Identifiable {
     }
 
     static func hoursText(_ duration: Duration, locale: Locale) -> String {
-        (Double(duration.components.seconds) / secondsPerHour)
+        (duration / .hours(1))
             .formatted(.number.precision(.fractionLength(1)).locale(locale))
     }
 }

@@ -42,7 +42,7 @@ public actor FileBackupStore: BackupStore {
     public func create(kind: SnapshotKind, at date: Date) async throws -> Snapshot {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let (name, finalURL) = freeName(kind: kind, at: date)
-        let partial = folder.appendingPathComponent(".\(name).partial")
+        let partial = folder.appendingPathComponent(SnapshotName.partial(name))
         do {
             try database.copy(to: partial)
             try Self.verify(partial)
@@ -50,7 +50,7 @@ public actor FileBackupStore: BackupStore {
             try FileManager.default.moveItem(at: partial, to: finalURL)
         } catch {
             Self.removeFiles(of: partial)
-            Self.logger.error("Snapshot \(name, privacy: .public) failed: \(error, privacy: .public)")
+            Self.logger.error("Snapshot \(name, privacy: .public) failed: \(error, privacy: .private)")
             throw error
         }
         let size = try finalURL.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
@@ -97,6 +97,10 @@ public actor FileBackupStore: BackupStore {
         do {
             switch source {
             case .snapshot(let snapshot):
+                // Only exact snapshot names are ever touched, whatever the caller passes.
+                guard SnapshotName.parse(snapshot.name) != nil else {
+                    throw BackupError.fileFailure("\(snapshot.name) is not a snapshot.")
+                }
                 try FileManager.default.copyItem(at: folder.appendingPathComponent(snapshot.name), to: candidate)
             case .file(let url):
                 let scoped = url.startAccessingSecurityScopedResource()
@@ -105,6 +109,7 @@ public actor FileBackupStore: BackupStore {
                 try Self.copyWriteAheadLog(of: url, to: candidate)
             }
             let check = try Self.verify(candidate)
+            try RestoreCheck.ensureUsable(candidate)
             Self.removeSidecars(of: candidate)  // verifying a database copied in WAL mode may have made them
             return check
         } catch let error as BackupError {
@@ -210,5 +215,5 @@ public actor FileBackupStore: BackupStore {
         }
     }
 
-    private static let logger = LogCategory.persistence.logger
+    private static let logger = LogCategory.portability.logger
 }

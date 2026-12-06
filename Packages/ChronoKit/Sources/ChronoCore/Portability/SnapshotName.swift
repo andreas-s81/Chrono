@@ -44,6 +44,24 @@ public enum SnapshotName {
         return (date, kind)
     }
 
+    /// The hidden name a snapshot is written under until it is verified: `.<name>.partial`.
+    public static func partial(_ name: String) -> String {
+        "\(partialPrefix)\(name)\(partialSuffix)"
+    }
+
+    /// Whether `name` is the hidden name of an unfinished snapshot, and nothing else.
+    public static func isPartial(_ name: String) -> Bool {
+        guard name.hasPrefix(partialPrefix), name.hasSuffix(partialSuffix) else { return false }
+        let inner = String(name.dropFirst(partialPrefix.count).dropLast(partialSuffix.count))
+        return parse(inner) != nil
+    }
+
+    private static let partialPrefix = "."
+    private static let partialSuffix = ".partial"
+
+    /// The Gregorian calendar in UTC: snapshot names and retention ages are counted in it.
+    public static var utcCalendar: Calendar { calendar }
+
     private static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = utc

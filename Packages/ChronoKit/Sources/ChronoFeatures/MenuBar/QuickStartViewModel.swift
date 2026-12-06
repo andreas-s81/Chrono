@@ -32,7 +32,7 @@ public final class QuickStartViewModel {
             choice = try await settings.value(HotKeyChoice.self, for: .menuBarHotKey) ?? .standard
         } catch {
             choice = .standard
-            LogCategory.app.logger.error("Reading the shortcut: \(String(describing: error), privacy: .public)")
+            LogCategory.menuBar.logger.error("Reading the shortcut: \(String(describing: error), privacy: .private)")
         }
         register()
     }
@@ -45,8 +45,8 @@ public final class QuickStartViewModel {
         do {
             try await settings.setValue(new, for: .menuBarHotKey)
         } catch {
-            failure = MenuBarStrings.saveFailed(String(describing: error))
-            LogCategory.app.logger.error("Saving the shortcut: \(String(describing: error), privacy: .public)")
+            failure = MenuBarStrings.saveFailed(ErrorStrings.reason(error))
+            LogCategory.menuBar.logger.error("Saving the shortcut: \(String(describing: error), privacy: .private)")
         }
     }
 

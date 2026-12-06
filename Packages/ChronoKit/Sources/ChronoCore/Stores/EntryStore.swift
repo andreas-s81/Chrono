@@ -6,7 +6,7 @@ public protocol EntryStore: Sendable {
     /// that only touch an edge are excluded. Sorted by `startedAt`, then id.
     func entries(overlapping interval: DateInterval) async throws -> [TimeEntry]
     func entry(id: TimeEntry.ID) async throws -> TimeEntry?
-    /// Throws `.invalidEntry` or `.unknownTag`; nothing is written then.
+    /// Throws `.duplicateID`, `.invalidEntry` or `.unknownTag`; nothing is written then.
     func insert(_ entry: TimeEntry) async throws
     /// Replaces every field, including tags. Throws `.notFound`, `.invalidEntry` or `.unknownTag`.
     func update(_ entry: TimeEntry) async throws

@@ -48,8 +48,10 @@ public actor InMemoryBackupStore: BackupStore {
         while stored.contains(where: { $0.name == SnapshotName.make(kind: kind, at: moment) }) {
             moment = moment.addingTimeInterval(1)
         }
+        let name = SnapshotName.make(kind: kind, at: moment)
+        // The date the name stands for, to the whole second, as `FileBackupStore` reports it.
         let snapshot = Snapshot(
-            name: SnapshotName.make(kind: kind, at: moment), date: moment, kind: kind, byteCount: Self.size)
+            name: name, date: SnapshotName.parse(name)?.date ?? moment, kind: kind, byteCount: Self.size)
         stored.append(snapshot)
         madeKinds.append(kind)
         return snapshot

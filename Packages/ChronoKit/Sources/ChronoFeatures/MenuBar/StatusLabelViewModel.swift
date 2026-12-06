@@ -42,20 +42,23 @@ public final class StatusLabelViewModel {
             symbol: MenuBarSymbol.timer, title: MenuBarStrings.ready, accessibility: MenuBarStrings.readyAccessibility)
     }
 
-    /// Runs until cancelled.
+    /// Runs until cancelled. A failed observation is logged and started again; the label keeps the last session.
     public func run() async {
         var ticking: Task<Void, Never>?
         defer { ticking?.cancel() }
-        do {
-            for try await session in stores.activeSession.observe() {
-                ticking?.cancel()
-                show(session)
-                guard let session, session.isRunning else { continue }
-                ticking = Task { await tick(session) }
-            }
-        } catch {
-            LogCategory.timer.logger.error("Status item: \(String(describing: error), privacy: .public)")
+        let apply: (ActiveSession?) -> Void = { session in
+            ticking?.cancel()
+            ticking = nil
+            self.show(session)
+            guard let session, session.isRunning else { return }
+            ticking = Task { await self.tick(session) }
         }
+        await Resubscription.follow(
+            { stores.activeSession.observe() }, sleep: sleep, failed: Self.log, apply: apply)
+    }
+
+    private static func log(_ error: any Error) {
+        LogCategory.menuBar.logger.error("Status item: \(String(describing: error), privacy: .private)")
     }
 
     private func tick(_ session: ActiveSession) async {

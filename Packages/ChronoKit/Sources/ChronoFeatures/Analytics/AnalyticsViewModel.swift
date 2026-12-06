@@ -27,6 +27,9 @@ public final class AnalyticsViewModel {
     private var targets: [DayKey: Duration] = [:]
     private var waiting = Set(Feed.allCases)
     private var period: AnalyticsPeriod
+    /// Counts the follows. A value from an older one is dropped: when the range changes, the view starts a new
+    /// follow before the old one has stopped, and the two must not mix periods.
+    private var generation = 0
 
     let stores: Stores
     let time: any TimeSource
@@ -83,71 +86,71 @@ public final class AnalyticsViewModel {
     }
 
     private func follow() async {
+        generation += 1
+        let token = generation
         failure = nil
         period = .make(range, today: DayKey(time.now, calendar: calendar))
         waiting = Set(Feed.allCases)
         guard let window = period.entryInterval(calendar: calendar) else { return }
         let first = min(period.days.first ?? period.today, DayKey(window.start, calendar: calendar))
-        async let one: Void = forward(stores.entries.observeEntries(overlapping: window), feed: .entries) {
-            $0.entries = $1
-        }
-        async let two: Void = followPrevious()
-        async let three: Void = forward(targetService.observeTargets(in: first...period.today), feed: .targets) {
-            $0.targets = $1
-        }
-        async let four: Void = forward(stores.tags.observeTags(includeArchived: true), feed: .tags) {
-            $0.tags = TagRules.sorted($1)
-        }
-        async let five: Void = forwardSession()
+        let entries = stores.entries.observeEntries(overlapping: window)
+        async let one: Void = forward(entries, feed: .entries, token: token) { $0.entries = $1 }
+        async let two: Void = followPrevious(token: token)
+        let targets = targetService.observeTargets(in: first...period.today)
+        async let three: Void = forward(targets, feed: .targets, token: token) { $0.targets = $1 }
+        let tags = stores.tags.observeTags(includeArchived: true)
+        async let four: Void = forward(tags, feed: .tags, token: token) { $0.tags = TagRules.sorted($1) }
+        async let five: Void = forwardSession(token: token)
         _ = await (one, two, three, four, five)
     }
 
     /// The previous period: its whole days as a total, its last day as entries for the same-moment cut (D3, D15).
-    private func followPrevious() async {
+    private func followPrevious(token: Int) async {
         if let whole = period.previousWholeInterval(calendar: calendar) {
-            async let totals: Void = forward(stores.entries.observeTotals(startingIn: whole), feed: .previousTotal) {
+            let totals = stores.entries.observeTotals(startingIn: whole)
+            async let total: Void = forward(totals, feed: .previousTotal, token: token) {
                 $0.previousWholeTotal = $1.overall.activeDuration
             }
-            async let last: Void = followLastDay()
-            _ = await (totals, last)
+            async let last: Void = followLastDay(token: token)
+            _ = await (total, last)
         } else {
             // `nil` would mean all time to the store: a period without whole earlier days has no total to ask for.
             previousWholeTotal = .zero
             arrived(.previousTotal)
-            await followLastDay()
+            await followLastDay(token: token)
         }
     }
 
-    private func followLastDay() async {
+    private func followLastDay(token: Int) async {
         guard let last = period.previousLastInterval(calendar: calendar) else {
             previousLastDay = []
             arrived(.previousLastDay)
             return
         }
-        await forward(stores.entries.observeEntries(overlapping: last), feed: .previousLastDay) {
+        await forward(stores.entries.observeEntries(overlapping: last), feed: .previousLastDay, token: token) {
             $0.previousLastDay = $1
         }
     }
 
-    private func forwardSession() async {
+    private func forwardSession(token: Int) async {
         do {
-            for try await value in stores.activeSession.observe() { session = value }
+            for try await value in stores.activeSession.observe() where token == generation { session = value }
         } catch {
-            fail(error)
+            fail(error, token: token)
         }
     }
 
     private func forward<Value: Sendable>(
-        _ values: AsyncThrowingStream<Value, any Error>, feed: Feed,
+        _ values: AsyncThrowingStream<Value, any Error>, feed: Feed, token: Int,
         apply: @MainActor (AnalyticsViewModel, Value) -> Void
     ) async {
         do {
-            for try await value in values {
+            for try await value in values where token == generation {
                 apply(self, value)
                 arrived(feed)
             }
         } catch {
-            fail(error)
+            fail(error, token: token)
         }
     }
 
@@ -162,9 +165,12 @@ public final class AnalyticsViewModel {
             calendar: calendar)
     }
 
-    private func fail(_ error: any Error) {
-        failure = AnalyticsStrings.loadFailed(String(describing: error))
-        LogCategory.timer.logger.error("Analytics: \(String(describing: error), privacy: .public)")
+    /// Shows the failure instead of figures that would no longer follow the data (AR9).
+    private func fail(_ error: any Error, token: Int) {
+        guard token == generation else { return }
+        aggregates = nil
+        failure = AnalyticsStrings.loadFailed(ErrorStrings.reason(error))
+        LogCategory.analytics.logger.error("Analytics: \(String(describing: error), privacy: .private)")
     }
 }
 

@@ -37,8 +37,8 @@ public struct TimelineScreen: View {
         .task(id: model.range) { await model.follow() }
         // The sheet goes with the screen; left open in the model it would block ⌘N and ⌘↩ with nothing to see.
         .onDisappear { model.editor = nil }
-        .sheet(item: $model.editor) { editor in
-            EntryEditorSheet(model: editor, calendar: model.calendar, delete: deletion(of: editor))
+        .sheet(item: $model.editor, onDismiss: model.editorDismissed) { editor in
+            EntryEditorSheet(model: editor, calendar: model.calendar)
                 .chronoTheme(theme)
         }
         .modifier(TimelineAlerts(model: model))
@@ -82,10 +82,6 @@ public struct TimelineScreen: View {
         }
     }
 
-    private func deletion(of editor: EntryEditorViewModel) -> (() -> Void)? {
-        guard case .entry(let entry) = editor.mode else { return nil }
-        return { model.requestDelete(entry) }
-    }
 }
 
 /// Asking before a delete, and saying what went wrong.

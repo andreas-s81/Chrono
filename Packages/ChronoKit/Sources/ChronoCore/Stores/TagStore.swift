@@ -2,7 +2,7 @@
 public protocol TagStore: Sendable {
     /// All tags sorted by `sortOrder`, archived ones only when `includeArchived` is true.
     func tags(includeArchived: Bool) async throws -> [Tag]
-    /// Throws `.duplicateTagName`, `.duplicateShortCode` or `.invalidTag`.
+    /// Throws `.duplicateID`, `.duplicateTagName`, `.duplicateShortCode` or `.invalidTag`.
     func insert(_ tag: Tag) async throws
     /// Throws `.notFound`, `.duplicateTagName`, `.duplicateShortCode` or `.invalidTag`.
     func update(_ tag: Tag) async throws

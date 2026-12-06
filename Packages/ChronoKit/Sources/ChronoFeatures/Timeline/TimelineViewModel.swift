@@ -46,7 +46,7 @@ public final class TimelineViewModel {
     private var chosenDay: DayKey?
     /// The block the inspector shows.
     public var selection: LogRow.ID?
-    private var chosenFilter: ChronoCore.Tag.ID?
+    var chosenFilter: ChronoCore.Tag.ID?
     /// Minutes per grid slot (D4).
     public var zoomStep: Int {
         didSet { defaults.set(zoomStep, forKey: TimelineDefaultsKey.zoom) }
@@ -59,12 +59,20 @@ public final class TimelineViewModel {
     /// Day targets just set here, shown until the store says the same, so an older notification can't undo a click.
     var pinned: [DayKey: Duration] = [:]
     var coreStart = ScheduleDefaults.settings.coreWindow.start
-    public private(set) var isLoaded = false
+    public internal(set) var isLoaded = false
 
     /// The open editor sheet.
-    public var editor: EntryEditorViewModel?
+    public var editor: EntryEditorViewModel? {
+        didSet {
+            if editor == nil, let entry = oldValue?.deletionRequested { deletionAfterSheet = entry }
+        }
+    }
+    /// An entry the closing sheet asked to delete; `editorDismissed()` asks for confirmation.
+    var deletionAfterSheet: TimeEntry?
     /// The entry whose deletion waits for a yes.
     public var pendingDeletion: TimeEntry?
+    /// A quick preset is being stored (D17).
+    var isApplyingPreset = false
     public var failure: String?
 
     public let controls: TimerControlsViewModel
@@ -73,7 +81,7 @@ public final class TimelineViewModel {
     let timer: TimerService
     let time: any TimeSource
     let calendar: Calendar
-    private let targetService: DailyTargetService
+    let targetService: DailyTargetService
     private let defaults: UserDefaults
 
     public init(
@@ -87,6 +95,7 @@ public final class TimelineViewModel {
         self.defaults = defaults
         time = controls.time
         timer = controls.timer
+        today = DayKey(controls.time.now, calendar: calendar)
         let saved = defaults.integer(forKey: TimelineDefaultsKey.zoom)
         zoomStep = TimelineLimits.zoomSteps.contains(saved) ? saved : TimelineLimits.defaultZoomStep
     }
@@ -94,7 +103,9 @@ public final class TimelineViewModel {
     // MARK: Days
 
     public var now: Date { time.now }
-    public var today: DayKey { DayKey(time.now, calendar: calendar) }
+    /// The day it is, as of the last day change (`followDays`). Stored, so a screen that reads `range` is told when
+    /// midnight moves it, and `follow()` restarts for the new days (spec timeline D2).
+    public internal(set) var today: DayKey
     public var selectedDay: DayKey { chosenDay ?? today }
     public var days: [DayKey] { TimelineSpan.days(scope, around: selectedDay, calendar: calendar) }
     public var weekDays: [DayKey] { TimelineSpan.days(.week, around: selectedDay, calendar: calendar) }
@@ -106,6 +117,9 @@ public final class TimelineViewModel {
         let all = days + week + before
         return (all.min() ?? selectedDay)...(all.max() ?? selectedDay)
     }
+
+    /// Something shown moves with the clock: the now line on today, or the running session (NFR AR7).
+    public var movesWithTime: Bool { controls.isRunning || days.contains(today) }
 
     // MARK: Navigation
 
@@ -129,6 +143,15 @@ public final class TimelineViewModel {
         chosenDay = day == today ? nil : day
     }
 
+    /// A day header: an opened weekend day folds the weekend again, any other day is selected (D5).
+    public func headerClicked(_ day: DayKey) {
+        if isWeekend(day) && isWeekendOpened {
+            isWeekendOpened = false
+        } else {
+            select(day: day)
+        }
+    }
+
     /// A month day opens in Day view (D19).
     public func open(day: DayKey) {
         select(day: day)
@@ -141,7 +164,7 @@ public final class TimelineViewModel {
         LogRow.all(entries: entries, session: controls.session)
     }
 
-    private var shownRows: [LogRow] {
+    var shownRows: [LogRow] {
         let shown = Set(days)
         return rows.filter { shown.contains(DayKey($0.startedAt, calendar: calendar)) }
     }
@@ -215,47 +238,6 @@ public final class TimelineViewModel {
 
     public func isOverridden(_ day: DayKey) -> Bool { overrides[day] != nil }
 
-    // MARK: Tags
-
-    public var legend: [LegendItem] {
-        var totals: [ChronoCore.Tag.ID: Duration] = [:]
-        for row in shownRows {
-            for id in row.tagIDs { totals[id, default: .zero] += row.activeDuration(at: time.now) }
-        }
-        return controls.tags.compactMap { tag in totals[tag.id].map { LegendItem(tag: tag, duration: $0) } }
-    }
-
-    /// The week's progress bar: filled to logged over target, shared among the tags and the untagged time in
-    /// proportion to their figures (D15).
-    public func barSegments(of summary: WeekSummary) -> [BarSegment] {
-        var parts: [(ChronoCore.Tag?, Duration)] = controls.tags.compactMap { tag in
-            summary.perTag[tag.id].map { (tag, $0) }
-        }
-        if summary.untagged > .zero { parts.append((nil, summary.untagged)) }
-        let total = parts.reduce(.zero) { $0 + $1.1 }
-        guard total > .zero else { return [] }
-        let fill = min(summary.fraction, 1)
-        return parts.map { BarSegment(tag: $0.0, width: fill * ($0.1 / total)) }
-    }
-
-    /// The tag the other blocks are dimmed for; none once nothing shown carries it.
-    public var filter: ChronoCore.Tag.ID? {
-        get { chosenFilter.flatMap { id in shownRows.contains { $0.tagIDs.contains(id) } ? id : nil } }
-        set { chosenFilter = newValue }
-    }
-
-    public func toggleFilter(_ id: ChronoCore.Tag.ID) {
-        filter = filter == id ? nil : id
-    }
-
-    public func isDimmed(_ row: LogRow) -> Bool {
-        filter.map { !row.tagIDs.contains($0) } ?? false
-    }
-
-    public func tags(of ids: [ChronoCore.Tag.ID]) -> [ChronoCore.Tag] {
-        controls.tags.filter { ids.contains($0.id) }
-    }
-
     // MARK: Selection
 
     public var selectedRow: LogRow? {
@@ -269,40 +251,5 @@ public final class TimelineViewModel {
 
     public func overlaps(_ row: LogRow) -> Bool {
         !TimelineLayout.overlapping(row.id, in: rows, at: time.now).isEmpty
-    }
-
-    // MARK: Following the stores
-
-    /// Follows the entries, targets and overrides of `range` until cancelled; the view restarts it when `range`
-    /// changes.
-    public func follow() async {
-        let range = range
-        guard let interval = TimelineSpan.interval(of: [range.lowerBound, range.upperBound], calendar: calendar)
-        else { return }
-        coreStart = await ScheduleRepository.load(from: stores.settings).settings.coreWindow.start
-        let entryValues = stores.entries.observeEntries(overlapping: interval)
-        let targetValues = targetService.observeTargets(in: range)
-        let overrideValues = stores.targetOverrides.observeOverrides(in: range)
-        async let first: Void = forward(entryValues) {
-            $0.entries = $1
-            $0.isLoaded = true
-        }
-        async let second: Void = forward(targetValues) { model, values in
-            model.targets = values
-            model.pinned = model.pinned.filter { values[$0.key] != $0.value }
-        }
-        async let third: Void = forward(overrideValues) { $0.overrides = $1 }
-        _ = await (first, second, third)
-    }
-
-    private func forward<Value: Sendable>(
-        _ values: AsyncThrowingStream<Value, any Error>, apply: @MainActor (TimelineViewModel, Value) -> Void
-    ) async {
-        do {
-            for try await value in values { apply(self, value) }
-        } catch {
-            failure = TimelineStrings.loadFailed(String(describing: error))
-            LogCategory.timer.logger.error("Timeline: \(String(describing: error), privacy: .public)")
-        }
     }
 }

@@ -35,19 +35,35 @@ public final class TagsScreenViewModel {
     private let actions: TagsCatalogActions
     private let sessions: any ActiveSessionStore
     private let defaults: UserDefaults
+    /// The colours the create/edit sheet offers (spec tags D11), from design-system's `TagPalette`.
+    private let presets: [String]
     /// Every tag, archived ones included, in order.
     private var allCards: [TagCardModel] = []
     /// Loading the tags for the sheet; the latest request wins.
     private var presentation: Task<Void, Never>?
 
-    /// Built by the composition root with the app's stores, timer and defaults, or with fakes in tests.
-    public init(
-        stores: Stores, timer: TimerService, days: any DayChangeSource, time: any TimeSource, calendar: Calendar,
-        defaults: UserDefaults = .standard
-    ) {
-        feed = TagsFeed(stores: stores, days: days, time: time, calendar: calendar)
-        actions = TagsCatalogActions(tags: stores.tags, timer: timer)
+    /// What the screen reads and drives: the app's stores and timer, or fakes in tests.
+    public struct Context {
+        public let stores: Stores
+        public let timer: TimerService
+        public let days: any DayChangeSource
+        public let time: any TimeSource
+        public let calendar: Calendar
+
+        public init(
+            stores: Stores, timer: TimerService, days: any DayChangeSource, time: any TimeSource, calendar: Calendar
+        ) {
+            (self.stores, self.timer, self.days, self.time, self.calendar) = (stores, timer, days, time, calendar)
+        }
+    }
+
+    /// Built by the composition root, which passes design-system's tag palette as `presets`.
+    public init(context: Context, presets: [String], defaults: UserDefaults = .standard) {
+        let stores = context.stores
+        feed = TagsFeed(stores: stores, days: context.days, time: context.time, calendar: context.calendar)
+        actions = TagsCatalogActions(tags: stores.tags, timer: context.timer)
         sessions = stores.activeSession
+        self.presets = presets
         self.defaults = defaults
         viewMode = defaults.string(forKey: TagsDefaultsKey.viewMode).flatMap(TagsViewMode.init) ?? .grid
     }
@@ -95,8 +111,8 @@ public final class TagsScreenViewModel {
     }
 
     private func loadFailed(_ error: any Error) {
-        failureMessage = TagsStrings.loadFailed(String(describing: error))
-        LogCategory.tags.logger.error("Tags screen failed: \(String(describing: error), privacy: .public)")
+        failureMessage = TagsStrings.loadFailed(ErrorStrings.reason(error))
+        LogCategory.tags.logger.error("Tags screen failed: \(String(describing: error), privacy: .private)")
     }
 
     private func apply(_ snapshot: TagsSnapshot) {
@@ -126,11 +142,11 @@ public final class TagsScreenViewModel {
     /// suggestions and duplicate messages need them all.
     private func present(_ mode: @escaping @MainActor ([Tag]) -> TagEditorViewModel.Mode?) {
         presentation?.cancel()
-        presentation = Task { [weak self, store = actions.tags] in
+        presentation = Task { [weak self, store = actions.tags, presets] in
             do {
                 let tags = try await store.tags(includeArchived: true)
                 guard !Task.isCancelled, let mode = mode(tags) else { return }
-                self?.editor = TagEditorViewModel(mode: mode, existing: tags, store: store)
+                self?.editor = TagEditorViewModel(mode: mode, existing: tags, store: store, presets: presets)
             } catch {
                 self?.report(error)
             }
@@ -209,7 +225,7 @@ public final class TagsScreenViewModel {
     }
 
     private func report(_ error: any Error) {
-        actionMessage = TagsStrings.actionFailed(String(describing: error))
+        actionMessage = TagsStrings.actionFailed(ErrorStrings.reason(error))
         LogCategory.tags.logger.error("Tag action failed: \(String(describing: error), privacy: .private)")
     }
 }

@@ -2,16 +2,6 @@ import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-extension TimerControlsViewModel {
-    /// Closing the panel answers an open question the safe way, forgets a failure it has shown, and saves a typed
-    /// title (spec menu-bar D7, D14).
-    public func panelClosed() async {
-        question = nil
-        await flushTitle()
-        failure = nil
-    }
-}
-
 /// The panel under the status item (spec menu-bar D8–D13): status, clock, the timer controls and today's focus.
 public struct MenuBarPanel: View {
     private enum Layout {

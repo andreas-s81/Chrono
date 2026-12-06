@@ -8,6 +8,9 @@ import Observation
 public final class FocusTargetViewModel {
     private var entries: [TimeEntry] = []
     private var session: ActiveSession?
+    /// Counts the follows. A value from an older one is dropped: the card may start a new run before the old one
+    /// has stopped, and an old day's data must not land on the new day.
+    private var generation = 0
     /// Today's target; zero on a day off.
     public private(set) var target = Duration.zero
 
@@ -68,19 +71,22 @@ public final class FocusTargetViewModel {
         let entryValues = stores.entries.observeEntries(overlapping: day)
         let sessionValues = stores.activeSession.observe()
         let targetValues = targets.observeTargets(in: key...key)
-        async let first: Void = forward(entryValues) { $0.entries = $1 }
-        async let second: Void = forward(sessionValues) { $0.session = $1 }
-        async let third: Void = forward(targetValues) { $0.target = $1[key] ?? .zero }
+        generation += 1
+        let token = generation
+        async let first: Void = forward(entryValues, token: token) { $0.entries = $1 }
+        async let second: Void = forward(sessionValues, token: token) { $0.session = $1 }
+        async let third: Void = forward(targetValues, token: token) { $0.target = $1[key] ?? .zero }
         _ = await (first, second, third)
     }
 
     private func forward<Value: Sendable>(
-        _ values: AsyncThrowingStream<Value, any Error>, apply: @MainActor (FocusTargetViewModel, Value) -> Void
+        _ values: AsyncThrowingStream<Value, any Error>, token: Int,
+        apply: @MainActor (FocusTargetViewModel, Value) -> Void
     ) async {
         do {
-            for try await value in values { apply(self, value) }
+            for try await value in values where token == generation { apply(self, value) }
         } catch {
-            LogCategory.schedule.logger.error("Focus target: \(String(describing: error), privacy: .public)")
+            LogCategory.schedule.logger.error("Focus target: \(String(describing: error), privacy: .private)")
         }
     }
 }

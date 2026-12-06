@@ -100,7 +100,7 @@ public final class CommandPaletteViewModel {
             failure = nil
             index(tags: loadedTags, entries: loadedEntries)
         } catch {
-            failure = PaletteStrings.loadFailed(String(describing: error))
+            failure = PaletteStrings.loadFailed(ErrorStrings.reason(error))
             index(tags: [], entries: [])
         }
         refresh()

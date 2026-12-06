@@ -12,35 +12,13 @@ extension PreviewFixtures {
         public init(calendar: Calendar = .autoupdatingCurrent) {
             let sample = SampleDay(calendar: calendar)
             now = sample.now
-            let rows: [(String, String, String, String, String, Duration, Duration, Duration)] = [
-                (
-                    "deep-work", "DW", "High-entropy code, system design & architecture", "Personal", "#ff6b35",
-                    .hours(18), .minutes(860), .minutes(13_120)
-                ),
-                (
-                    "learning", "LRN", "CS whitepapers, Rust, compilers & math", "Personal", "#4ea8de",
-                    .hours(7), .minutes(375), .minutes(5_650)
-                ),
-                (
-                    "writing", "WRT", "Essays, technical digests & book chapters", "Personal", "#bb9af7",
-                    .hours(4), .minutes(210), .minutes(4_370)
-                ),
-                (
-                    "admin", "ADM", "Inbox zero, invoices, schedule sync, maintenance", "Ops", "#f9a03f",
-                    .hours(3), .minutes(130), .minutes(3_675)
-                ),
-                (
-                    "fitness", "FIT", "Strength training, mobility, zone 2 runs", "Health", "#2ec4b6",
-                    .hours(5), .minutes(285), .minutes(5_390)
-                ),
-            ]
             // This week: entries ending an hour before "now". Earlier: the rest of the all-time total, 30 days back.
             // Gregorian date arithmetic on these dates always succeeds; the fallbacks are never used.
             let thisWeekEnd = calendar.date(byAdding: .hour, value: -1, to: now) ?? now
             let historyEnd = calendar.date(byAdding: .day, value: -Self.historyDays, to: thisWeekEnd) ?? now
             var tags: [Tag] = []
             var entries: [TimeEntry] = []
-            for (index, row) in rows.enumerated() {
+            for (index, row) in Self.rows.enumerated() {
                 let tag = Tag(
                     id: Self.id(UInt8(index + 1)), name: row.0, colorHex: row.4, sortOrder: index,
                     shortCode: row.1, summary: row.2, kind: row.3, weeklyTarget: row.5)
@@ -51,6 +29,30 @@ extension PreviewFixtures {
             self.tags = tags
             self.entries = entries
         }
+
+        /// Name, code, summary, kind, colour, weekly target, this week, all time: the design's five rows.
+        private static let rows: [(String, String, String, String, String, Duration, Duration, Duration)] = [
+            (
+                "deep-work", "DW", "High-entropy code, system design & architecture", "Personal", "#ff6b35",
+                .hours(18), .minutes(860), .minutes(13_120)
+            ),
+            (
+                "learning", "LRN", "CS whitepapers, Rust, compilers & math", "Personal", "#4ea8de",
+                .hours(7), .minutes(375), .minutes(5_650)
+            ),
+            (
+                "writing", "WRT", "Essays, technical digests & book chapters", "Personal", "#bb9af7",
+                .hours(4), .minutes(210), .minutes(4_370)
+            ),
+            (
+                "admin", "ADM", "Inbox zero, invoices, schedule sync, maintenance", "Ops", "#f9a03f",
+                .hours(3), .minutes(130), .minutes(3_675)
+            ),
+            (
+                "fitness", "FIT", "Strength training, mobility, zone 2 runs", "Health", "#2ec4b6",
+                .hours(5), .minutes(285), .minutes(5_390)
+            ),
+        ]
 
         /// Writes the catalog into `stores` (expects them empty).
         public func load(into stores: Stores) async throws {

@@ -17,6 +17,13 @@ struct RestoreTests {
         return (listed ?? []).sorted()
     }
 
+    /// The name the files moved to `Replaced/` get: the staged file's creation date.
+    private func pendingStamp(in folder: URL) throws -> String {
+        let pending = folder.appendingPathComponent(PendingRestore.pendingFileName)
+        let created = try #require(try pending.resourceValues(forKeys: [.creationDateKey]).creationDate)
+        return SnapshotName.stamp(created)
+    }
+
     private func entryCount(at url: URL) throws -> Int {
         try FileBackupStore.verify(url).entryCount
     }
@@ -150,18 +157,18 @@ struct RestoreTests {
         for suffix in ["-wal", "-shm"] {
             try Data("left over".utf8).write(to: URL(fileURLWithPath: url.path(percentEncoded: false) + suffix))
         }
+        let stamp = try pendingStamp(in: folder)
         let outcome = PendingRestore.apply(beside: url, now: Self.later)
-        guard case .restored(let replacedTo) = outcome else {
+        guard case .restored(let applied) = outcome else {
             Issue.record("expected .restored, got \(outcome)")
             return
         }
         #expect(try entryCount(at: url) == 2, "the restored data is now the database")
         #expect(!names(folder).contains(PendingRestore.pendingFileName))
         #expect(
-            names(replacedTo) == [
-                "chrono-20261206-090000.sqlite", "chrono-20261206-090000.sqlite-shm",
-                "chrono-20261206-090000.sqlite-wal",
-            ])
+            names(applied.replacedTo) == [
+                "chrono-\(stamp).sqlite", "chrono-\(stamp).sqlite-shm", "chrono-\(stamp).sqlite-wal",
+            ], "named after the staged file, so a retry after a crash keeps them together")
         #expect(!names(folder).contains(where: { $0.hasPrefix("chrono.sqlite-") }))
         _ = try AppDatabase.onDisk(at: url)  // the restored file opens and migrates like any other
     }
@@ -207,5 +214,39 @@ struct RestoreTests {
         #expect(
             try entryCount(at: fixture.databaseURL) == 3, "still the live data, with the entry added after the snapshot"
         )
+    }
+
+    @Test("When a later file can't be moved aside, the ones already moved come back")
+    func laterMoveFailsRollsBack() async throws {
+        let (folder, url) = try await {
+            let (fixture, _) = try await stagedRestore()
+            return (fixture.folder, fixture.databaseURL)
+        }()
+        let wal = URL(fileURLWithPath: url.path(percentEncoded: false) + "-wal")
+        if !FileManager.default.fileExists(atPath: wal.path(percentEncoded: false)) {
+            try Data().write(to: wal)
+        }
+        // The main file moves first; a folder squatting on the -wal's target makes the second move fail.
+        let replaced = folder.appendingPathComponent(PendingRestore.replacedFolderName)
+        let blocker = replaced.appendingPathComponent("chrono-\(try pendingStamp(in: folder)).sqlite-wal")
+        try FileManager.default.createDirectory(at: blocker, withIntermediateDirectories: true)
+
+        let outcome = PendingRestore.apply(beside: url, now: Self.later)
+        guard case .failed = outcome else {
+            Issue.record("expected .failed, got \(outcome)")
+            return
+        }
+        #expect(try entryCount(at: url) == 3, "the live database is back where it was, with all its entries")
+        #expect(FileManager.default.fileExists(atPath: wal.path(percentEncoded: false)))
+        #expect(names(replaced) == [blocker.lastPathComponent], "nothing of the live database stays in Replaced")
+        #expect(!names(folder).contains(PendingRestore.pendingFileName))
+    }
+
+    @Test("A snapshot whose name isn't exactly a snapshot name can't be restored")
+    func foreignSnapshotName() async throws {
+        let fixture = try await BackupFixture()
+        let foreign = Snapshot(name: "../chrono.sqlite", date: .testReference, kind: .manual, byteCount: 0)
+        await #expect(throws: BackupError.self) { try await fixture.store.prepareRestore(.snapshot(foreign)) }
+        #expect(!names(fixture.folder).contains(PendingRestore.candidateFileName))
     }
 }

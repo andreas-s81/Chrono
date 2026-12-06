@@ -20,9 +20,8 @@ public enum AnalyticsLimits {
     public static let consistentFrom = 80
     public static let buildingFrom = 50
     /// Where the day starts for "Morning", "Afternoon" and "Evening" (D5), in minutes.
-    public static let afternoonStart = 12 * 60
-    public static let eveningStart = 17 * 60
-    public static let minutesPerHour = 60
+    public static let afternoonStart = 12 * ClockUnits.minutesPerHour
+    public static let eveningStart = 17 * ClockUnits.minutesPerHour
 }
 
 /// The ranges the screen offers (D1).

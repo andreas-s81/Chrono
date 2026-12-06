@@ -158,6 +158,10 @@ Each component is used by at least two modules, takes its styling only from the 
 | `ChronoSegmentedControl` | `15m · 30m · 60m`, `7D · 30D · 90D · YTD` | timeline, analytics | `ChronoSegmentedControl(selection:, options:)`; *(rev. 3, 2026-12-06)* a labelled group of selectable buttons, no longer a picker representation: the picker's radio buttons did not line up with the drawn segments, so UI clicks missed |
 | `SectionHeader` | "TODAY'S TIMELINE LOG  5 entries" | tracker, analytics, tags | `SectionHeader(title:, count:, trailing:)` |
 | `EmptyState` | Placeholder views | all screens | `EmptyState(symbol:, title:, message:)` |
+| `CardHeader` *(rev. 3, 2026-12-06)* | a settings card's symbol, title and subtitle over a hairline | schedule, data-portability | `CardHeader(symbol:, title:, subtitle:, trailing:)` |
+| `CardDivider` *(rev. 3)* | the hairline between a card's sections | schedule, data-portability | `CardDivider()` |
+| `SettingRow` *(rev. 3)* | a setting's title over its explanation, control at the end | schedule, data-portability | `SettingRow(title:, detail:, control:)` |
+| `ChoiceTile` *(rev. 3)* | the day chips, rhythm and frequency tiles | schedule, data-portability | `ChoiceTile(title:, value:, isSelected:)` |
 | `ChronoTextField` | "Current focus item" input | tracker, timeline, tags | `ChronoTextField(_:, text:)`, with the accent focus ring; revision 2: recessed well |
 | `ProgressRing` *(rev. 2)* | "Daily Target 90 %" ring with "6h" centre; popover "Today's Focus" | tracker, menu-bar, schedule | `ProgressRing(fraction:, centerLabel:, diameter: .regular \| .compact)`; a fraction over 1 shows a full ring with an overflow arc in `accentSecondary` |
 | `ChronoSearchField` *(rev. 2)* | Toolbar "Quick search or command… ⌘K"; "Filter tags…" | app-shell, tags, command-palette | `ChronoSearchField(_:, text:)` for real input, `ChronoSearchField.button(_:, shortcut:, action:)` for the toolbar's launcher look |
@@ -173,7 +177,7 @@ The per-screen designs, the theme `DESIGN.md` notes and the app icon arrived aft
 
 ### Adopted
 
-1. **`Opacity` scale** (foundation MN1), replacing the literal opacities in components: `disabled 0.4`, `hover 0.6`, `tintFill 0.2`, `tintBorder 0.35`, `glowRest 0.25`, `glowPeak 0.55`, `pulseDotMinimum 0.4`, `keycapHighlight 0.1`. `.tintFill` / `.tintBorder` read from it.
+1. **`Opacity` scale** (foundation MN1), replacing the literal opacities in components: `disabled 0.4`, `hover 0.6`, `tintFill 0.2`, `tintBorder 0.35`, `glowRest 0.25`, `glowPeak 0.55`, `pulseDotMinimum 0.4`, `keycapHighlight 0.1`, and from revision 3 (2026-12-06) `chartMuted 0.45` for chart marks set back behind the others. `.tintFill` / `.tintBorder` read from it.
 2. **Pill-shaped buttons.** Every per-screen design shows the timer and primary actions (Pause, Log Entry, Create Tag, the popover's Pause and Stop) as full-radius pills. `ChronoButtonStyle` gains `shape: .pill | .rounded`; `.pill` is the default for `.primary` and `.secondary`, `.rounded` (radius `lg`) stays for dense rows and sheets.
 3. **Recessed inputs.** Text and search fields sit in a well: `surfaceBase` fill, 1 pt `borderSubtle`, accent focus ring (`DESIGN.md` "Input Fields", matching the screens).
 4. **Keycaps with a top highlight:** `surfaceBase` fill, 1 pt top edge in `textPrimary` at `Opacity.keycapHighlight` (`DESIGN.md` "Keyboard Shortcut Badges"). The uppercase `label` style stays (resolved decision 4).
@@ -235,7 +239,7 @@ New command: `make gallery` renders both PNGs to `build/gallery/` for visual rev
 1. `TokenTests` pass: every token in both themes matches the tables above, including the ‡ adjustments.
 2. `ContrastTests` pass for every pair listed under Accessibility.
 3. `FontTests` pass. `Resources/Fonts/` holds 8 font files, 2 `OFL.txt` files and a `SOURCES.md` whose SHA-256 sums match the files.
-4. `make gallery` writes two PNGs. They show every token, every typography style and all 18 components (13 from revision 1, 5 from revision 2), including each component's states:
+4. `make gallery` writes two PNGs. They show every token, every typography style and all 22 components (13 from revision 1, 5 from revision 2, 4 from revision 3), including each component's states:
    - `StatusBadge`: recording, paused, idle;
    - `ChronoButtonStyle`: primary, secondary, destructive, and glowing;
    - `ChronoProgressBar`: 0%, 68%, 100%;

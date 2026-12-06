@@ -19,8 +19,8 @@ public enum BackupFrequency: String, Codable, CaseIterable, Sendable {
 public struct BackupPolicy: Codable, Equatable, Sendable {
     public static let keepChoices = [14, 30, 60]
     public static let standard = BackupPolicy(frequency: .daily, keepLast: 30, pruneOlderThanDays: true)
-    /// The age after which automatic snapshots are pruned when `pruneOlderThanDays` is on.
-    public static let maximumAge: Duration = .hours(90 * 24)
+    /// The age in calendar days after which automatic snapshots are pruned when `pruneOlderThanDays` is on.
+    public static let maximumAgeDays = 90
 
     public var frequency: BackupFrequency
     /// How many automatic snapshots to keep; `nil` keeps all.

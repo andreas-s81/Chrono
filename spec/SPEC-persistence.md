@@ -214,6 +214,7 @@ public struct GRDBEntryStore: EntryStore {
 
 - `ChronoData` exposes `AppDatabase` (opens or migrates; `.onDisk(at:)`, `.inMemory()`) and the `GRDB*Store` types. Record types are `internal`.
 - SQLite constraint errors are translated into `PersistenceError` at the store boundary. A raw `DatabaseError` never reaches a view model.
+- **Duplicate ids** (revision 3, 2026-12-06): inserting an entry or a tag, or committing an entry, whose id is already stored throws `PersistenceError.duplicateID(id)` and changes nothing, on GRDB and on the in-memory fakes alike. Nothing is ever overwritten by an insert.
 
 ## Testing Strategy (additions)
 

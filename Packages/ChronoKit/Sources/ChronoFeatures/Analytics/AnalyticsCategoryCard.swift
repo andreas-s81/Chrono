@@ -10,7 +10,6 @@ struct AnalyticsCategoryCard: View {
         static let hole = 0.64
         static let gap: Angle = .degrees(1.5)
         static let dot: CGFloat = 10
-        static let muted = 0.45
     }
 
     @Environment(\.chronoTheme) private var theme
@@ -55,7 +54,7 @@ struct AnalyticsCategoryCard: View {
         case .tag(let id):
             Color(BlockSurface.color(tagHex: tags[id]?.colorHex, in: theme))
         case .noTag: theme.colors.textMuted
-        case .other: theme.colors.textMuted.opacity(Layout.muted)
+        case .other: theme.colors.textMuted.opacity(Opacity.chartMuted)
         }
     }
 

@@ -42,7 +42,10 @@ public struct TagPill: View {
     }
 
     /// The visible text: the name with one leading `#`.
-    public var displayText: String { "#\(name)" }
+    public var displayText: String { Self.label(name) }
+
+    /// How a tag's name is written everywhere: `#name`. A convention of the design, not a sentence, so not localized.
+    public static func label(_ name: String) -> String { "#\(name)" }
 
     /// What VoiceOver reads, so the colour is never the only signal.
     public var accessibilityText: String { DesignStrings.tag(name) }

@@ -18,13 +18,11 @@ enum NagerResponse {
         let types: [String]
     }
 
-    private static let nameLength = 1...PublicHoliday.maximumNameLength
-
     static func countries(from data: Data) throws(HolidayFetchError) -> [HolidayCountry] {
         let countries = try decode([Country].self, from: data)
         var seen: Set<String> = []
         for country in countries {
-            guard HolidayRegion.isCountryCode(country.countryCode), nameLength.contains(country.name.count),
+            guard HolidayRegion.isCountryCode(country.countryCode), HolidayStoreRules.isValidName(country.name),
                 seen.insert(country.countryCode).inserted
             else { throw .invalidResponse }
         }
@@ -35,8 +33,8 @@ enum NagerResponse {
     static func holidays(from data: Data, year: Int) throws(HolidayFetchError) -> [PublicHoliday] {
         var holidays: [PublicHoliday] = []
         for entry in try decode([Holiday].self, from: data) {
-            guard let day = DayKey(entry.date), day.year == year, nameLength.contains(entry.name.count),
-                nameLength.contains(entry.localName.count),
+            guard let day = DayKey(entry.date), day.year == year, HolidayStoreRules.isValidName(entry.name),
+                HolidayStoreRules.isValidName(entry.localName),
                 (entry.counties ?? []).allSatisfy(HolidayRegion.isSubdivisionCode)
             else { throw .invalidResponse }
             guard entry.types.contains(NagerAPI.publicType) else { continue }

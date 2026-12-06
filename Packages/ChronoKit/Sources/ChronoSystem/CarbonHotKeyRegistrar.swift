@@ -6,8 +6,7 @@ import ChronoCore
 @MainActor
 public final class CarbonHotKeyRegistrar: HotKeyRegistrar {
     /// "CHRN", and the one hot key's number.
-    private static let signature: OSType = 0x4348_524E
-    private static let identifier: UInt32 = 1
+    nonisolated static let hotKeyID = EventHotKeyID(signature: 0x4348_524E, id: 1)
 
     private var hotKey: EventHotKeyRef?
     private var handler: EventHandlerRef?
@@ -27,7 +26,7 @@ public final class CarbonHotKeyRegistrar: HotKeyRegistrar {
         guard installHandler() else { return false }
         var registered: EventHotKeyRef?
         let status = RegisterEventHotKey(
-            UInt32(kVK_Space), UInt32(modifiers), EventHotKeyID(signature: Self.signature, id: Self.identifier),
+            UInt32(kVK_Space), UInt32(modifiers), Self.hotKeyID,
             GetApplicationEventTarget(), 0, &registered)
         guard status == noErr else {
             LogCategory.app.logger.error("Registering the global shortcut failed: \(status, privacy: .public)")
@@ -49,8 +48,11 @@ public final class CarbonHotKeyRegistrar: HotKeyRegistrar {
             eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         let status = InstallEventHandler(
             GetApplicationEventTarget(),
-            { _, _, context in
-                guard let context else { return OSStatus(eventNotHandledErr) }
+            { _, event, context in
+                // Only Chrono's own hot key: any other one on the app target is left to whoever registered it.
+                guard let context, let event, CarbonHotKeyRegistrar.isOwnHotKey(event) else {
+                    return OSStatus(eventNotHandledErr)
+                }
                 let registrar = Unmanaged<CarbonHotKeyRegistrar>.fromOpaque(context).takeUnretainedValue()
                 // Carbon delivers application events on the main thread.
                 MainActor.assumeIsolated { registrar.action?() }
@@ -59,7 +61,21 @@ public final class CarbonHotKeyRegistrar: HotKeyRegistrar {
         return status == noErr
     }
 
-    private static func modifiers(of choice: HotKeyChoice) -> Int? {
+    /// Whether a hot-key event carries Chrono's id.
+    nonisolated static func isOwnHotKey(_ event: EventRef) -> Bool {
+        var pressed = EventHotKeyID()
+        let status = GetEventParameter(
+            event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
+            MemoryLayout<EventHotKeyID>.size, nil, &pressed)
+        return status == noErr && isOwnHotKey(pressed)
+    }
+
+    nonisolated static func isOwnHotKey(_ pressed: EventHotKeyID) -> Bool {
+        pressed.signature == hotKeyID.signature && pressed.id == hotKeyID.id
+    }
+
+    /// The Carbon modifier mask for a choice; `nil` for `.off`, which registers nothing.
+    nonisolated static func modifiers(of choice: HotKeyChoice) -> Int? {
         switch choice {
         case .optionSpace: optionKey
         case .optionShiftSpace: optionKey | shiftKey

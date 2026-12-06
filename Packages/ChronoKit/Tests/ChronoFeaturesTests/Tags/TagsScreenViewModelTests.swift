@@ -1,4 +1,5 @@
 import ChronoCore
+import ChronoDesign
 import Foundation
 import Testing
 
@@ -18,8 +19,10 @@ struct TagsScreenViewModelTests {
 
     private func makeModel(_ using: Stores) -> TagsScreenViewModel {
         TagsScreenViewModel(
-            stores: using, timer: TimerService(activeSession: using.activeSession, time: time), days: days,
-            time: time, calendar: testCalendar, defaults: scratch.defaults)
+            context: .init(
+                stores: using, timer: TimerService(activeSession: using.activeSession, time: time), days: days,
+                time: time, calendar: testCalendar),
+            presets: TagPalette.presets, defaults: scratch.defaults)
     }
 
     private func start() -> (TagsScreenViewModel, Task<Void, Never>) {

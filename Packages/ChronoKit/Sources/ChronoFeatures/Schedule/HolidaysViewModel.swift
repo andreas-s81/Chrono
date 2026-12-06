@@ -91,14 +91,14 @@ public final class HolidaysViewModel {
     }
 
     private func log(_ error: any Error) {
-        LogCategory.schedule.logger.error("Holiday card: \(String(describing: error), privacy: .public)")
+        LogCategory.schedule.logger.error("Holiday card: \(String(describing: error), privacy: .private)")
     }
 
     // MARK: What is shown
 
-    public func countryName(_ code: String) -> String {
-        countries.first { $0.code == code }?.name ?? Locale.autoupdatingCurrent.localizedString(forRegionCode: code)
-            ?? code
+    /// The country's name from the list, else from `locale` (the screen's), else the code itself.
+    public func countryName(_ code: String, locale: Locale) -> String {
+        countries.first { $0.code == code }?.name ?? locale.localizedString(forRegionCode: code) ?? code
     }
 
     public func matchingCountries(_ query: String) -> [HolidayCountry] {

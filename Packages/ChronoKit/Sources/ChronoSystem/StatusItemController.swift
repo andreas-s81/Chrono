@@ -68,9 +68,7 @@ public final class StatusItemController: NSObject, NSWindowDelegate {
     }
 
     public func windowDidResignKey(_ notification: Notification) {
-        // A click on the item itself closes through `toggle`; closing here too would make that click reopen it.
-        if let anchor, anchor.contains(NSEvent.mouseLocation) { return }
-        close()
+        if PanelPlacement.closesOnResign(anchor: anchor, mouse: NSEvent.mouseLocation) { close() }
     }
 
     public func windowDidResize(_ notification: Notification) {

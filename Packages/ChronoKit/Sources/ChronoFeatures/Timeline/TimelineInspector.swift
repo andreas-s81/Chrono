@@ -77,7 +77,7 @@ struct TimelineInspector: View {
         if !others.isEmpty {
             let names = others.map { other in
                 let title = other.title.isEmpty ? TrackerViewStrings.untitled : other.title
-                return "\(title) (\(format.range(other.startedAt, other.endedAt(at: model.now))))"
+                return TimelineStrings.overlapItem(title, format.range(other.startedAt, other.endedAt(at: model.now)))
             }
             Label(
                 TimelineStrings.overlapsWith(names.formatted(.list(type: .and).locale(locale))),

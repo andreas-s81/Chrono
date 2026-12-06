@@ -39,6 +39,44 @@ struct PortabilityViewModelTests {
         #expect(harness.model.shownFailure == harness.model.failure)
         harness.model.dismissFailure()
         #expect(harness.model.failure == nil)
+        #expect(harness.model.policy == .standard, "the stored policy didn't change, so the screen shows it again")
+    }
+
+    @Test("A policy that can't be read is reported, and the standard one shows")
+    func policyReadFails() async {
+        let memory = InMemoryStores()
+        let stores = Stores(
+            tags: memory.tags, entries: memory.entries, activeSession: memory.activeSession,
+            settings: FailingSettingsStore(), targetOverrides: memory.targetOverrides, holidays: memory.holidays)
+        let harness = PortabilityHarness(stores: stores)
+        await harness.model.load()
+        #expect(harness.model.policy == .standard)
+        #expect(harness.model.failure?.contains("read the backup settings") == true)
+    }
+
+    @Test("A save panel that fails is reported; cancelling it is not a failure")
+    func saveFinished() {
+        let harness = PortabilityHarness()
+        harness.model.saveFinished(.failure(CocoaError(.userCancelled)))
+        #expect(harness.model.failure == nil)
+        harness.model.saveFinished(.success(URL(fileURLWithPath: "/tmp/chrono.json")))
+        #expect(harness.model.failure == nil)
+        harness.model.saveFinished(.failure(CocoaError(.fileWriteOutOfSpace)))
+        #expect(harness.model.failure?.contains("save the file") == true)
+    }
+
+    @Test("Dismissing clears the scheduler's message too, so OK always closes the banner")
+    func dismissSchedulerFailure() async throws {
+        let harness = PortabilityHarness(failures: .init(create: true))
+        let task = Task { await harness.scheduler.run() }
+        defer {
+            task.cancel()
+            harness.alarm.ring()
+        }
+        await eventually { harness.scheduler.failure != nil }
+        #expect(harness.model.shownFailure == harness.scheduler.failure)
+        harness.model.dismissFailure()
+        #expect(harness.model.shownFailure == nil)
     }
 
     @Test("The history lists the snapshots, newest first, with their total size")
@@ -111,6 +149,27 @@ struct PortabilityViewModelTests {
         #expect(harness.model.shownFailure?.contains("Couldn't make a backup") == true)
     }
 
+    @Test("The range picker sets the export range; the custom dates start as the last week and count as days")
+    func exportRange() {
+        let harness = PortabilityHarness()
+        let model = harness.model
+        #expect(model.options.range == .allTime)
+        #expect(model.customTo == december(7, 9))
+        #expect(model.customFrom == december(1, 9))
+        model.rangeChoice = .last30Days
+        #expect(model.options.range == .last30Days)
+        model.rangeChoice = .thisQuarter
+        #expect(model.options.range == .thisQuarter)
+        model.rangeChoice = .custom
+        let first = DayKey(year: 2026, month: 12, day: 1)
+        let last = DayKey(year: 2026, month: 12, day: 7)
+        #expect(model.options.range == .custom(from: first, to: last))
+        model.customFrom = december(3, 23)
+        #expect(model.options.range == .custom(from: DayKey(year: 2026, month: 12, day: 3), to: last))
+        model.rangeChoice = .allTime
+        #expect(model.options.range == .allTime)
+    }
+
     // MARK: Restore
 
     @Test("A restore asks first: the source is verified and nothing is staged or quit yet")
@@ -124,6 +183,15 @@ struct PortabilityViewModelTests {
         #expect(await harness.backups.isPrepared)
         #expect(!(await harness.backups.isStaged))
         #expect(harness.quits.count == 0)
+    }
+
+    @Test("A second restore while one is being prepared or asked about is ignored")
+    func oneRestoreAtATime() async throws {
+        let harness = PortabilityHarness()
+        let first = PortabilityHarness.snapshot(.daily, december(6))
+        await harness.model.beginRestore(.snapshot(first))
+        await harness.model.beginRestore(.snapshot(PortabilityHarness.snapshot(.daily, december(5))))
+        #expect(harness.model.restore?.source == .snapshot(first), "the alert still describes the first file")
     }
 
     @Test("The request says when a running session would be replaced")
@@ -273,13 +341,5 @@ struct PortabilityViewModelTests {
         let harness = PortabilityHarness(stores: InMemoryStores().withFailingTags)
         #expect(await harness.model.makeExport() == nil)
         #expect(harness.model.failure?.contains("Couldn't export") == true)
-    }
-
-    @Test("Errors are described in words")
-    func descriptions() {
-        #expect(PortabilityStrings.describe(BackupError.notADatabase("x")).contains("isn't a readable database"))
-        #expect(PortabilityStrings.describe(BackupError.notChrono).contains("isn't a Chrono database"))
-        #expect(PortabilityStrings.describe(BackupError.fileFailure("disk full")) == "disk full")
-        #expect(PortabilityStrings.describe(CancellationError()).isEmpty == false)
     }
 }

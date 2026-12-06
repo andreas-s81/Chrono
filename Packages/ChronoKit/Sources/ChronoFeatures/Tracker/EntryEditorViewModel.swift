@@ -40,18 +40,37 @@ public final class EntryEditorViewModel: Identifiable {
     public private(set) var tags: [Tag] = []
     /// Why the last Save didn't happen.
     public private(set) var saveFailure: String?
+    /// A Save is under way; a second one would insert the new entry twice.
+    public private(set) var isSaving = false
+    /// The entry Delete was pressed for. The screen asks for confirmation once the sheet has gone.
+    public private(set) var deletionRequested: TimeEntry?
+
+    /// Only a committed entry can be deleted from here.
+    public var canDelete: Bool {
+        if case .entry = mode { true } else { false }
+    }
+
+    public func requestDelete() {
+        if case .entry(let entry) = mode { deletionRequested = entry }
+    }
+
+    /// What every editor works with.
+    struct Context {
+        let stores: Stores
+        let timer: TimerService
+        let time: any TimeSource
+        let calendar: Calendar
+    }
 
     private let stores: Stores
     private let timer: TimerService
     private let time: any TimeSource
 
-    init(
-        mode: Mode, stores: Stores, timer: TimerService, time: any TimeSource, calendar: Calendar,
-        prefill: EntryPrefill? = nil
-    ) {
+    init(mode: Mode, context: Context, prefill: EntryPrefill? = nil) {
+        let (time, calendar) = (context.time, context.calendar)
         self.mode = mode
-        self.stores = stores
-        self.timer = timer
+        stores = context.stores
+        timer = context.timer
         self.time = time
         switch mode {
         case .newEntry:
@@ -74,7 +93,7 @@ public final class EntryEditorViewModel: Identifiable {
         do {
             tags = try await stores.tags.tags(includeArchived: true)
         } catch {
-            saveFailure = TrackerStrings.saveFailed(String(describing: error))
+            saveFailure = TrackerStrings.tagsFailed(ErrorStrings.reason(error))
         }
     }
 
@@ -118,7 +137,7 @@ public final class EntryEditorViewModel: Identifiable {
         }
     }
 
-    public var canSave: Bool { problem == nil }
+    public var canSave: Bool { problem == nil && !isSaving }
 
     // MARK: Edits
 
@@ -150,6 +169,8 @@ public final class EntryEditorViewModel: Identifiable {
     /// Returns whether the sheet can close.
     public func save() async -> Bool {
         guard canSave else { return false }
+        isSaving = true
+        defer { isSaving = false }
         do {
             switch mode {
             case .newEntry: try await stores.entries.insert(try editedEntry())
@@ -160,8 +181,8 @@ public final class EntryEditorViewModel: Identifiable {
         } catch TimerError.sessionChanged {
             saveFailure = TrackerStrings.sessionEnded
         } catch {
-            saveFailure = TrackerStrings.saveFailed(String(describing: error))
-            LogCategory.timer.logger.error("Saving an edit failed: \(String(describing: error), privacy: .public)")
+            saveFailure = TrackerStrings.saveFailed(ErrorStrings.reason(error))
+            LogCategory.tracker.logger.error("Saving an edit failed: \(String(describing: error), privacy: .private)")
         }
         return false
     }
@@ -194,22 +215,15 @@ public final class EntryEditorViewModel: Identifiable {
         ).validated()
     }
 
-    /// Removes, moves and adds pauses on `entry` so that they match the working copy.
+    /// Removes, moves and adds pauses on `entry` so that they match the working copy, checked once at the end.
     private func applyingPauseEdits(to entry: TimeEntry, original: TimeEntry) throws -> TimeEntry {
-        var edited = entry
-        for pause in entry.pauses where !pauses.contains(where: { $0.id == pause.id }) {
-            edited = try PauseEditing.removing(pause.id, from: edited)
-        }
+        let removed = entry.pauses.map(\.id).filter { id in !pauses.contains { $0.id == id } }
         // A pause the user didn't touch stays as re-timing left it: clipped or gone.
-        for pause in pauses where !original.pauses.contains(pause) {
-            let interval = DateInterval(start: pause.startedAt, end: max(pause.startedAt, pause.endedAt))
-            if edited.pauses.contains(where: { $0.id == pause.id }) {
-                edited = try PauseEditing.updating(pause.id, to: interval, in: edited)
-            } else {
-                edited = try PauseEditing.adding(interval, to: edited)
-            }
-        }
-        return edited
+        let touched = pauses.filter { !original.pauses.contains($0) }
+        let changed = touched.filter { pause in entry.pauses.contains { $0.id == pause.id } }
+        let added = touched.filter { pause in !entry.pauses.contains { $0.id == pause.id } }
+            .map { DateInterval(start: $0.startedAt, end: max($0.startedAt, $0.endedAt)) }
+        return try PauseEditing.applying(removed: removed, changed: changed, added: added, to: entry)
     }
 
     private func edit(of session: ActiveSession) -> SessionEdit {

@@ -25,7 +25,7 @@ struct TrackerRenderingTests {
 
     private func draw(_ editor: EntryEditorViewModel, named name: String, theme: ThemeID) async throws {
         await editor.load()
-        let view = EntryEditorSheet(model: editor, calendar: scheduleCalendar, delete: name == "entry" ? {} : nil)
+        let view = EntryEditorSheet(model: editor, calendar: scheduleCalendar)
             .chronoTheme(.theme(for: theme)).frame(width: Self.sheet.width, height: Self.sheet.height)
         #expect(Offscreen.draw(view) == Self.sheet)
         try Offscreen.writeGalleryPNG(view, named: "tracker-editor-\(name)-\(theme.rawValue)", size: Self.sheet)

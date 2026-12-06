@@ -15,6 +15,7 @@ public struct InMemoryEntryStore: EntryStore {
     public func insert(_ entry: TimeEntry) async throws {
         let entry = try EntryRules.validate(entry)
         try await backend.mutate { (state) throws(PersistenceError) in
+            guard state.entries[entry.id] == nil else { throw .duplicateID(entry.id) }
             try EntryRules.ensureKnown(entry.tagIDs, known: Set(state.tags.keys))
             state.entries[entry.id] = entry
         }

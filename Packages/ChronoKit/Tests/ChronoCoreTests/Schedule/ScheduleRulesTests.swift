@@ -171,6 +171,13 @@ struct ScheduleAutomationRulesTests {
         #expect(Set(plan.map(\.id)).count == plan.count)
     }
 
+    @Test("A reminder exactly twelve hours ahead is still planned")
+    func reminderAtHorizon() {
+        // From 09:30 the stretches end at 09:50, 10:40, … and the fifteenth at 21:30, exactly twelve hours on.
+        let plan = ReminderPlanner.plan(session: session(), settings: settings(), now: monday(9, 30))
+        #expect(plan.last?.fireAt == monday(21, 30))
+    }
+
     @Test("A resume restarts the count; later plans skip what already fired")
     func remindersAfterResume() {
         let resumed = session([pause(monday(9, 30), 10)])

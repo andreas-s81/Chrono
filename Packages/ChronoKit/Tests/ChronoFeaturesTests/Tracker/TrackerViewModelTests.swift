@@ -82,6 +82,33 @@ struct TrackerViewModelTests {
         #expect(model.sections.count == 2)
     }
 
+    @Test("Delete in the editor asks for confirmation only once the sheet has gone; Cancel asks nothing")
+    func deleteFromEditor() async throws {
+        let harness = try await TrackerHarness()
+        let running = try await harness.loadSampleDay()
+        defer { running.cancel() }
+        let model = harness.model
+        let row = try #require(model.rows.first { if case .entry = $0 { true } else { false } })
+        guard case .entry(let entry) = row else { return }
+
+        model.edit(row)
+        #expect(model.editor?.canDelete == true)
+        model.editor?.requestDelete()
+        model.editor = nil
+        #expect(model.pendingDeletion == nil, "no alert while the sheet is closing")
+        model.editorDismissed()
+        #expect(model.pendingDeletion == entry)
+
+        model.pendingDeletion = nil
+        model.edit(row)
+        model.editor = nil
+        model.editorDismissed()
+        #expect(model.pendingDeletion == nil)
+
+        model.presentNewEntry()
+        #expect(model.editor?.canDelete == false)
+    }
+
     @Test("The tiles count today, compare with yesterday and read the day's target")
     func tiles() async throws {
         let harness = try await TrackerHarness()
@@ -128,6 +155,20 @@ struct TrackerViewModelTests {
 @Suite("EntryEditor (spec tracker criteria 6–8)", .timeLimit(.minutes(1)))
 @MainActor
 struct EntryEditorViewModelTests {
+    @Test("A second Save while the first is under way does nothing, so the entry is stored once")
+    func saveTwice() async throws {
+        let harness = try await TrackerHarness()
+        harness.time.now = december(7, 14, 7)
+        harness.model.presentNewEntry()
+        let editor = try #require(harness.model.editor)
+        async let first = editor.save()
+        async let second = editor.save()
+        let results = await [first, second]
+        #expect(results.sorted { !$0 && $1 } == [false, true])
+        #expect(editor.saveFailure == nil)
+        #expect(try await harness.timerHarness.entries.count == 1)
+    }
+
     @Test("A new entry starts with the last half hour; each impossible one says why")
     func newEntry() async throws {
         let harness = try await TrackerHarness()

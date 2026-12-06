@@ -21,7 +21,7 @@ See where the time went, day by day and week by week, and repair it: add what yo
 | # | Question | Decision |
 |---|---|---|
 | D1 | Which day does time belong to? | **Figures:** the day the entry starts, like the footer, the tracker and tags (schedule D21), plus the running session. **Drawing:** a block that crosses midnight is cut at midnight and continues in the next column. So a column's total can differ from the height of its blocks on those days. The data is never split. |
-| D2 | Week | The calendar week (`Calendar.firstWeekday`), as in `schedule`. The design shows Monday first; yours follows your Mac. |
+| D2 | Week | The calendar week (`Calendar.firstWeekday`), as in `schedule`. The design shows Monday first; yours follows your Mac. Today moves on at each `DayChangeSource` change, for the app's lifetime (revision 3, 2026-12-06): a window left open over midnight shows, and loads, the new day's week or month. |
 | D3 | Hours shown **!** | All 24, scrolling, not the design's 08:00–20:00, so nothing can be outside the grid. It opens an hour before the core focus window, or at the earliest block shown if that is earlier. Blocks are placed by wall-clock time (on a daylight-saving night the repeated hour overlaps itself). |
 | D4 | Zoom | 15, 30 or 60 minutes per grid slot, 60 at first; it sets the grid height and the snap for dragging. Remembered. |
 | D5 | Weekend | Each run of the calendar's weekend days is one narrow column showing their total: one at the right with a Monday-first week, two (one at each end) with a Sunday-first week. Click one to expand all; they also stay expanded while a weekend day has anything. |
