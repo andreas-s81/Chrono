@@ -51,13 +51,26 @@ public final class AppDatabase: Sendable {
         }
     }
 
-    /// The four SQLite-backed stores, sharing this database.
+    /// The SQLite-backed stores, sharing this database.
     public func stores(time: any TimeSource) -> Stores {
         Stores(
             tags: GRDBTagStore(database: self, time: time),
             entries: GRDBEntryStore(database: self, time: time),
             activeSession: GRDBActiveSessionStore(database: self, time: time),
-            settings: GRDBSettingsStore(database: self))
+            settings: GRDBSettingsStore(database: self),
+            targetOverrides: GRDBTargetOverrideStore(database: self),
+            holidays: GRDBHolidayStore(database: self))
+    }
+
+    /// Writes a consistent copy of the whole database to `url` (SQLite online backup), as one file in
+    /// rollback-journal mode: no `-wal` or `-shm` is needed to read it (spec data-portability D5).
+    func copy(to url: URL) throws {
+        let destination = try DatabaseQueue(path: url.path(percentEncoded: false), configuration: Self.configuration)
+        try writer.backup(to: destination)
+        try destination.writeWithoutTransaction { db in
+            _ = try String.fetchOne(db, sql: "PRAGMA journal_mode = DELETE")
+        }
+        try destination.close()
     }
 
     /// Moves all WAL content into the main file and truncates the WAL. Called when the app quits.

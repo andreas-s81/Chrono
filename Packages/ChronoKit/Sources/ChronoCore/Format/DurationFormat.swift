@@ -27,6 +27,47 @@ public enum DurationFormat {
     /// A target in hours with one decimal: `18.0h`, `37.5h` (spec tags, the table and the sheet's preview).
     public static let targetHours = Duration.UnitsFormatStyle(
         allowedUnits: [.hours], width: .narrow, maximumUnitCount: 1, fractionalPart: .show(length: 1))
+
+    /// Hours with one decimal: `8.0h` (spec schedule). The same shape as a target.
+    public static let decimalHours = targetHours
+
+    /// Minutes alone, as on the break rhythm tiles: `50m`.
+    public static let compactMinutes = Duration.UnitsFormatStyle(
+        allowedUnits: [.minutes], width: .narrow, fractionalPart: .hide(rounded: .down))
+
+    /// Hours and two-digit minutes, both always shown: `40h 00m`, `8h 00m` (the capacity summary).
+    public static let hoursAndMinutes = HoursAndMinutesFormatStyle()
+
+    /// `05:24`: hours and minutes as a clock shows them, for the tracker's "Logged Today".
+    public static let hoursMinutesClock = Duration.TimeFormatStyle(
+        pattern: .hourMinute(padHourToLength: hourDigits, roundSeconds: .down))
+}
+
+/// `DurationFormat.hoursAndMinutes`: the units format pads hours and minutes alike, so they are formatted apart.
+public struct HoursAndMinutesFormatStyle: FormatStyle, Sendable {
+    private var locale = Locale.autoupdatingCurrent
+
+    /// Formats with `locale` instead of the user's.
+    public func locale(_ locale: Locale) -> HoursAndMinutesFormatStyle {
+        var copy = self
+        copy.locale = locale
+        return copy
+    }
+
+    public func format(_ value: Duration) -> String {
+        let hours = value.wholeMinutes / Duration.hours(1).wholeMinutes
+        let minutes = Duration.minutes(value.wholeMinutes % Duration.hours(1).wholeMinutes)
+        let hourStyle = Duration.UnitsFormatStyle(
+            allowedUnits: [.hours], width: .narrow, zeroValueUnits: .show(length: 1))
+        let minuteStyle = Duration.UnitsFormatStyle(
+            allowedUnits: [.minutes], width: .narrow, zeroValueUnits: .show(length: Self.minuteDigits))
+        return [
+            Duration.hours(hours).formatted(hourStyle.locale(locale)), minutes.formatted(minuteStyle.locale(locale)),
+        ]
+        .joined(separator: " ")
+    }
+
+    private static let minuteDigits = 2
 }
 
 /// `DurationFormat.hoursCompact`. Picks hours or minutes by size, then delegates to `Duration.UnitsFormatStyle`.

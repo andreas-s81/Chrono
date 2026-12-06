@@ -6,14 +6,27 @@ public struct AppConfiguration: Sendable, Equatable {
     /// UI tests launch with `-ChronoInMemoryStore YES`.
     public let usesInMemoryStore: Bool
 
+    /// Start with a session this many minutes old, so a UI test can log one without waiting out the minimum
+    /// (spec tracker). Only ever honoured together with the in-memory store.
+    public let seedSessionMinutes: Int?
+
+    /// Open the menu-bar panel as soon as it exists, so a UI test can reach it: XCUITest cannot see the app's own
+    /// status item (spec menu-bar). Only honoured together with the in-memory store.
+    public let opensMenuBarPanel: Bool
+
     public init(arguments: [String]) {
         usesInMemoryStore = Self.flag("-ChronoInMemoryStore", in: arguments)
+        let seed = Self.value("-ChronoSeedSessionMinutes", in: arguments).flatMap(Int.init)
+        seedSessionMinutes = usesInMemoryStore ? seed.flatMap { $0 > 0 ? $0 : nil } : nil
+        opensMenuBarPanel = usesInMemoryStore && Self.flag("-ChronoOpenMenuBarPanel", in: arguments)
     }
 
     private static func flag(_ name: String, in arguments: [String]) -> Bool {
-        guard let index = arguments.firstIndex(of: name), arguments.indices.contains(index + 1) else {
-            return false
-        }
-        return ["yes", "true", "1"].contains(arguments[index + 1].lowercased())
+        value(name, in: arguments).map { ["yes", "true", "1"].contains($0.lowercased()) } ?? false
+    }
+
+    private static func value(_ name: String, in arguments: [String]) -> String? {
+        guard let index = arguments.firstIndex(of: name), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
     }
 }

@@ -9,6 +9,10 @@ public enum PersistenceError: Error, Equatable, Sendable {
     case unknownTag(Tag.ID)
     /// A stored setting couldn't be encoded, or read back as the requested type.
     case unreadableSetting(key: String)
+    /// A per-day target outside 0–16 h or with a fraction of a second (spec schedule D20).
+    case invalidTargetOverride
+    /// Holiday data that breaks the format rules (spec schedule D16).
+    case invalidHolidayData
     /// Opening or migrating the database failed. The file is left untouched.
     case storageUnavailable(path: String, underlying: String)
 }

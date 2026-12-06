@@ -12,6 +12,12 @@ struct FailingSettingsStore: SettingsStore {
         return nil
     }
 
+    func observeValue<T: Codable & Sendable>(_ type: T.Type, for key: SettingKey)
+        -> AsyncThrowingStream<T?, any Error>
+    {
+        AsyncThrowingStream { $0.finish(throwing: Failure()) }
+    }
+
     func setValue<T: Codable & Sendable>(_ value: T?, for key: SettingKey) async throws {
         if failsWrites { throw Failure() }
     }

@@ -58,4 +58,26 @@ struct SettingsStoreContractTests {
             try await settings.value(Int.self, for: .count)
         }
     }
+
+    @Test("A value is observed: first as it is, then after every change", arguments: StoreKind.allCases)
+    func observation(kind: StoreKind) async throws {
+        let settings = try kind.makeStores().settings
+        var values = settings.observeValue(Int.self, for: .count).makeAsyncIterator()
+        #expect(try await nextValue(of: &values) == .some(nil))
+
+        try await settings.setValue(1, for: .count)
+        #expect(try await nextValue(of: &values) == 1)
+        try await settings.setValue("elsewhere", for: .name)
+        try await settings.setValue(Int?.none, for: .count)
+        #expect(try await nextValue(of: &values) == .some(nil))
+    }
+
+    @Test("An unreadable value ends the observation with an error", arguments: StoreKind.allCases)
+    func unreadableObservation(kind: StoreKind) async throws {
+        let settings = try kind.makeStores().settings
+        try await settings.setValue("words", for: .count)
+
+        var values = settings.observeValue(Int.self, for: .count).makeAsyncIterator()
+        await #expect(throws: PersistenceError.unreadableSetting(key: "test.count")) { _ = try await values.next() }
+    }
 }

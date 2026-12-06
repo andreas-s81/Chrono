@@ -8,9 +8,12 @@ public struct ShellCommands: Commands {
 
     @Environment(\.openWindow) private var openWindow
     private let model: RootViewModel?
+    private let opener: MainWindowOpener?
 
-    public init(model: RootViewModel?) {
+    /// `opener` receives the `openWindow` action when the menus are built.
+    public init(model: RootViewModel?, opener: MainWindowOpener? = nil) {
         self.model = model
+        self.opener = opener
     }
 
     public var body: some Commands {
@@ -42,6 +45,8 @@ public struct ShellCommands: Commands {
         // Window › Chrono reopens or focuses the main window. SwiftUI lists no item for a single `Window` scene.
         // It stays enabled after a failed startup, because the window then shows why.
         CommandGroup(before: .windowList) {
+            // Menu content is built at launch, which is the first moment the action is at hand.
+            let _ = opener?.adopt(openWindow)
             Button(model?.title ?? ShellStrings.appName) { openWindow(id: Self.mainWindowID) }
         }
         // View › Show/Hide Sidebar (⌃⌘S), which SwiftUI leaves out unless asked.

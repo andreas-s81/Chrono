@@ -95,9 +95,12 @@ public struct ShellContent {
     public var sidebarFooter: (() -> AnyView)?                        // Focus Target card (schedule)
     public var leadingIndicators: [ShellRoute: () -> AnyView] = [:]   // replaces the route's symbol (tracker)
     public var quickStartHint: (() -> AnyView)?                       // toolbar ⌥Space hint (menu-bar)
+    public var sheet: ShellSheet?                                     // one sheet over the window (command-palette)
     public init() {}
 }
 ```
+
+`ShellSheet` (added by `command-palette`, 2026-12-06) carries four closures: `isPresented() -> Bool`, `setPresented(Bool)`, `onDismiss()` and `content() -> AnyView`. `RootView` presents it with `.sheet(isPresented:onDismiss:)`; the shell knows nothing else about it. It is `nil` unless a module supplies it.
 
 Revision 1's generic `sidebarSections` and the `badges` slot are removed: the design has one fixed tag section and no route badges, and an unused extension point is speculative (foundation CC9).
 
@@ -159,6 +162,8 @@ public struct ShellActionHandler {
 ```
 
 `RootViewModel` keeps one handler per action: `register(_:for:)`, `unregister(_:)`, `handler(for:)`, `perform(_:)`. Registering again replaces the handler. The menus, the sidebar `+` and the toolbar search field read it, so they update as soon as a module registers or changes its handler.
+
+**Changed 2026-12-06 by `tracker` (written without your review):** a menu item whose action shows something in the main window opens that window first, so ⌘N or ⌘↩ with the window closed does not act out of sight. Every action does (`ShellAction.showsWindow`) except `toggleTimer`.
 
 ## Theme and Remembered State
 

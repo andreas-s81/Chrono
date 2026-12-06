@@ -4,18 +4,134 @@
     "#%@ already exists" : {
       "extractionState" : "manual"
     },
+    "%" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ (%@)" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ (−%@)" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ / %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
     "%@ / %@ · %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ / day off" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ Core In" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ Core Out" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ h/day" : {
       "extractionState" : "manual",
       "generatesSymbol" : false
     },
     "%@ hrs/wk" : {
       "extractionState" : "manual"
     },
+    "%@ in %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
     "%@ is already used by #%@" : {
       "extractionState" : "manual"
     },
+    "%@ must have between 0.5 and 16 hours." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ of %@ h · %@ h left" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ of %@ h · %@ h over" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ of focus — time for a %@ break" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ of tracked time" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ past your %@ goal" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ remaining for %@ goal" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ vs last week" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ vs yesterday pace" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ · %@/day avg" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ – %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@ — %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
     "%@, %@ this week" : {
       "extractionState" : "manual"
+    },
+    "%@, %@, %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@, archived tag" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@, entry, %@, %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@, screen" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@, tag" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@: %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@: %@ logged" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%@–%@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
     },
     "%lld Active Buckets" : {
       "extractionState" : "manual",
@@ -33,6 +149,54 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld Active Buckets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld active days" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld active day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld active days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld days" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days"
                 }
               }
             }
@@ -86,13 +250,117 @@
         }
       }
     },
+    "%lld min" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%lld of %lld" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%lld public holidays" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld public holiday"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld public holidays"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld stored" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%lld+ day streak" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "%lld-day streak" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "/ 100" : {
+      "extractionState" : "manual"
+    },
     "2–4 letters or digits, starting with a letter." : {
+      "extractionState" : "manual"
+    },
+    "30D" : {
+      "extractionState" : "manual"
+    },
+    "7D" : {
+      "extractionState" : "manual"
+    },
+    "90D" : {
+      "extractionState" : "manual"
+    },
+    "A SQLite export always holds everything, so the range and the options above don't apply." : {
+      "extractionState" : "manual"
+    },
+    "A day that is off still has hours." : {
+      "extractionState" : "manual"
+    },
+    "A pause must end after it starts." : {
+      "extractionState" : "manual"
+    },
+    "A pause must lie inside the entry." : {
       "extractionState" : "manual"
     },
     "Actions for #%@" : {
       "extractionState" : "manual"
     },
+    "Active Days" : {
+      "extractionState" : "manual"
+    },
+    "Active time %@" : {
+      "extractionState" : "manual"
+    },
+    "Activity" : {
+      "extractionState" : "manual"
+    },
+    "Activity Description" : {
+      "extractionState" : "manual"
+    },
+    "Add Entry" : {
+      "extractionState" : "manual"
+    },
+    "Add Pause" : {
+      "extractionState" : "manual"
+    },
     "Add Tag…" : {
+      "extractionState" : "manual"
+    },
+    "Add or remove tags" : {
+      "extractionState" : "manual"
+    },
+    "Adjust weekly quota for holidays" : {
+      "extractionState" : "manual"
+    },
+    "After %@ hours" : {
+      "extractionState" : "manual"
+    },
+    "Afternoon Block" : {
+      "extractionState" : "manual"
+    },
+    "Afternoon window" : {
+      "extractionState" : "manual"
+    },
+    "All" : {
       "extractionState" : "manual"
     },
     "All-Time" : {
@@ -104,16 +372,76 @@
     "Amber" : {
       "extractionState" : "manual"
     },
+    "An entry can't end in the future." : {
+      "extractionState" : "manual"
+    },
+    "An entry needs at least %@." : {
+      "extractionState" : "manual"
+    },
+    "An entry needs at least 1 minute of active time." : {
+      "extractionState" : "manual"
+    },
     "Analytics" : {
       "extractionState" : "manual"
     },
     "Archive" : {
       "extractionState" : "manual"
     },
+    "Archived" : {
+      "extractionState" : "manual"
+    },
+    "Ask what to do after this long without input" : {
+      "extractionState" : "manual"
+    },
     "At most %lld characters." : {
       "extractionState" : "manual"
     },
+    "Audit" : {
+      "extractionState" : "manual"
+    },
+    "Auto Daily" : {
+      "extractionState" : "manual"
+    },
+    "Auto Hourly" : {
+      "extractionState" : "manual"
+    },
+    "Auto Weekly" : {
+      "extractionState" : "manual"
+    },
+    "Auto-prune older than %lld days" : {
+      "extractionState" : "manual"
+    },
+    "Automatic Breaks & Ergonomics" : {
+      "extractionState" : "manual"
+    },
+    "Automatic Local Backups" : {
+      "extractionState" : "manual"
+    },
+    "Automatic local snapshots and portable exports of your time data." : {
+      "extractionState" : "manual"
+    },
+    "Average per working day: %@" : {
+      "extractionState" : "manual"
+    },
+    "Avg %@" : {
+      "extractionState" : "manual"
+    },
     "Backup & Export" : {
+      "extractionState" : "manual"
+    },
+    "Backup Location" : {
+      "extractionState" : "manual"
+    },
+    "Baden-Württemberg" : {
+      "extractionState" : "manual"
+    },
+    "Bavaria" : {
+      "extractionState" : "manual"
+    },
+    "Before Restore" : {
+      "extractionState" : "manual"
+    },
+    "Berlin" : {
       "extractionState" : "manual"
     },
     "Between 0.5 and 100 hours, in half hours." : {
@@ -122,10 +450,49 @@
     "Blue" : {
       "extractionState" : "manual"
     },
+    "Brandenburg" : {
+      "extractionState" : "manual"
+    },
+    "Bremen" : {
+      "extractionState" : "manual"
+    },
+    "Building" : {
+      "extractionState" : "manual"
+    },
     "Cancel" : {
       "extractionState" : "manual"
     },
+    "Capacity Summary" : {
+      "extractionState" : "manual"
+    },
+    "Category Allocation" : {
+      "extractionState" : "manual"
+    },
+    "Check the lunch rule's values." : {
+      "extractionState" : "manual"
+    },
+    "Choose a Chrono database" : {
+      "extractionState" : "manual"
+    },
+    "Choose a country" : {
+      "extractionState" : "manual"
+    },
+    "Choose at least one working day." : {
+      "extractionState" : "manual"
+    },
+    "Choose the country and region again." : {
+      "extractionState" : "manual"
+    },
     "Chrono" : {
+      "extractionState" : "manual"
+    },
+    "Chrono %@ %@" : {
+      "extractionState" : "manual"
+    },
+    "Chrono Quick Start" : {
+      "extractionState" : "manual"
+    },
+    "Chrono Report %@" : {
       "extractionState" : "manual"
     },
     "Chrono can't open its database" : {
@@ -137,13 +504,31 @@
     "Chrono couldn't load your tags. %@" : {
       "extractionState" : "manual"
     },
+    "Chrono couldn't read your saved schedule. These are the defaults; saving replaces it." : {
+      "extractionState" : "manual"
+    },
     "Chrono couldn't save the tag. %@" : {
       "extractionState" : "manual"
     },
     "Chrono couldn't save the theme" : {
       "extractionState" : "manual"
     },
+    "Chrono, paused, %@" : {
+      "extractionState" : "manual"
+    },
+    "Chrono, ready" : {
+      "extractionState" : "manual"
+    },
+    "Chrono, recording, %@" : {
+      "extractionState" : "manual"
+    },
     "Clear Filter" : {
+      "extractionState" : "manual"
+    },
+    "Clear title" : {
+      "extractionState" : "manual"
+    },
+    "Click any block to inspect details" : {
       "extractionState" : "manual"
     },
     "Color Accent" : {
@@ -155,13 +540,97 @@
     "Command Palette…" : {
       "extractionState" : "manual"
     },
+    "Configure" : {
+      "extractionState" : "manual"
+    },
+    "Consistency" : {
+      "extractionState" : "manual"
+    },
+    "Consistent" : {
+      "extractionState" : "manual"
+    },
+    "Copy Raw JSON" : {
+      "extractionState" : "manual"
+    },
+    "Core Focus Window" : {
+      "extractionState" : "manual"
+    },
     "Couldn't change the tag" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't change the target: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't copy the backup: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't delete the backup: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't delete the entry: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't export the report: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't export: %@" : {
       "extractionState" : "manual"
     },
     "Couldn't load tags" : {
       "extractionState" : "manual"
     },
+    "Couldn't load the analytics: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't load the countries" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't load the timeline: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't load today: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't make a backup: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't read the backups: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't remove old backups: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't save the backup settings: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't save the entry: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't save the schedule" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't save the shortcut: %@" : {
+      "extractionState" : "manual"
+    },
     "Couldn't save the tag" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't search your entries and tags: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't start the restore: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't update holidays" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't update holidays · Last updated %@" : {
+      "extractionState" : "manual"
+    },
+    "Country" : {
+      "extractionState" : "manual"
+    },
+    "Create Entry" : {
       "extractionState" : "manual"
     },
     "Create Lightweight Tag" : {
@@ -173,13 +642,82 @@
     "Create your first tag to group your entries." : {
       "extractionState" : "manual"
     },
+    "Current focus item" : {
+      "extractionState" : "manual"
+    },
+    "Custom" : {
+      "extractionState" : "manual"
+    },
+    "Daily" : {
+      "extractionState" : "manual"
+    },
+    "Daily Average" : {
+      "extractionState" : "manual"
+    },
+    "Daily Breakdown" : {
+      "extractionState" : "manual"
+    },
+    "Daily Distribution" : {
+      "extractionState" : "manual"
+    },
+    "Daily Focus Trend" : {
+      "extractionState" : "manual"
+    },
+    "Daily Pace" : {
+      "extractionState" : "manual"
+    },
+    "Daily Rest" : {
+      "extractionState" : "manual"
+    },
+    "Daily Target" : {
+      "extractionState" : "manual"
+    },
+    "Daily notes" : {
+      "extractionState" : "manual"
+    },
+    "Date Range" : {
+      "extractionState" : "manual"
+    },
+    "Day" : {
+      "extractionState" : "manual"
+    },
+    "Day Off" : {
+      "extractionState" : "manual"
+    },
+    "Days on target" : {
+      "extractionState" : "manual"
+    },
     "Decrease target" : {
+      "extractionState" : "manual"
+    },
+    "Deduct %@" : {
+      "extractionState" : "manual"
+    },
+    "Deduct a %@ break?" : {
+      "extractionState" : "manual"
+    },
+    "Deep Sprint" : {
+      "extractionState" : "manual"
+    },
+    "Define your working rhythm, weekly capacity, rest reminders and public holidays." : {
       "extractionState" : "manual"
     },
     "Delete #%@?" : {
       "extractionState" : "manual"
     },
+    "Delete Entry" : {
+      "extractionState" : "manual"
+    },
+    "Delete Snapshot" : {
+      "extractionState" : "manual"
+    },
     "Delete Tag" : {
+      "extractionState" : "manual"
+    },
+    "Delete this entry?" : {
+      "extractionState" : "manual"
+    },
+    "Delete this snapshot?" : {
       "extractionState" : "manual"
     },
     "Delete…" : {
@@ -191,10 +729,83 @@
     "Details" : {
       "extractionState" : "manual"
     },
+    "Discard" : {
+      "extractionState" : "manual"
+    },
+    "Discard Session" : {
+      "extractionState" : "manual"
+    },
+    "Discard this session?" : {
+      "extractionState" : "manual"
+    },
+    "Docs" : {
+      "extractionState" : "manual"
+    },
+    "Duplicate" : {
+      "extractionState" : "manual"
+    },
+    "Duration" : {
+      "extractionState" : "manual"
+    },
+    "Edit Current Session" : {
+      "extractionState" : "manual"
+    },
+    "Edit Entry" : {
+      "extractionState" : "manual"
+    },
+    "Edit Session" : {
+      "extractionState" : "manual"
+    },
     "Edit Tag" : {
       "extractionState" : "manual"
     },
     "Edit…" : {
+      "extractionState" : "manual"
+    },
+    "End Time" : {
+      "extractionState" : "manual"
+    },
+    "Ends" : {
+      "extractionState" : "manual"
+    },
+    "Entries" : {
+      "extractionState" : "manual"
+    },
+    "Even (%@/day)" : {
+      "extractionState" : "manual"
+    },
+    "Even allocation" : {
+      "extractionState" : "manual"
+    },
+    "Evening Block" : {
+      "extractionState" : "manual"
+    },
+    "Evening window" : {
+      "extractionState" : "manual"
+    },
+    "Everything" : {
+      "extractionState" : "manual"
+    },
+    "Everything in Chrono (entries, tags, schedule, settings and the running timer) will be replaced by what this backup holds: %lld entries. Chrono first saves your current data as a “Before Restore” snapshot, then quits. The restore finishes the next time you open Chrono." : {
+      "extractionState" : "manual"
+    },
+    "Export Format" : {
+      "extractionState" : "manual"
+    },
+    "Export Report" : {
+      "extractionState" : "manual"
+    },
+    "Export as CSV" : {
+      "extractionState" : "manual"
+    },
+    "Export as PDF" : {
+      "extractionState" : "manual"
+    },
+    "Export…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "Files you can read in other tools or keep as an archive." : {
       "extractionState" : "manual"
     },
     "Filter tags" : {
@@ -204,16 +815,185 @@
       "extractionState" : "manual",
       "generatesSymbol" : false
     },
+    "Flexible" : {
+      "extractionState" : "manual"
+    },
+    "Flexible allocation" : {
+      "extractionState" : "manual"
+    },
+    "Focus Sessions" : {
+      "extractionState" : "manual"
+    },
+    "Focus Target" : {
+      "extractionState" : "manual"
+    },
+    "From" : {
+      "extractionState" : "manual"
+    },
+    "Full ledger" : {
+      "extractionState" : "manual"
+    },
+    "Go To" : {
+      "extractionState" : "manual"
+    },
+    "Goal %@" : {
+      "extractionState" : "manual"
+    },
     "Grid" : {
+      "extractionState" : "manual"
+    },
+    "Grid size" : {
+      "extractionState" : "manual"
+    },
+    "Half an hour less" : {
+      "extractionState" : "manual"
+    },
+    "Half an hour more" : {
+      "extractionState" : "manual"
+    },
+    "Hamburg" : {
+      "extractionState" : "manual"
+    },
+    "Hesse" : {
+      "extractionState" : "manual"
+    },
+    "Hide Weekend" : {
+      "extractionState" : "manual"
+    },
+    "Holiday data: Nager.Date" : {
+      "extractionState" : "manual"
+    },
+    "Holidays not downloaded yet" : {
+      "extractionState" : "manual"
+    },
+    "Hourly" : {
+      "extractionState" : "manual"
+    },
+    "Hours per day" : {
+      "extractionState" : "manual"
+    },
+    "Hours you mean to work in a week" : {
+      "extractionState" : "manual"
+    },
+    "Idle" : {
+      "extractionState" : "manual"
+    },
+    "In Chrono's own folder on this Mac." : {
+      "extractionState" : "manual"
+    },
+    "In Progress" : {
+      "extractionState" : "manual"
+    },
+    "Include Break & Idle Logs" : {
+      "extractionState" : "manual"
+    },
+    "Include Session Notes" : {
+      "extractionState" : "manual"
+    },
+    "Include Tags & Projects" : {
       "extractionState" : "manual"
     },
     "Increase target" : {
       "extractionState" : "manual"
     },
+    "Irregular" : {
+      "extractionState" : "manual"
+    },
+    "Its %@ of tracked time will be gone. This can't be undone." : {
+      "extractionState" : "manual"
+    },
+    "Its time is not logged." : {
+      "extractionState" : "manual"
+    },
+    "Keep" : {
+      "extractionState" : "manual"
+    },
+    "Keep Full Time" : {
+      "extractionState" : "manual"
+    },
+    "Keep Running" : {
+      "extractionState" : "manual"
+    },
+    "Keep all snapshots" : {
+      "extractionState" : "manual"
+    },
+    "Keep last %lld snapshots" : {
+      "extractionState" : "manual"
+    },
+    "Last %lld days" : {
+      "extractionState" : "manual"
+    },
+    "Last %lld weeks" : {
+      "extractionState" : "manual"
+    },
+    "Last 30 Days" : {
+      "extractionState" : "manual"
+    },
+    "Less" : {
+      "extractionState" : "manual"
+    },
+    "Live" : {
+      "extractionState" : "manual"
+    },
     "Live Tracker" : {
       "extractionState" : "manual"
     },
+    "Loading countries…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "Log Entry" : {
+      "extractionState" : "manual"
+    },
+    "Log Time" : {
+      "extractionState" : "manual"
+    },
+    "Log session" : {
+      "extractionState" : "manual"
+    },
+    "Logged Today" : {
+      "extractionState" : "manual"
+    },
+    "Lower Saxony" : {
+      "extractionState" : "manual"
+    },
+    "Lower the target of %@" : {
+      "extractionState" : "manual"
+    },
+    "Lunch Deduction" : {
+      "extractionState" : "manual"
+    },
     "Manage categories and weekly allocation goals." : {
+      "extractionState" : "manual"
+    },
+    "Manual" : {
+      "extractionState" : "manual"
+    },
+    "Manual and “Before Restore” snapshots are never removed automatically." : {
+      "extractionState" : "manual"
+    },
+    "Mecklenburg-Western Pomerania" : {
+      "extractionState" : "manual"
+    },
+    "Micro-Break Rhythm" : {
+      "extractionState" : "manual"
+    },
+    "Month" : {
+      "extractionState" : "manual"
+    },
+    "More" : {
+      "extractionState" : "manual"
+    },
+    "More Options" : {
+      "extractionState" : "manual"
+    },
+    "More actions" : {
+      "extractionState" : "manual"
+    },
+    "Morning Block" : {
+      "extractionState" : "manual"
+    },
+    "Morning window" : {
       "extractionState" : "manual"
     },
     "Move Down" : {
@@ -223,6 +1003,9 @@
       "extractionState" : "manual"
     },
     "New Log Entry…" : {
+      "extractionState" : "manual"
+    },
+    "New Manual Entry" : {
       "extractionState" : "manual"
     },
     "New Project Bucket" : {
@@ -235,6 +1018,39 @@
       "extractionState" : "manual",
       "generatesSymbol" : false
     },
+    "New entry" : {
+      "extractionState" : "manual"
+    },
+    "Next" : {
+      "extractionState" : "manual"
+    },
+    "Next Holiday" : {
+      "extractionState" : "manual"
+    },
+    "No Shortcut" : {
+      "extractionState" : "manual"
+    },
+    "No earlier data" : {
+      "extractionState" : "manual"
+    },
+    "No holidays" : {
+      "extractionState" : "manual"
+    },
+    "No holidays chosen" : {
+      "extractionState" : "manual"
+    },
+    "No matches for “%@”" : {
+      "extractionState" : "manual"
+    },
+    "No snapshots yet" : {
+      "extractionState" : "manual"
+    },
+    "No tag" : {
+      "extractionState" : "manual"
+    },
+    "No tag matches." : {
+      "extractionState" : "manual"
+    },
     "No tags match “%@”." : {
       "extractionState" : "manual"
     },
@@ -244,13 +1060,49 @@
     "No target" : {
       "extractionState" : "manual"
     },
+    "No target today" : {
+      "extractionState" : "manual"
+    },
+    "No title" : {
+      "extractionState" : "manual"
+    },
+    "No upcoming holidays on working days" : {
+      "extractionState" : "manual"
+    },
     "No weekly target" : {
       "extractionState" : "manual"
     },
     "None" : {
       "extractionState" : "manual"
     },
+    "North Rhine-Westphalia" : {
+      "extractionState" : "manual"
+    },
     "Not built yet." : {
+      "extractionState" : "manual"
+    },
+    "Not recording" : {
+      "extractionState" : "manual"
+    },
+    "Notes" : {
+      "extractionState" : "manual"
+    },
+    "Nothing by this time yesterday" : {
+      "extractionState" : "manual"
+    },
+    "Nothing could be drawn." : {
+      "extractionState" : "manual"
+    },
+    "Nothing logged today" : {
+      "extractionState" : "manual"
+    },
+    "Nothing tracked in this range" : {
+      "extractionState" : "manual"
+    },
+    "Notifications are off for Chrono" : {
+      "extractionState" : "manual"
+    },
+    "OFF" : {
       "extractionState" : "manual"
     },
     "OK" : {
@@ -259,10 +1111,61 @@
     "Obsidian Chrono" : {
       "extractionState" : "manual"
     },
+    "On Quit" : {
+      "extractionState" : "manual"
+    },
+    "Open Backup & Export from the log" : {
+      "extractionState" : "manual"
+    },
+    "Open Full Window" : {
+      "extractionState" : "manual"
+    },
+    "Open Settings" : {
+      "extractionState" : "manual"
+    },
+    "Open System Settings" : {
+      "extractionState" : "manual"
+    },
+    "Opens the menu-bar timer from any app. Saved at once." : {
+      "extractionState" : "manual"
+    },
     "Optional" : {
       "extractionState" : "manual"
     },
     "Orange" : {
+      "extractionState" : "manual"
+    },
+    "Other" : {
+      "extractionState" : "manual"
+    },
+    "Overlaps another entry" : {
+      "extractionState" : "manual"
+    },
+    "Overlaps with %@" : {
+      "extractionState" : "manual"
+    },
+    "Pause" : {
+      "extractionState" : "manual"
+    },
+    "Pause Timer" : {
+      "extractionState" : "manual"
+    },
+    "Pause end" : {
+      "extractionState" : "manual"
+    },
+    "Pause start" : {
+      "extractionState" : "manual"
+    },
+    "Paused" : {
+      "extractionState" : "manual"
+    },
+    "Pauses" : {
+      "extractionState" : "manual"
+    },
+    "Pauses can't overlap." : {
+      "extractionState" : "manual"
+    },
+    "Peak Focus" : {
       "extractionState" : "manual"
     },
     "Periwinkle" : {
@@ -271,13 +1174,40 @@
     "Personal Taxonomy" : {
       "extractionState" : "manual"
     },
+    "Point-in-time copies of your database, kept on this Mac." : {
+      "extractionState" : "manual"
+    },
+    "Pomodoro" : {
+      "extractionState" : "manual"
+    },
+    "Portable Data Export" : {
+      "extractionState" : "manual"
+    },
     "Preferences" : {
+      "extractionState" : "manual"
+    },
+    "Present" : {
+      "extractionState" : "manual"
+    },
+    "Press Space to start the timer." : {
+      "extractionState" : "manual"
+    },
+    "Previous" : {
       "extractionState" : "manual"
     },
     "Projects & Tags" : {
       "extractionState" : "manual"
     },
+    "Public non-working days by region" : {
+      "extractionState" : "manual"
+    },
     "Purple" : {
+      "extractionState" : "manual"
+    },
+    "Quick Presets" : {
+      "extractionState" : "manual"
+    },
+    "Quick Start Shortcut" : {
       "extractionState" : "manual"
     },
     "Quick search or command…" : {
@@ -286,19 +1216,157 @@
     "Quit Chrono" : {
       "extractionState" : "manual"
     },
+    "Quit and Restore" : {
+      "extractionState" : "manual"
+    },
+    "Raise the target of %@" : {
+      "extractionState" : "manual"
+    },
+    "Range" : {
+      "extractionState" : "manual"
+    },
+    "Raw database" : {
+      "extractionState" : "manual"
+    },
+    "Ready" : {
+      "extractionState" : "manual"
+    },
+    "Ready to track" : {
+      "extractionState" : "manual"
+    },
     "Recording" : {
       "extractionState" : "manual"
     },
     "Recording #%@" : {
       "extractionState" : "manual"
     },
+    "Reduces weekly capacity by %@ per observed holiday." : {
+      "extractionState" : "manual"
+    },
+    "Refresh" : {
+      "extractionState" : "manual"
+    },
+    "Region" : {
+      "extractionState" : "manual"
+    },
+    "Remove Idle Time" : {
+      "extractionState" : "manual"
+    },
+    "Remove Pause" : {
+      "extractionState" : "manual"
+    },
+    "Reset Defaults" : {
+      "extractionState" : "manual"
+    },
+    "Reset the target of %@" : {
+      "extractionState" : "manual"
+    },
+    "Rest reminders and idle detection" : {
+      "extractionState" : "manual"
+    },
+    "Restore" : {
+      "extractionState" : "manual"
+    },
+    "Restore from File…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "Restore from this backup?" : {
+      "extractionState" : "manual"
+    },
+    "Restore the snapshot from %@" : {
+      "extractionState" : "manual"
+    },
+    "Resume" : {
+      "extractionState" : "manual"
+    },
+    "Resume Entry" : {
+      "extractionState" : "manual"
+    },
+    "Resume Timer" : {
+      "extractionState" : "manual"
+    },
+    "Retention Policy" : {
+      "extractionState" : "manual"
+    },
+    "Retry" : {
+      "extractionState" : "manual"
+    },
+    "Reveal in Finder" : {
+      "extractionState" : "manual"
+    },
+    "Review" : {
+      "extractionState" : "manual"
+    },
+    "Rhineland-Palatinate" : {
+      "extractionState" : "manual"
+    },
     "Rose" : {
+      "extractionState" : "manual"
+    },
+    "Run Backup Now" : {
+      "extractionState" : "manual"
+    },
+    "Run Backup Now, or wait for the next scheduled one." : {
+      "extractionState" : "manual"
+    },
+    "Saarland" : {
+      "extractionState" : "manual"
+    },
+    "Save Changes" : {
+      "extractionState" : "manual"
+    },
+    "Save Entry" : {
       "extractionState" : "manual"
     },
     "Save Tag" : {
       "extractionState" : "manual"
     },
+    "Save a Copy…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "Save as Image" : {
+      "extractionState" : "manual"
+    },
+    "Save to download the holidays" : {
+      "extractionState" : "manual"
+    },
+    "Saving asks macOS to allow notifications." : {
+      "extractionState" : "manual"
+    },
+    "Saxony" : {
+      "extractionState" : "manual"
+    },
+    "Saxony-Anhalt" : {
+      "extractionState" : "manual"
+    },
     "Schedule & Workweek" : {
+      "extractionState" : "manual"
+    },
+    "Schleswig-Holstein" : {
+      "extractionState" : "manual"
+    },
+    "Search" : {
+      "extractionState" : "manual"
+    },
+    "Search countries" : {
+      "extractionState" : "manual"
+    },
+    "Search screens, tags and entries…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
+    "Search tags" : {
+      "extractionState" : "manual"
+    },
+    "Selected Entry" : {
+      "extractionState" : "manual"
+    },
+    "Session actions" : {
+      "extractionState" : "manual"
+    },
+    "Session started %@" : {
       "extractionState" : "manual"
     },
     "Settings" : {
@@ -311,13 +1379,31 @@
     "Short Code" : {
       "extractionState" : "manual"
     },
+    "Shortcut" : {
+      "extractionState" : "manual"
+    },
     "Show Archived" : {
+      "extractionState" : "manual"
+    },
+    "Show Weekend" : {
       "extractionState" : "manual"
     },
     "Sky Blue" : {
       "extractionState" : "manual"
     },
+    "Snapshot Frequency" : {
+      "extractionState" : "manual"
+    },
+    "Snapshots History" : {
+      "extractionState" : "manual"
+    },
     "Space" : {
+      "extractionState" : "manual"
+    },
+    "Split Here" : {
+      "extractionState" : "manual"
+    },
+    "Standard" : {
       "extractionState" : "manual"
     },
     "Start" : {
@@ -326,16 +1412,43 @@
     "Start #%@" : {
       "extractionState" : "manual"
     },
+    "Start Time" : {
+      "extractionState" : "manual"
+    },
     "Start Timer" : {
+      "extractionState" : "manual"
+    },
+    "Starts" : {
+      "extractionState" : "manual"
+    },
+    "Statutory Holidays" : {
+      "extractionState" : "manual"
+    },
+    "Stop" : {
       "extractionState" : "manual"
     },
     "Stop & Commit" : {
       "extractionState" : "manual"
     },
+    "Subtotal: %@" : {
+      "extractionState" : "manual"
+    },
+    "Suggest deducting %@ after %@ hours without a break" : {
+      "extractionState" : "manual"
+    },
     "Switch theme" : {
       "extractionState" : "manual"
     },
+    "Sync" : {
+      "extractionState" : "manual"
+    },
+    "System Idle Threshold" : {
+      "extractionState" : "manual"
+    },
     "Table" : {
+      "extractionState" : "manual"
+    },
+    "Tag" : {
       "extractionState" : "manual"
     },
     "Tag Name" : {
@@ -344,7 +1457,19 @@
     "Tag cards" : {
       "extractionState" : "manual"
     },
+    "Tags" : {
+      "extractionState" : "manual"
+    },
+    "Target" : {
+      "extractionState" : "manual"
+    },
+    "Target (%@)" : {
+      "extractionState" : "manual"
+    },
     "Target Weekly Hours" : {
+      "extractionState" : "manual"
+    },
+    "Target reached" : {
       "extractionState" : "manual"
     },
     "Target: %@h / week" : {
@@ -353,16 +1478,82 @@
     "Teal" : {
       "extractionState" : "manual"
     },
+    "The backup holds a timer. It will be there when you reopen Chrono, counting from when it started." : {
+      "extractionState" : "manual"
+    },
+    "The core window must start before it ends." : {
+      "extractionState" : "manual"
+    },
+    "The days don't add up to the weekly target." : {
+      "extractionState" : "manual"
+    },
+    "The end must be after the start." : {
+      "extractionState" : "manual"
+    },
     "The file at %@ couldn't be opened. Chrono didn't change it. Quit, then make a copy of the file before trying anything else." : {
+      "extractionState" : "manual"
+    },
+    "The file isn't a Chrono database." : {
+      "extractionState" : "manual"
+    },
+    "The file isn't a readable database." : {
+      "extractionState" : "manual"
+    },
+    "The file was made by a newer version of Chrono." : {
+      "extractionState" : "manual"
+    },
+    "The part of the day meant for deep work" : {
+      "extractionState" : "manual"
+    },
+    "The restore couldn't be applied, so your data is unchanged: %@" : {
+      "extractionState" : "manual"
+    },
+    "The same every day, or hours per day" : {
       "extractionState" : "manual"
     },
     "The theme applies until you quit. %@" : {
       "extractionState" : "manual"
     },
+    "The timer didn't change: %@" : {
+      "extractionState" : "manual"
+    },
+    "The timer that is running now will be replaced too." : {
+      "extractionState" : "manual"
+    },
+    "The title is too long." : {
+      "extractionState" : "manual"
+    },
+    "The weekly target must be between 0.5 and 112 hours." : {
+      "extractionState" : "manual"
+    },
     "Theme" : {
       "extractionState" : "manual"
     },
+    "This Quarter" : {
+      "extractionState" : "manual"
+    },
     "This Week" : {
+      "extractionState" : "manual"
+    },
+    "This can't be restored: %@" : {
+      "extractionState" : "manual"
+    },
+    "This can't be saved as it is." : {
+      "extractionState" : "manual"
+    },
+    "This removes its file from the backup folder." : {
+      "extractionState" : "manual"
+    },
+    "This session has already ended." : {
+      "extractionState" : "manual"
+    },
+    "Thuringia" : {
+      "extractionState" : "manual"
+    },
+    "Time Range" : {
+      "extractionState" : "manual"
+    },
+    "Time for a break" : {
       "extractionState" : "manual"
     },
     "Timeline" : {
@@ -371,10 +1562,52 @@
     "Timer" : {
       "extractionState" : "manual"
     },
+    "Timesheet" : {
+      "extractionState" : "manual"
+    },
+    "To" : {
+      "extractionState" : "manual"
+    },
+    "Today" : {
+      "extractionState" : "manual"
+    },
+    "Today's Focus" : {
+      "extractionState" : "manual"
+    },
+    "Today's Timeline" : {
+      "extractionState" : "manual"
+    },
     "Today, %@" : {
       "extractionState" : "manual"
     },
+    "Toggle timer" : {
+      "extractionState" : "manual"
+    },
     "Tokyo Night Storm" : {
+      "extractionState" : "manual"
+    },
+    "Too short to log" : {
+      "extractionState" : "manual"
+    },
+    "Total" : {
+      "extractionState" : "manual"
+    },
+    "Total Size" : {
+      "extractionState" : "manual"
+    },
+    "Total Tracked" : {
+      "extractionState" : "manual"
+    },
+    "Total breaks per day" : {
+      "extractionState" : "manual"
+    },
+    "Tracked" : {
+      "extractionState" : "manual"
+    },
+    "Tracked time by first tag" : {
+      "extractionState" : "manual"
+    },
+    "Tracked time per day against your daily target" : {
       "extractionState" : "manual"
     },
     "Type" : {
@@ -384,10 +1617,35 @@
     "Unarchive" : {
       "extractionState" : "manual"
     },
+    "Unsaved changes" : {
+      "extractionState" : "manual"
+    },
+    "Upcoming Observed Days" : {
+      "extractionState" : "manual"
+    },
+    "Updated %@" : {
+      "extractionState" : "manual"
+    },
+    "Updating holidays…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
     "Use letters, digits, - and _ only." : {
       "extractionState" : "manual"
     },
     "View" : {
+      "extractionState" : "manual"
+    },
+    "Week" : {
+      "extractionState" : "manual"
+    },
+    "Week %lld" : {
+      "extractionState" : "manual"
+    },
+    "Weekly" : {
+      "extractionState" : "manual"
+    },
+    "Weekly Metrics" : {
       "extractionState" : "manual"
     },
     "Weekly Progress" : {
@@ -399,16 +1657,85 @@
     "Weekly Target Cap" : {
       "extractionState" : "manual"
     },
+    "Weekly Target Hours" : {
+      "extractionState" : "manual"
+    },
     "Weekly Timeline" : {
+      "extractionState" : "manual"
+    },
+    "Welcome back" : {
+      "extractionState" : "manual"
+    },
+    "What are you working on right now?" : {
+      "extractionState" : "manual"
+    },
+    "What are you working on?" : {
+      "extractionState" : "manual"
+    },
+    "What the draft adds up to" : {
+      "extractionState" : "manual"
+    },
+    "Whole country" : {
+      "extractionState" : "manual"
+    },
+    "Wknd" : {
+      "extractionState" : "manual"
+    },
+    "Working days, required hours and how they spread over the week." : {
       "extractionState" : "manual"
     },
     "Workspace" : {
       "extractionState" : "manual"
     },
+    "Workweek & Capacity" : {
+      "extractionState" : "manual"
+    },
+    "YTD" : {
+      "extractionState" : "manual"
+    },
+    "Year to date" : {
+      "extractionState" : "manual"
+    },
+    "You were away %@ (%@–%@)." : {
+      "extractionState" : "manual"
+    },
+    "You worked %@ without a break of %@ or more." : {
+      "extractionState" : "manual"
+    },
+    "Your changes are still here. %@" : {
+      "extractionState" : "manual"
+    },
+    "Your data was restored. The data you had before is kept in the Replaced folder." : {
+      "extractionState" : "manual"
+    },
+    "adjust target" : {
+      "extractionState" : "manual"
+    },
+    "completed" : {
+      "extractionState" : "manual"
+    },
+    "hrs" : {
+      "extractionState" : "manual"
+    },
+    "macOS didn't accept this shortcut. Choose another." : {
+      "extractionState" : "manual"
+    },
     "of %@" : {
       "extractionState" : "manual"
     },
+    "per day" : {
+      "extractionState" : "manual"
+    },
+    "quick start" : {
+      "extractionState" : "manual"
+    },
     "untitled" : {
+      "extractionState" : "manual"
+    },
+    "vs. previous period" : {
+      "extractionState" : "manual"
+    },
+    "vs. same dates last year" : {
       "extractionState" : "manual"
     },
     "—" : {

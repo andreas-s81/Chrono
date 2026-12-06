@@ -32,6 +32,8 @@ struct SidebarView: View {
             }
         }
         .background(theme.colors.surfaceLow)
+        // One named container, so the split view's column wrapper holds a single named child (the audit exemption).
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(ShellAccessibilityID.sidebar)
     }
 
@@ -68,14 +70,15 @@ struct SidebarHeader: View {
     var body: some View {
         HStack(spacing: Spacing.md) {
             ChronoAppIcon(size: SidebarLayout.appIconSize)
+            // The icon is hidden, so the element is the name alone: one that spanned the icon too would be judged
+            // for contrast over the icon's pixels.
             Text(ShellStrings.appName)
                 .chronoFont(.bodyEmphasis)
                 .foregroundStyle(theme.colors.textPrimary)
+                .accessibilityIdentifier(ShellAccessibilityID.sidebarHeader)
         }
         .padding(.horizontal, Spacing.md)
         .padding(.bottom, Spacing.md)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(ShellAccessibilityID.sidebarHeader)
     }
 }
 

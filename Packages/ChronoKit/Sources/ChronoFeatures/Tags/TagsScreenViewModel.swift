@@ -137,9 +137,11 @@ public final class TagsScreenViewModel {
         }
     }
 
-    /// Brings the tag's card into view, clearing whatever would hide it (spec tags D14).
+    /// Brings the tag's card into view, clearing whatever would hide it: the filter and, for an archived tag, the
+    /// "Show Archived" switch (spec tags D14, command-palette D6).
     public func focus(_ id: Tag.ID) {
         query = ""
+        if allCards.first(where: { $0.tag.id == id })?.tag.isArchived == true { showsArchived = true }
         focusedTagID = id
     }
 

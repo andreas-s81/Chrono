@@ -18,6 +18,8 @@ struct FailingTagStore: TagStore {
 extension InMemoryStores {
     /// These fakes, except that every tag operation fails.
     var withFailingTags: Stores {
-        Stores(tags: FailingTagStore(), entries: entries, activeSession: activeSession, settings: settings)
+        Stores(
+            tags: FailingTagStore(), entries: entries, activeSession: activeSession, settings: settings,
+            targetOverrides: targetOverrides, holidays: holidays)
     }
 }

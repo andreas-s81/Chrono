@@ -15,6 +15,8 @@ struct ChronoApp: App {
             switch appDelegate.startup {
             case .ready(let dependencies):
                 RootView(model: dependencies.shell, content: ShellWiring.content(for: dependencies))
+                    .modifier(IdlePromptAlert(model: dependencies.schedule.idlePrompt))
+                    .modifier(TimerQuestionsAlert(model: dependencies.tracker.controls))
                     .environment(\.stores, dependencies.stores)
                     .environment(\.timeSource, dependencies.time)
             case .failed(let failure):
@@ -27,6 +29,6 @@ struct ChronoApp: App {
         .restorationBehavior(.disabled)
         .defaultSize(WindowLayout.defaultSize)
         .windowResizability(.contentMinSize)
-        .commands { ShellCommands(model: appDelegate.startup.shell) }
+        .commands { ShellCommands(model: appDelegate.startup.shell, opener: appDelegate.startup.opener) }
     }
 }

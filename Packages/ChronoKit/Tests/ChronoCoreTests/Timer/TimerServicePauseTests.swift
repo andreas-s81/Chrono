@@ -31,6 +31,17 @@ struct TimerServicePauseTests {
         #expect(next == ActiveSession(title: "", firstStartedAt: at(150)))
     }
 
+    @Test("A late answer keeps the work done since the return")
+    func lateAnswer() async throws {
+        let harness = try await ServiceHarness()
+        _ = try await harness.service.start(SessionDraft(title: "Focus"))
+        harness.clock.set(at(160))
+        let session = try await harness.service.removeIdle(from: at(120), until: at(150))
+        #expect(TimerRules.activeDuration(of: session, at: at(160)) == .hours(2) + .minutes(10))
+        let (_, next) = try await harness.service.splitAtIdle(from: at(155), resumingAt: at(158))
+        #expect(next.firstStartedAt == at(158))
+    }
+
     @Test("Criterion 9: a split with under a minute before the idle time keeps no entry")
     func splitTooShort() async throws {
         let harness = try await ServiceHarness()

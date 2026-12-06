@@ -1,0 +1,120 @@
+import ChronoCore
+import ChronoDesign
+import SwiftUI
+
+/// Weekly Timeline (spec timeline): the header, the grid or month with its legend, and the side column.
+public struct TimelineScreen: View {
+    private enum Layout {
+        static let sideWidth: CGFloat = 300
+        /// Below this the side column goes under the grid.
+        static let wideWidth: CGFloat = 860
+        static let stackedGridHeight: CGFloat = 520
+    }
+
+    @Environment(\.chronoTheme) private var theme
+    @Environment(\.locale) private var locale
+    @Bindable private var model: TimelineViewModel
+    @State private var isWide = true
+
+    public init(model: TimelineViewModel) {
+        self.model = model
+    }
+
+    public var body: some View {
+        VStack(spacing: Spacing.lg) {
+            TimelineHeader(model: model)
+            if isWide { sideBySide } else { stacked }
+        }
+        .padding(Spacing.xl)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onGeometryChange(for: Bool.self) {
+            $0.size.width >= Layout.wideWidth
+        } action: {
+            isWide = $0
+        }
+        .background(theme.colors.surfaceBase)
+        .background(TargetKeyMonitor { steps in Task { await model.adjustTarget(on: model.selectedDay, by: steps) } })
+        .task(id: model.range) { await model.follow() }
+        // The sheet goes with the screen; left open in the model it would block ⌘N and ⌘↩ with nothing to see.
+        .onDisappear { model.editor = nil }
+        .sheet(item: $model.editor) { editor in
+            EntryEditorSheet(model: editor, calendar: model.calendar, delete: deletion(of: editor))
+                .chronoTheme(theme)
+        }
+        .modifier(TimelineAlerts(model: model))
+    }
+
+    private var sideBySide: some View {
+        HStack(alignment: .top, spacing: Spacing.xl) {
+            main
+            ScrollViewReader { proxy in
+                ScrollView {
+                    TimelineSideColumn(model: model)
+                }
+                .scrollIndicators(.hidden)
+                // The inspector is the last card: a click on a block must not fill it out of sight.
+                .onChange(of: model.selection) {
+                    guard model.selection != nil else { return }
+                    proxy.scrollTo(TimelineAccessibilityID.inspector, anchor: .bottom)
+                }
+            }
+            .frame(width: Layout.sideWidth)
+        }
+    }
+
+    private var stacked: some View {
+        ScrollView {
+            VStack(spacing: Spacing.xl) {
+                main.frame(height: Layout.stackedGridHeight)
+                TimelineSideColumn(model: model)
+            }
+        }
+    }
+
+    private var main: some View {
+        VStack(spacing: Spacing.md) {
+            if model.scope == .month {
+                TimelineMonthGrid(model: model)
+            } else {
+                TimelineCanvas(model: model)
+            }
+            TimelineLegend(model: model)
+        }
+    }
+
+    private func deletion(of editor: EntryEditorViewModel) -> (() -> Void)? {
+        guard case .entry(let entry) = editor.mode else { return nil }
+        return { model.requestDelete(entry) }
+    }
+}
+
+/// Asking before a delete, and saying what went wrong.
+private struct TimelineAlerts: ViewModifier {
+    @Environment(\.locale) private var locale
+    @Bindable var model: TimelineViewModel
+
+    func body(content: Content) -> some View {
+        content
+            .alert(
+                TrackerViewStrings.deleteTitle,
+                isPresented: Binding(
+                    get: { model.pendingDeletion != nil }, set: { if !$0 { model.pendingDeletion = nil } }),
+                presenting: model.pendingDeletion
+            ) { entry in
+                Button(TrackerViewStrings.deleteEntry, role: .destructive) { Task { await model.delete(entry) } }
+                Button(TrackerStrings.cancel, role: .cancel) {}
+            } message: { entry in
+                Text(
+                    TrackerViewStrings.deleteMessage(
+                        entry.activeDuration.formatted(DurationFormat.compact.locale(locale))))
+            }
+            .alert(
+                ShellStrings.weeklyTimeline,
+                isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
+                presenting: model.failure
+            ) { _ in
+            } message: { failure in
+                Text(failure)
+            }
+    }
+}

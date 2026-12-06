@@ -24,26 +24,30 @@ public struct StatTile<Footer: View>: View {
     public var body: some View {
         ChronoCard {
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(title)
-                    .chronoFont(.caption)
-                    .foregroundStyle(theme.colors.textSecondary)
-                HStack(alignment: .firstTextBaseline) {
-                    Text(value)
-                        .chronoFont(.metric)
-                        .foregroundStyle(theme.colors.textPrimary)
-                    Spacer(minLength: Spacing.md)
-                    if let trailing {
-                        Text(trailing)
-                            .chronoFont(.monoCaption)
-                            .foregroundStyle(theme.colors.textMuted)
+                // The title and value are one element. The footer keeps its own (a progress indicator, a note): one
+                // element over the whole tile would hide those, and the contrast audit would judge them as text.
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text(title)
+                        .chronoFont(.caption)
+                        .foregroundStyle(theme.colors.textSecondary)
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(value)
+                            .chronoFont(.metric)
+                            .foregroundStyle(theme.colors.textPrimary)
+                        Spacer(minLength: Spacing.md)
+                        if let trailing {
+                            Text(trailing)
+                                .chronoFont(.monoCaption)
+                                .foregroundStyle(theme.colors.textMuted)
+                        }
                     }
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(accessibilityText)
+                .accessibilityAddTraits(.isStaticText)
                 footer
                     .padding(.top, Spacing.sm)
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(accessibilityText)
-            .accessibilityAddTraits(.isStaticText)
         }
     }
 }

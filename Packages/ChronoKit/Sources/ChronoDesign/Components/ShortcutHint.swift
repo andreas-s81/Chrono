@@ -8,10 +8,13 @@ public struct ShortcutHint: View {
     public let keys: String
     /// What the keys do.
     public let label: String
+    /// The label's colour; `textMuted` unless a lighter backdrop (the toolbar's) needs more contrast.
+    private let labelColor: Color?
 
-    public init(keys: String, label: String) {
+    public init(keys: String, label: String, labelColor: Color? = nil) {
         self.keys = keys
         self.label = label
+        self.labelColor = labelColor
     }
 
     /// What VoiceOver reads.
@@ -20,15 +23,16 @@ public struct ShortcutHint: View {
     }
 
     public var body: some View {
+        // Only the label is an element, and it speaks the keys too: an element that spanned the keycap as well would
+        // cover two backdrops, which the contrast audit cannot judge.
         HStack(spacing: Spacing.sm) {
             Keycap(keys)
+                .accessibilityHidden(true)
             Text(label)
                 .chronoFont(.caption)
-                .foregroundStyle(theme.colors.textMuted)
+                .foregroundStyle(labelColor ?? theme.colors.textMuted)
+                .accessibilityLabel(accessibilityText)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
-        .accessibilityAddTraits(.isStaticText)
     }
 }
 

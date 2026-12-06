@@ -26,7 +26,7 @@ enum TagsStrings {
     static var thisWeek: String { String(localized: "This Week", bundle: .module) }
     static var allTime: String { String(localized: "All-Time", bundle: .module) }
     static func entries(_ count: Int) -> String { String(localized: "\(count) entries", bundle: .module) }
-    static func of(_ total: String) -> String { String(localized: "of \(total)", bundle: .module) }
+    static func of(_ total: String) -> String { SharedStrings.of(total) }
     static var weeklyProgress: String { String(localized: "Weekly Progress", bundle: .module) }
     static var noTarget: String { String(localized: "No target", bundle: .module) }
     static var type: String { String(localized: "Type", bundle: .module) }
@@ -55,13 +55,13 @@ enum TagsStrings {
     static var nameField: String { String(localized: "Tag Name", bundle: .module) }
     static var colorField: String { String(localized: "Color Accent", bundle: .module) }
     static var targetField: String { String(localized: "Target Weekly Hours", bundle: .module) }
-    static var targetPrompt: String { String(localized: "None", bundle: .module) }
+    static var targetPrompt: String { SharedStrings.none }
     static var increaseTarget: String { String(localized: "Increase target", bundle: .module) }
     static var decreaseTarget: String { String(localized: "Decrease target", bundle: .module) }
     static var codeField: String { String(localized: "Short Code", bundle: .module) }
     static var summaryField: String { String(localized: "Description", bundle: .module) }
     static var optional: String { String(localized: "Optional", bundle: .module) }
-    static var cancel: String { String(localized: "Cancel", bundle: .module) }
+    static var cancel: String { SharedStrings.cancel }
     static var save: String { String(localized: "Save Tag", bundle: .module) }
     static var saveFailedTitle: String { String(localized: "Couldn't save the tag", bundle: .module) }
 
@@ -90,7 +90,7 @@ enum TagsStrings {
     static var filterLabel: String { String(localized: "Filter tags", bundle: .module) }
     static var filterPrompt: String { String(localized: "Filter tags…", bundle: .module) }
     static var showArchived: String { String(localized: "Show Archived", bundle: .module) }
-    static var viewModeLabel: String { String(localized: "View", bundle: .module) }
+    static var viewModeLabel: String { SharedStrings.view }
     static func viewMode(_ mode: TagsViewMode) -> String {
         switch mode {
         case .grid: String(localized: "Grid", bundle: .module)
@@ -99,14 +99,14 @@ enum TagsStrings {
     }
     static func noMatch(_ query: String) -> String { String(localized: "No tags match “\(query)”.", bundle: .module) }
     static var clearFilter: String { String(localized: "Clear Filter", bundle: .module) }
-    static var weeklyTarget: String { String(localized: "Weekly Target", bundle: .module) }
+    static var weeklyTarget: String { SharedStrings.weeklyTarget }
     static var allTimeLogged: String { String(localized: "All-Time Logged", bundle: .module) }
     /// A table cell with no value.
-    static var none: String { String(localized: "—", bundle: .module) }
+    static var none: String { SharedStrings.noValue }
 
     // Actions.
-    static var start: String { String(localized: "Start", bundle: .module) }
-    static var recording: String { String(localized: "Recording", bundle: .module) }
+    static var start: String { SharedStrings.start }
+    static var recording: String { SharedStrings.recording }
     static func startTag(_ name: String) -> String { String(localized: "Start #\(name)", bundle: .module) }
     static func recordingTag(_ name: String) -> String { String(localized: "Recording #\(name)", bundle: .module) }
     static func tagActions(_ name: String) -> String { String(localized: "Actions for #\(name)", bundle: .module) }

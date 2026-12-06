@@ -4,14 +4,19 @@ import SwiftUI
 /// A menu item for an action another module carries out. Disabled until that module registers a handler, and
 /// always disabled with no model (failed startup).
 struct ActionMenuItem: View {
+    @Environment(\.openWindow) private var openWindow
     let model: RootViewModel?
     let action: ShellAction
 
     var body: some View {
-        Button(model?.title(for: action) ?? action.title) { model?.perform(action) }
-            .keyboardShortcut(action.shortcut)
-            .disabled(!(model?.isEnabled(action) ?? false))
-            .accessibilityHint(action.accessibilityHint ?? "")
+        Button(model?.title(for: action) ?? action.title) {
+            // What the action shows must be visible: bring back a closed window first.
+            if action.showsWindow { openWindow(id: ShellCommands.mainWindowID) }
+            model?.perform(action)
+        }
+        .keyboardShortcut(action.shortcut)
+        .disabled(!(model?.isEnabled(action) ?? false))
+        .accessibilityHint(action.accessibilityHint ?? "")
     }
 }
 

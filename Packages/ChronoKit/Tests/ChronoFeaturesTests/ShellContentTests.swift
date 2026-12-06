@@ -49,5 +49,6 @@ struct ShellContentTests {
         #expect(content.leadingIndicators[.tracker] != nil)
         #expect(content.quickStartHint != nil)
         #expect(ShellContent().quickStartHint == nil)
+        #expect(ShellContent().sheet == nil)
     }
 }

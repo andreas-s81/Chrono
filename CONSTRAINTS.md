@@ -77,20 +77,27 @@ launch the app through the XCUITest runner, and macOS may ask for Accessibility 
 
 ## Measured, not yet enforced
 
-| Metric | Today (2026-12-05, after tags) | Direction | Why not enforced |
+| Metric | Today (2026-12-06, after command-palette) | Direction | Why not enforced |
 |--------|-------------------|-----------|------------------|
-| `ChronoCore` line coverage | 97.5% (1025/1051) | must not fall below 95% | enforced through the target above; listed here so the actual value is on record |
-| `ChronoData` line coverage | 99.2% (841/848) | must not fall below 95% | same |
-| `ChronoFeatures` line coverage | 89.4% (2423/2711) | — (view-model files are gated instead: "Coverage view models") | A view's line coverage says little about whether it is right (decided 2026-12-05). Fell from 99.2% with app-shell: `ShellCommands` (menu commands) runs only inside the app and is covered by UI flows 2–4, not unit tests |
-| `ChronoDesign` line coverage | 94.9% (1681/1772) | must not fall | Spec sets no number; the views are covered by drawing the gallery in both themes |
-| `ChronoSystem` line coverage | 100% (31/31) | — | the day-change adapter so far |
-| Unit test count | 473 tests in 85 suites | must not fall | counted across all 4 test targets; the floor guard catches removals per file |
+| `ChronoCore` line coverage | 97.5% (4011/4112) | must not fall below 95% | enforced through the target above; listed here so the actual value is on record |
+| `ChronoData` line coverage | 97.8% (1345/1375) | must not fall below 95% | same |
+| `ChronoFeatures` line coverage | 88.4% (12689/14362) | — (view-model files are gated instead: "Coverage view models") | A view's line coverage says little about whether it is right (decided 2026-12-05). Fell from 99.2% with app-shell: `ShellCommands` (menu commands) runs only inside the app and is covered by UI flows 2–4, not unit tests |
+| `ChronoDesign` line coverage | 95.1% (1775/1867) | must not fall | Spec sets no number; the views are covered by drawing the gallery in both themes |
+| `ChronoSystem` line coverage | 64.4% (311/483) | — | the lines that call macOS only run inside the app: the notification system (`SystemNotificationClient`), and since menu-bar the status item, panel and global shortcut adapters |
+| Unit test count | 867 tests in 157 suites | must not fall | counted across all 5 test targets; the floor guard catches removals per file |
 | Timer command on GRDB, session with 1,000 pauses | 16 ms (slowest of 7 commands, on disk) | must stay under 50 ms | asserted by `TimerPerformanceTests` (spec timer-core criterion 14); listed so the margin is on record |
 | 1-year fetch, 10,000 entries with 3 pauses each | 78 ms | must stay under 150 ms | asserted by `TimerPerformanceTests` (criterion 14, second point); same |
 | `totals(startingIn: nil)`, 10,000 entries and 50 tags | 9 ms | must stay under 50 ms | asserted by `PerformanceTests` (tags criterion 10) |
 | Data the tags screen reads first, same database | 10 ms | must stay under 100 ms | asserted by `PerformanceTests`; stands in for "cards within 100 ms of ⌘4", drawing not instrumented |
+| A year of daily targets, 50 overrides and two years of holidays | 2 ms | must stay under 20 ms | asserted by `SchedulePerformanceTests` (schedule criterion 12) |
+| The tracker's day (63 rows) in about 10,000 entries | 5 ms | must stay under 100 ms | asserted by `PerformanceTests` (tracker criterion 11) |
+| A week (98 blocks) and a month (434 blocks) of the timeline in 10,000 entries | 7 ms and 11 ms | must stay under 100 ms and 150 ms | asserted by `PerformanceTests` (timeline criterion 10) |
+| What the analytics screen loads for 90 days and for the year to date (fetch, aggregates, one report), 10,000 entries over two years | 45 ms and 52 ms | must stay under 150 ms and 250 ms | asserted by `PerformanceTests` (analytics criterion 8); the 366 day streak lookback means every range loads about a year of entries |
+| A snapshot of 10,000 entries (5 MB, on disk) and their JSON export | 19 ms and 93 ms | must stay under 1 s each | asserted by `PortabilityPerformanceTests` (data-portability criterion 8) |
+| What the command palette reads from GRDB when it opens (10,000 entries, 50 tags) | 68 ms | must stay under 150 ms | asserted by `PerformanceTests` (command-palette criterion 5) |
+| Indexing those entries (main actor) and the slowest keystroke (a query that matches nothing) | 51 ms and 14 ms | must stay under 150 ms and 50 ms | asserted by `PalettePerformanceTests` |
 | check-fast wall time | 1s | must stay under 5s | anything slower leaves the edit loop |
-| UI smoke flows | 5 (launch, navigation, theme, window close and reopen, tags) | grows to ≤ 10 | spec caps the flow count; the floor guard catches removals |
+| UI smoke flows | 10 (launch and menu-bar panel, navigation, theme, window close and reopen, tags, schedule, tracker, timeline, portability, palette); analytics extends navigation | grows to ≤ 10 | spec caps the flow count; the floor guard catches removals |
 | check-full wall time | 66s warm | — | recorded for comparison; no budget (decided 2026-12-05) |
 
 `make coverage` prints all of these. Update this table when a number moves and stays moved. Today is a record, not a bar: `make floor` reports it only when it leaves its Direction column's bound or, with no bound, moves against that direction.

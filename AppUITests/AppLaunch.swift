@@ -5,11 +5,12 @@ import XCTest
 /// window closed can't stop the next launch from showing it.
 enum AppLaunch {
     @MainActor
-    static func launch() -> XCUIApplication {
+    static func launch(_ extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-ChronoInMemoryStore", "YES", "-shell.lastRoute", "tracker", "-ApplePersistenceIgnoreState", "YES",
         ]
+        app.launchArguments += extraArguments
         app.launch()
         return app
     }

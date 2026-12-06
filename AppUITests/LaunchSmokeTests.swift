@@ -1,16 +1,28 @@
 import XCTest
 
-/// Smoke test: Chrono launches into its main window. `AppLaunch` uses the in-memory store, so UI tests
+/// Smoke test: Chrono launches into its main window, and into the menu-bar panel when asked to open it. `AppLaunch` uses the in-memory store, so UI tests
 /// never touch real user data.
 final class LaunchSmokeTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
 
+    /// XCUITest cannot see the app's own status item, so the app opens the menu-bar panel at launch when asked
+    /// (in-memory only; spec menu-bar D13, D16). The panel passes the accessibility audit, and Open Full Window
+    /// closes it and shows the window. Clicking the window to close it first would close the panel too (a click
+    /// elsewhere does), so the closed-window case stays with the Window menu and ⌘2 flow and the manual checks.
     @MainActor
-    func testLaunchShowsMainWindowTitledChrono() {
-        let app = AppLaunch.launch()
+    func testLaunchShowsMainWindowTitledChrono() throws {
+        let app = AppLaunch.launch([
+            "-ChronoOpenMenuBarPanel", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        ])
 
         XCTAssertTrue(app.windows["Chrono"].waitForExistence(timeout: 10))
+        let openWindow = app.element("menubar.openWindow")
+        XCTAssertTrue(openWindow.waitForExistence(timeout: 10), "the panel is open")
+        try app.auditAccessibility()
+        openWindow.click()
+        XCTAssertTrue(openWindow.waitForNonExistence(timeout: 5), "Open Full Window closes the panel")
+        XCTAssertTrue(app.windows["Chrono"].exists, "and shows the window")
     }
 }

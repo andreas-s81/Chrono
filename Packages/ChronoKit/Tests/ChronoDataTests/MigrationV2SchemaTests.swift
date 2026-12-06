@@ -4,7 +4,7 @@ import Testing
 @testable import ChronoData
 
 /// Every column of the latest schema as `name TYPE[ NOT NULL][ DEFAULT x][ PK]`, from spec/SPEC-persistence.md (v1)
-/// changed by spec/SPEC-timer-core.md "Schema v2" and spec/SPEC-tags.md "Schema v3".
+/// changed by spec/SPEC-timer-core.md "Schema v2", spec/SPEC-tags.md "Schema v3" and spec/SPEC-schedule.md "Schema v4".
 private let expectedColumns: [String: [String]] = [
     "tag": [
         "id TEXT NOT NULL PK", "name TEXT NOT NULL", "colorHex TEXT NOT NULL", "sortOrder INTEGER NOT NULL",
@@ -30,11 +30,18 @@ private let expectedColumns: [String: [String]] = [
         "endedAt DATETIME NOT NULL", "kind TEXT NOT NULL",
     ],
     "setting": ["key TEXT NOT NULL PK", "value TEXT NOT NULL"],
+    "targetOverride": ["day TEXT NOT NULL PK", "targetSeconds INTEGER NOT NULL"],
+    "holidayCountry": ["code TEXT NOT NULL PK", "name TEXT NOT NULL"],
+    "holidayYear": ["countryCode TEXT NOT NULL PK", "year INTEGER NOT NULL PK", "fetchedAt DATETIME NOT NULL"],
+    "publicHoliday": [
+        "countryCode TEXT NOT NULL", "year INTEGER NOT NULL", "day TEXT NOT NULL", "localName TEXT NOT NULL",
+        "name TEXT NOT NULL", "subdivisionCodes TEXT",
+    ],
 ]
 
 private let expectedIndexes: Set<String> = [
     "timeEntry_startedAt", "timeEntry_endedAt", "timeEntryTag_tagId", "timeEntryPause_start",
-    "activeSessionPause_start", "tag_shortCode",
+    "activeSessionPause_start", "tag_shortCode", "publicHoliday_country_day",
 ]
 
 private let expectedForeignKeys: Set<String> = [
@@ -43,6 +50,8 @@ private let expectedForeignKeys: Set<String> = [
     "timeEntryPause.entryId -> timeEntry.id ON DELETE CASCADE",
     "activeSessionTag.tagId -> tag.id ON DELETE CASCADE",
     "activeSessionPause.sessionId -> activeSession.id ON DELETE CASCADE",
+    "publicHoliday.countryCode -> holidayYear.countryCode ON DELETE CASCADE",
+    "publicHoliday.year -> holidayYear.year ON DELETE CASCADE",
 ]
 
 @Suite("Migration v2: schema")

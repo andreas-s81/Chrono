@@ -15,6 +15,8 @@ public struct ShellContent {
     public var leadingIndicators: [ShellRoute: () -> AnyView] = [:]
     /// The toolbar's ⌥Space quick-start hint (`menu-bar`).
     public var quickStartHint: (() -> AnyView)?
+    /// One sheet over the window, shown while its module says so (`command-palette`).
+    public var sheet: ShellSheet?
 
     public init() {}
 
@@ -26,6 +28,25 @@ public struct ShellContent {
             + [.projectsHeader] + (projectsList == nil ? [] : [.projectsList])
             + [.overline(.preferences)] + preferences
             + (sidebarFooter == nil ? [] : [.footer])
+    }
+}
+
+/// A sheet that a module presents over the main window. The shell asks `isPresented`, tells the module through
+/// `setPresented` when the system closes it, and calls `onDismiss` once it has finished closing.
+public struct ShellSheet {
+    public var isPresented: @MainActor () -> Bool
+    public var setPresented: @MainActor (Bool) -> Void
+    public var onDismiss: @MainActor () -> Void
+    public var content: @MainActor () -> AnyView
+
+    public init(
+        isPresented: @escaping @MainActor () -> Bool, setPresented: @escaping @MainActor (Bool) -> Void,
+        onDismiss: @escaping @MainActor () -> Void, content: @escaping @MainActor () -> AnyView
+    ) {
+        self.isPresented = isPresented
+        self.setPresented = setPresented
+        self.onDismiss = onDismiss
+        self.content = content
     }
 }
 

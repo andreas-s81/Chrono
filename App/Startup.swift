@@ -14,25 +14,22 @@ enum Startup {
     static func open(_ configuration: AppConfiguration) -> Startup {
         let time = SystemTimeSource()
         do {
-            let database =
-                configuration.usesInMemoryStore
-                ? try AppDatabase.inMemory()
-                : try AppDatabase.onDisk(at: databaseURL())
-            let stores = database.stores(time: time)
-            let defaults = userDefaults(configuration)
-            let shell = RootViewModel(settings: stores.settings, defaults: defaults)
-            let days = SystemDayChangeSource()
-            // One timer for the whole app: every screen that starts or stops a session goes through it.
-            let timer = TimerService(activeSession: stores.activeSession, time: time)
-            let tags = TagsDependencies(
-                screen: TagsScreenViewModel(
-                    stores: stores, timer: timer, days: days, time: time, calendar: .autoupdatingCurrent,
-                    defaults: defaults),
-                sidebar: TagsSidebarViewModel(stores: stores, days: days, time: time, calendar: .autoupdatingCurrent))
-            ShellWiring.registerActions(shell: shell, tags: tags)
+            let database: AppDatabase
+            let folders: BackupFolders
+            var notice: RestoreNotice?
+            if configuration.usesInMemoryStore {
+                database = try AppDatabase.inMemory()
+                folders = BackupFolders.inMemory()
+            } else {
+                let url = try databaseURL()
+                // A staged restore is applied before anything opens the database (spec data-portability D6).
+                notice = PortabilityWiring.notice(for: PendingRestore.apply(beside: url, now: time.now))
+                database = try AppDatabase.onDisk(at: url)
+                folders = BackupFolders.onDisk(beside: url)
+            }
             return .ready(
-                AppDependencies(
-                    database: database, stores: stores, time: time, shell: shell, timer: timer, tags: tags))
+                assemble(
+                    database: database, time: time, configuration: configuration, folders: folders, notice: notice))
         } catch let PersistenceError.storageUnavailable(path, underlying) {
             return .failed(StartupFailure(path: path, underlying: underlying))
         } catch {
@@ -40,11 +37,59 @@ enum Startup {
         }
     }
 
+    /// Builds every module over the opened database.
+    @MainActor
+    private static func assemble(
+        database: AppDatabase, time: any TimeSource, configuration: AppConfiguration, folders: BackupFolders,
+        notice: RestoreNotice?
+    ) -> AppDependencies {
+        let stores = database.stores(time: time)
+        let defaults = userDefaults(configuration)
+        let shell = RootViewModel(settings: stores.settings, defaults: defaults)
+        let days = SystemDayChangeSource()
+        let calendar = Calendar.autoupdatingCurrent
+        // One timer for the whole app: every screen that starts or stops a session goes through it.
+        let timer = TimerService(activeSession: stores.activeSession, time: time)
+        let tags = TagsDependencies(
+            screen: TagsScreenViewModel(
+                stores: stores, timer: timer, days: days, time: time, calendar: calendar, defaults: defaults),
+            sidebar: TagsSidebarViewModel(stores: stores, days: days, time: time, calendar: calendar))
+        let schedule = ScheduleWiring(
+            stores: stores, timer: timer, time: time, days: days, calendar: calendar,
+            usesFakes: configuration.usesInMemoryStore
+        ).make()
+        let tracker = TrackerWiring(stores: stores, timer: timer, time: time, days: days, calendar: calendar)
+            .make(shell: shell)
+        if let minutes = configuration.seedSessionMinutes {
+            TrackerWiring.seed(minutes: minutes, stores: stores, time: time)
+        }
+        let timeline = TimelineWiring.make(stores: stores, tracker: tracker, calendar: calendar, defaults: defaults)
+        let palette = PaletteWiring.make(stores: stores, shell: shell, tags: tags, tracker: tracker)
+        ShellWiring.registerActions(shell: shell, tags: tags, palette: palette)
+        let analytics = AnalyticsWiring.make(stores: stores, days: days, time: time, calendar: calendar)
+        let portability = PortabilityWiring.make(
+            database: database, stores: stores, time: time, calendar: calendar, folders: folders, notice: notice)
+        let menuBar = MenuBarModule(
+            dependencies: MenuBarSources(
+                stores: stores, timer: timer, time: time, days: days, calendar: calendar, shell: shell),
+            usesFakes: configuration.usesInMemoryStore, opensPanelAtLaunch: configuration.opensMenuBarPanel)
+        return AppDependencies(
+            database: database, stores: stores, time: time, shell: shell, timer: timer, tags: tags,
+            schedule: schedule, tracker: tracker, timeline: timeline, analytics: analytics,
+            menuBar: menuBar, portability: portability, palette: palette)
+    }
+
     /// The window and menu state, shared by `RootView` and `ShellCommands`. `nil` when startup failed, which
     /// disables every Chrono command.
     var shell: RootViewModel? {
         guard case .ready(let dependencies) = self else { return nil }
         return dependencies.shell
+    }
+
+    /// For the app's commands: where they leave the `openWindow` action.
+    var opener: MainWindowOpener? {
+        guard case .ready(let dependencies) = self else { return nil }
+        return dependencies.menuBar.opener
     }
 
     /// The app's defaults, for window and UI state. An in-memory launch (UI tests) gets a suite of its own,
@@ -76,6 +121,13 @@ struct AppDependencies {
     let shell: RootViewModel
     let timer: TimerService
     let tags: TagsDependencies
+    let schedule: ScheduleDependencies
+    let tracker: TrackerDependencies
+    let timeline: TimelineViewModel
+    let analytics: AnalyticsViewModel
+    let menuBar: MenuBarModule
+    let portability: PortabilityDependencies
+    let palette: CommandPaletteViewModel
 }
 
 /// The tags module's view models. One instance each, so their state survives the views being redrawn.

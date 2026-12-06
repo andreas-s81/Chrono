@@ -17,7 +17,40 @@ enum ShellWiring {
         content.projectsList = {
             AnyView(TagsSidebarList(model: tags.sidebar, actions: actions))
         }
+        let schedule = dependencies.schedule
+        let shortcut = dependencies.menuBar.shortcut
+        content.screens[.schedule] = {
+            AnyView(
+                ScheduleScreen(model: schedule.screen, title: ShellRoute.schedule.screenTitle) {
+                    QuickStartCard(model: shortcut)
+                })
+        }
+        content.sidebarFooter = { AnyView(FocusTargetCard(model: schedule.focusTarget)) }
+        addWorkspaceScreens(to: &content, dependencies)
+        content.sheet = PaletteWiring.sheet(for: dependencies.palette)
+        let controls = dependencies.tracker.controls
+        content.leadingIndicators[.tracker] = { AnyView(RecordingDot(model: controls)) }
+        content.quickStartHint = { AnyView(QuickStartHint(model: shortcut, controls: controls)) }
         return content
+    }
+
+    /// The Workspace and Preferences screens of the modules built after the tags screen.
+    private static func addWorkspaceScreens(to content: inout ShellContent, _ dependencies: AppDependencies) {
+        let tracker = dependencies.tracker
+        let shell = dependencies.shell
+        content.screens[.tracker] = {
+            AnyView(TrackerScreen(model: tracker.screen) { shell.select(.portability) })
+        }
+        let timeline = dependencies.timeline
+        content.screens[.timeline] = { AnyView(TimelineScreen(model: timeline)) }
+        let analytics = dependencies.analytics
+        content.screens[.analytics] = {
+            AnyView(AnalyticsScreen(model: analytics, copyToPasteboard: AnalyticsWiring.copyToPasteboard))
+        }
+        let portability = dependencies.portability
+        content.screens[.portability] = {
+            AnyView(PortabilityScreen(model: portability.model, reveal: portability.reveal))
+        }
     }
 
     /// What a sidebar tag row does (spec tags D14).
@@ -36,10 +69,12 @@ enum ShellWiring {
     }
 
     /// Registers the modules' handlers for the shell's menu actions (spec app-shell "Action registry").
-    static func registerActions(shell: RootViewModel, tags: TagsDependencies) {
-        // ⌘T and the sidebar `+`: open the create sheet on the tags screen (spec tags criterion 8).
+    static func registerActions(shell: RootViewModel, tags: TagsDependencies, palette: CommandPaletteViewModel) {
+        // ⌘T and the sidebar `+`: open the create sheet on the tags screen (spec tags criterion 8). It does
+        // nothing while the command palette is open (command-palette D1).
         shell.register(
             ShellActionHandler(isEnabled: true) { [weak shell] in
+                guard !palette.isPresented else { return }
                 shell?.select(.tags)
                 tags.screen.presentCreate()
             },

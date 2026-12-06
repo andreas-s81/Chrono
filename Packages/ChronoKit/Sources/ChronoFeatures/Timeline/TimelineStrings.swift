@@ -1,0 +1,75 @@
+import ChronoCore
+import Foundation
+
+/// The words of the timeline (NFR MN5).
+enum TimelineStrings {
+    static func loadFailed(_ reason: String) -> String {
+        String(localized: "Couldn't load the timeline: \(reason)", bundle: .module)
+    }
+    static func targetFailed(_ reason: String) -> String {
+        String(localized: "Couldn't change the target: \(reason)", bundle: .module)
+    }
+
+    static var presetReview: String { String(localized: "Review", bundle: .module) }
+    static var presetAudit: String { String(localized: "Audit", bundle: .module) }
+    static var presetSync: String { String(localized: "Sync", bundle: .module) }
+    static var presetDocs: String { String(localized: "Docs", bundle: .module) }
+    /// "+45m Review": no words of its own to translate.
+    static func preset(_ length: String, _ title: String) -> String {
+        ["+" + length, title].joined(separator: " ")
+    }
+
+    static func scope(_ scope: TimelineScope) -> String {
+        switch scope {
+        case .day: String(localized: "Day", bundle: .module)
+        case .week: String(localized: "Week", bundle: .module)
+        case .month: String(localized: "Month", bundle: .module)
+        }
+    }
+    static var today: String { String(localized: "Today", bundle: .module) }
+    static var previous: String { String(localized: "Previous", bundle: .module) }
+    static var next: String { String(localized: "Next", bundle: .module) }
+    static var addEntry: String { String(localized: "Add Entry", bundle: .module) }
+    static var gridSize: String { String(localized: "Grid size", bundle: .module) }
+    static var live: String { String(localized: "Live", bundle: .module) }
+    static var logTime: String { String(localized: "Log Time", bundle: .module) }
+    static var weekend: String { String(localized: "Wknd", bundle: .module) }
+    static var showWeekend: String { String(localized: "Show Weekend", bundle: .module) }
+    static var hideWeekend: String { String(localized: "Hide Weekend", bundle: .module) }
+    static var overlapsAnother: String { String(localized: "Overlaps another entry", bundle: .module) }
+    static func overlapsWith(_ names: String) -> String {
+        String(localized: "Overlaps with \(names)", bundle: .module)
+    }
+
+    static var weeklyMetrics: String { String(localized: "Weekly Metrics", bundle: .module) }
+    static func versusLastWeek(_ delta: String) -> String {
+        String(localized: "\(delta) vs last week", bundle: .module)
+    }
+    static func averagePerDay(_ hours: String) -> String {
+        String(localized: "Average per working day: \(hours)", bundle: .module)
+    }
+    static var hoursPerDay: String { String(localized: "Hours per day", bundle: .module) }
+    /// "Monday, December 7: 4.5h logged", one day of the chart read aloud.
+    static func spokenDayHours(_ day: String, _ hours: String) -> String {
+        String(localized: "\(day): \(hours) logged", bundle: .module)
+    }
+    static var dailyBreakdown: String { String(localized: "Daily Breakdown", bundle: .module) }
+    static var adjustKeys: String { "⌥±" }
+    static var adjust: String { String(localized: "adjust target", bundle: .module) }
+    static func lowerTarget(_ day: String) -> String {
+        String(localized: "Lower the target of \(day)", bundle: .module)
+    }
+    static func raiseTarget(_ day: String) -> String {
+        String(localized: "Raise the target of \(day)", bundle: .module)
+    }
+    static func resetTarget(_ day: String) -> String {
+        String(localized: "Reset the target of \(day)", bundle: .module)
+    }
+
+    static var inspectHint: String { String(localized: "Click any block to inspect details", bundle: .module) }
+    static var selectedEntry: String { String(localized: "Selected Entry", bundle: .module) }
+    static var timeRange: String { String(localized: "Time Range", bundle: .module) }
+    static var duration: String { String(localized: "Duration", bundle: .module) }
+    static var duplicate: String { String(localized: "Duplicate", bundle: .module) }
+    static var targetReached: String { String(localized: "Target reached", bundle: .module) }
+}

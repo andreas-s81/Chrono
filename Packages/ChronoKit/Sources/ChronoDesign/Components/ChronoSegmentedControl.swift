@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A row of segments with one selected in `accentPrimary` (`15m · 30m · 60m`, `7D · 30D · 90D · YTD`).
-/// Click a segment, or focus the control and use ← and →. VoiceOver sees a standard picker.
+/// Click a segment, or focus the control and use ← and →. VoiceOver sees a labelled group of buttons, one selected.
 public struct ChronoSegmentedControl<Option: Hashable>: View {
     @Environment(\.chronoTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -48,11 +48,10 @@ public struct ChronoSegmentedControl<Option: Hashable>: View {
         .focusEffectDisabled()
         .onKeyPress(.leftArrow) { select(Self.moved(selection, by: -1, in: options)) }
         .onKeyPress(.rightArrow) { select(Self.moved(selection, by: 1, in: options)) }
-        .accessibilityRepresentation {
-            Picker(label, selection: $selection) {
-                ForEach(options, id: \.self) { Text(title($0)).tag($0) }
-            }
-        }
+        // The segments are buttons that say which is chosen, in a labelled group. (A picker standing in for them put
+        // its own radio buttons where the drawn ones are not, so a click on one landed on another.)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label)
     }
 
     private func segment(_ option: Option) -> some View {
@@ -75,6 +74,7 @@ public struct ChronoSegmentedControl<Option: Hashable>: View {
         }
         .buttonStyle(.plain)
         .focusable(false)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func select(_ option: Option) -> KeyPress.Result {

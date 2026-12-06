@@ -20,4 +20,24 @@ struct AppConfigurationTests {
         let configuration = AppConfiguration(arguments: ["/path/Chrono", "-ChronoInMemoryStore"] + trailing)
         #expect(configuration.usesInMemoryStore == false)
     }
+
+    @Test("A session is seeded only into the in-memory store (spec tracker)")
+    func seed() {
+        let seed = ["-ChronoSeedSessionMinutes", "5"]
+        let memory = ["-ChronoInMemoryStore", "YES"]
+        #expect(AppConfiguration(arguments: memory + seed).seedSessionMinutes == 5)
+        #expect(AppConfiguration(arguments: seed).seedSessionMinutes == nil)
+        #expect(AppConfiguration(arguments: memory).seedSessionMinutes == nil)
+        #expect(AppConfiguration(arguments: memory + ["-ChronoSeedSessionMinutes", "0"]).seedSessionMinutes == nil)
+        #expect(AppConfiguration(arguments: memory + ["-ChronoSeedSessionMinutes"]).seedSessionMinutes == nil)
+    }
+
+    @Test("The menu-bar panel opens at launch only for the in-memory store (spec menu-bar)")
+    func opensMenuBarPanel() {
+        let open = ["-ChronoOpenMenuBarPanel", "YES"]
+        let memory = ["-ChronoInMemoryStore", "YES"]
+        #expect(AppConfiguration(arguments: memory + open).opensMenuBarPanel)
+        #expect(AppConfiguration(arguments: open).opensMenuBarPanel == false)
+        #expect(AppConfiguration(arguments: memory).opensMenuBarPanel == false)
+    }
 }

@@ -1,0 +1,21 @@
+import ChronoCore
+
+/// Accessibility identifiers of the schedule module (NFR MN4), for UI tests.
+public enum ScheduleAccessibilityID {
+    public static let save = "schedule.save"
+    public static let reset = "schedule.reset"
+    public static let unsaved = "schedule.unsaved"
+    public static func day(_ day: Weekday) -> String { "schedule.day.\(day)" }
+    public static func preset(_ target: Duration) -> String { "schedule.preset.\(target.wholeMinutes)" }
+    public static let weeklyValue = "schedule.weekly.value"
+    public static let distribution = "schedule.distribution"
+    public static let coreWindow = "schedule.coreWindow"
+    public static let automation = "schedule.automation"
+    public static let country = "schedule.country"
+    public static func countryRow(_ code: String) -> String { "schedule.country.\(code)" }
+    public static let countrySearch = "schedule.country.search"
+    public static let region = "schedule.region"
+    public static let adjustQuota = "schedule.adjustQuota"
+    public static let holidayStatus = "schedule.holidays.status"
+    public static let footer = "schedule.footer"
+}

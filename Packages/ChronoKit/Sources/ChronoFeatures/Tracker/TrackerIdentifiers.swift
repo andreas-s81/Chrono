@@ -1,0 +1,50 @@
+/// Accessibility identifiers of the tracker (NFR MN4), for UI tests.
+public enum TrackerAccessibilityID {
+    public static let clock = "tracker.clock"
+    public static let status = "tracker.status"
+    public static let title = "tracker.title"
+    public static let clearTitle = "tracker.title.clear"
+    public static let toggle = "tracker.toggle"
+    public static let log = "tracker.log"
+    public static let sessionMenu = "tracker.session.menu"
+    public static let addTag = "tracker.addTag"
+    public static let tagSearch = "tracker.tagSearch"
+    public static func tagChip(_ name: String) -> String { "tracker.chip.\(name)" }
+    public static func filter(_ name: String) -> String { "tracker.filter.\(name)" }
+    public static let filterAll = "tracker.filter.all"
+    public static let export = "tracker.export"
+    public static let row = "tracker.row"
+    public static let resumeRow = "tracker.row.resume"
+    public static let editRow = "tracker.row.edit"
+    public static let rowMenu = "tracker.row.menu"
+    public static let editorTitle = "tracker.editor.title"
+    public static let editorSave = "tracker.editor.save"
+    public static let editorCancel = "tracker.editor.cancel"
+    public static let editorStart = "tracker.editor.start"
+    public static let editorEnd = "tracker.editor.end"
+    public static let editorNotes = "tracker.editor.notes"
+    public static let editorAddPause = "tracker.editor.addPause"
+}
+
+/// The tracker's SF Symbols (NFR MN4).
+enum TrackerSymbol {
+    static let pause = "pause.fill"
+    static let play = "play.fill"
+    static let log = "stop.circle"
+    static let focus = "square.and.pencil"
+    static let clear = "xmark.circle.fill"
+    static let add = "plus"
+    static let check = "checkmark"
+    static let resume = "arrow.counterclockwise"
+    static let edit = "pencil"
+    static let more = "ellipsis"
+    static let export = "square.and.arrow.down"
+    static let logged = "hourglass"
+    static let sessions = "viewfinder"
+    static let up = "arrow.up.right"
+    static let down = "arrow.down.right"
+    static let morning = "sun.max"
+    static let afternoon = "sun.haze"
+    static let evening = "moon.stars"
+    static let remove = "minus.circle"
+}

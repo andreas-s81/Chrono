@@ -1,0 +1,86 @@
+import ChronoCore
+import Foundation
+import Observation
+
+/// The sidebar footer (spec schedule D21, D22): today's logged time against today's target.
+@MainActor
+@Observable
+public final class FocusTargetViewModel {
+    private var entries: [TimeEntry] = []
+    private var session: ActiveSession?
+    /// Today's target; zero on a day off.
+    public private(set) var target = Duration.zero
+
+    private let stores: Stores
+    private let targets: DailyTargetService
+    private let days: any DayChangeSource
+    private let time: any TimeSource
+    private let calendar: Calendar
+
+    public init(
+        stores: Stores, targets: DailyTargetService, days: any DayChangeSource, time: any TimeSource,
+        calendar: Calendar
+    ) {
+        self.stores = stores
+        self.targets = targets
+        self.days = days
+        self.time = time
+        self.calendar = calendar
+    }
+
+    /// While this is true the card redraws once a minute.
+    public var isRunning: Bool { session?.isRunning ?? false }
+
+    public var logged: Duration {
+        LoggedTime.today(entries: entries, session: session, at: time.now, calendar: calendar)
+    }
+
+    /// Logged over target, for a progress bar; zero on a day off.
+    public var fraction: Double {
+        target > .zero ? logged / target : 0
+    }
+
+    /// "6h 40m / 8h", or "6h 40m / day off".
+    public func value(locale: Locale) -> String {
+        let style = DurationFormat.compact.locale(locale)
+        let logged = logged.formatted(style)
+        guard target > .zero else { return ScheduleStrings.dayOffTarget(logged) }
+        return SharedStrings.ratio(logged, target.formatted(style))
+    }
+
+    /// Follows today until cancelled, moving on at every day change.
+    public func run() async {
+        let changes = days.dayChanges()
+        var iterator = changes.makeAsyncIterator()
+        while !Task.isCancelled {
+            let today = Task { await follow() }
+            let changed: Void? = await iterator.next()
+            today.cancel()
+            await today.value
+            if changed == nil { return }
+        }
+    }
+
+    private func follow() async {
+        let now = time.now
+        guard let day = calendar.dateInterval(of: .day, for: now) else { return }
+        let key = DayKey(now, calendar: calendar)
+        let entryValues = stores.entries.observeEntries(overlapping: day)
+        let sessionValues = stores.activeSession.observe()
+        let targetValues = targets.observeTargets(in: key...key)
+        async let first: Void = forward(entryValues) { $0.entries = $1 }
+        async let second: Void = forward(sessionValues) { $0.session = $1 }
+        async let third: Void = forward(targetValues) { $0.target = $1[key] ?? .zero }
+        _ = await (first, second, third)
+    }
+
+    private func forward<Value: Sendable>(
+        _ values: AsyncThrowingStream<Value, any Error>, apply: @MainActor (FocusTargetViewModel, Value) -> Void
+    ) async {
+        do {
+            for try await value in values { apply(self, value) }
+        } catch {
+            LogCategory.schedule.logger.error("Focus target: \(String(describing: error), privacy: .public)")
+        }
+    }
+}

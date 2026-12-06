@@ -98,9 +98,12 @@ For a session, the *end* is `pausedSince` if set; otherwise it is open. For an e
 | `pause(at: now)` | running | `pausedSince = effective now` |
 | `resume(at: now)` | paused | appends `Pause(pausedSince, max(now, pausedSince), .manual)` unless it has zero length; `pausedSince = nil` |
 | `entry(at: now, deducting: d)` | `d` ≤ active, and active − `d` ≥ `minimumCommittable` | `TimeEntry` with `startedAt = firstStartedAt`, `endedAt` = `pausedSince` when paused and effective now when running, `pauses` copied, `activeDuration` = active − `d`, **truncated to whole seconds**; title, tags and notes copied. The open pause is not copied: it lies after `endedAt` |
-| `removeIdle(from: idleStart, at: now)` | running | appends `Pause(max(idleStart, last boundary), effective now, .idle)` unless it has zero length; keeps running |
-| `splitAtIdle(from: idleStart, at: now)` | running | the entry for the session ended at `max(idleStart, last boundary)` (as if paused there), plus a new **empty** session started `now` (D7). If the part before that point is shorter than `minimumCommittable`, there is no entry: the old session is discarded and the empty one starts |
+| `removeIdle(from: idleStart, until: returned, at: now)` | running | appends `Pause(max(idleStart, last boundary), min(returned, effective now), .idle)` unless it has zero length; keeps running. `returned` defaults to `now` |
+| `splitAtIdle(from: idleStart, resumingAt: returned, at: now)` | running | the entry for the session ended at `max(idleStart, last boundary)` (as if paused there), plus a new **empty** session started at the return time (D7): `returned`, kept between that end and `now`, and `now` by default. If the part before that point is shorter than `minimumCommittable`, there is no entry: the old session is discarded and the empty one starts |
 | `resuming(entry, at: now)` | — | new session with the entry's title and tags (not its notes or pauses), starting `now` |
+| `activeDuration(of: entry, upTo: moment)` | — | *(added 2026-12-06 by `tracker`)* what a committed entry had counted by `moment`: `moment` − `startedAt` less the paused time before `moment`, between 0 and the entry's `activeDuration`; from `endedAt` on, the whole `activeDuration` |
+
+**Answering late (added 2026-12-06, while building `schedule`).** The idle prompt may be answered minutes after the user is back, so both idle operations take the return time. Without it, `removeIdle` would also drop the work done since returning, and `splitAtIdle` would start the new session at the answer instead of "at the return time" (D7).
 
 Pause and resume are **idempotent**: pausing a paused session or resuming a running one returns it unchanged and writes nothing, so a double press in the window and the menu bar is harmless. Both idle operations throw `.notRunning` on a paused session: paused time never counts, so there is nothing to remove.
 
@@ -141,8 +144,9 @@ public actor TimerService {
     public func commit(deducting: Duration = .zero) async throws(TimerError) -> TimeEntry
     public func discard() async throws(TimerError)
     public func resume(entry: TimeEntry) async throws(TimerError) -> ActiveSession          // switches (D2)
-    public func removeIdle(from idleStart: Date) async throws(TimerError) -> ActiveSession
-    public func splitAtIdle(from idleStart: Date) async throws(TimerError) -> (committed: TimeEntry?, next: ActiveSession)
+    public func removeIdle(from idleStart: Date, until returned: Date? = nil) async throws(TimerError) -> ActiveSession
+    public func splitAtIdle(from idleStart: Date, resumingAt returned: Date? = nil) async throws(TimerError)
+        -> (committed: TimeEntry?, next: ActiveSession)
 
     // D11: finished pauses of the current session, edited by hand
     public func addPause(_ interval: DateInterval) async throws(TimerError) -> ActiveSession
@@ -159,9 +163,15 @@ public enum TimerError: Error, Equatable, Sendable {
     case pauseNotFound                           // D11: no pause with that id
     case invalidPause(EntryValidationError)      // D11: outside the span, overlapping, or empty
     case invalidEntry(EntryValidationError)      // D11: retiming to an end before the start
+    case sessionChanged                          // the session the caller meant has ended or been replaced
     case persistence(PersistenceError)
 }
 ```
+
+**Added 2026-12-06 while building `tracker`:**
+- **One command at a time.** Swift actors are reentrant: while one command waits for the store, another could read the session before the first saved it, and be overwritten. Each command now takes a turn, and the next starts only after it finished.
+- **Naming the session.** A view that was opened on one session must not act on its successor. `updateDraft`, `commit(deducting:)` and `discard` take an optional `expecting: Date` (the session's `firstStartedAt`); if the current session is another or none, they throw `.sessionChanged` and change nothing.
+- **`apply(_ edit: SessionEdit)`**: the editor's Save for the current session: new title, tags and notes plus pauses removed, changed and added, for the session named by `edit.session`, in one turn and one save. All or nothing.
 
 Screens **read** the session from `ActiveSessionStore.observe()`, the single source of truth, and display `TimerRules.activeDuration(at:)` inside a `TimelineView(.periodic(from:by: .seconds(1)))` (NFR AR7, owned by `tracker` and `menu-bar`). `TimerService` keeps no copy of the session between commands. It is the only writer of the active session (boundary below).
 

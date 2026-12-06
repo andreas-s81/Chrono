@@ -1,6 +1,6 @@
 # Spec: schedule — V1
 
-Status: approved (2026-12-05). Revised in review: holidays come from a public API instead of the Mac's calendars; no overtime alerts.
+Status: implemented (2026-12-06; UI flows ran and pass 2026-12-06). Spec approved 2026-12-05. Revised in review: holidays come from a public API instead of the Mac's calendars; no overtime alerts.
 Module id: `schedule` (see `spec/capability-map.md`). Depends on: `persistence`, `app-shell` (and `timer-core`'s `TimerService` for the idle actions and the lunch rule's input).
 Inherits tech stack, commands, layout, code style, testing, boundaries and Non-Functional Requirements from `spec/SPEC-foundation.md`. Only differences and additions are listed here. **This module adds Chrono's only network access** (D15, D16), an exception recorded in `SPEC-foundation.md` and the capability map.
 
@@ -40,7 +40,7 @@ Approved 2026-12-05. You decided D1, D3, D7, D12 (no overtime alerts) and D15 (p
 | D8 | Daily Rest (capacity summary) | ⌊day's target ÷ (work + rest)⌋ × rest, on the average active day: 8 h with Standard → 8 × 10 min = 1h 20m, as in the design. |
 | D9 | Lunch deduction | Confirms map interpretation 14. Defaults: deduct 45 min after 5 h. `LunchRule.proposedDeduction(for:at:)` returns the deduction when the session's active time is at least the threshold **and** no single pause in it is at least the deduction length; otherwise `nil`. `tracker` shows it in the commit sheet and calls `TimerService.commit(deducting:)` only if the user confirms. Deduction 15–90 min (5 min steps), threshold 3–8 h (0.5 h steps); edited in a "Configure" popover. Disabled by D6's switch. |
 | D10 | Idle detection | Confirms map interpretation 4. Threshold options 2, 5, 10, 15, 30 min (default 5). Only while a session **runs** and D6 is on: `IdleMonitor` reads the HID idle time (`CGEventSource.secondsSinceLastEventType`) every 30 s, and every 2 s once the Mac has been idle past the threshold, so it notices the return quickly. System sleep counts as idle: on wake, a sleep that began while the session ran and lasted past the threshold is handled the same way, idle start = the earlier of last input and sleep start. Nothing runs while no session runs (NFR QA2). |
-| D11 | Idle prompt | On return, one prompt: "You were away 32 min (11:00–11:32)." with **Keep**, **Remove Idle Time** (`TimerService.removeIdle(from:)`) and **Split Here** (`splitAtIdle(from:)`). It is shown as a notification with these actions, and as an alert in the main window when Chrono is frontmost; the first answer wins and closes the other. Dismissing the notification counts as Keep. If the session was paused, stopped or replaced before the answer, the prompt is dropped without changing anything. A second idle period before an answer replaces the first prompt with one covering both (idle start = the first one's). |
+| D11 | Idle prompt | On return, one prompt: "You were away 32 min (11:00–11:32)." with **Keep**, **Remove Idle Time** (`TimerService.removeIdle(from:until:)`) and **Split Here** (`splitAtIdle(from:resumingAt:)`): only the time away is affected, however late the answer comes (changed 2026-12-06 while building, without your review; `SPEC-timer-core.md` "Answering late"). It is shown as a notification with these actions, and as an alert in the main window when Chrono is frontmost; the first answer wins and closes the other. Dismissing the notification counts as Keep. If the session was paused, stopped or replaced before the answer, the prompt is dropped without changing anything. A second idle period before an answer replaces the first prompt with one covering both (idle start = the first one's). |
 | D12 | Overtime alerts | **Not built** (decided 2026-12-05). The capability map's "overtime alerts" are removed from V1; the footer and `tracker`'s ring already show progress past the target. |
 | D13 | Notification timing | Break reminders are **scheduled ahead** as `UNNotificationRequest`s with time-interval triggers, computed by a pure planner from the session and the settings; nothing polls for them. They are re-planned on every session change and settings save, and all cancelled when no session runs. They are planned up to `ReminderPlan.horizon` (12 h) ahead. |
 | D14 | Notification permission | Asked the first time Save stores settings with automation on (macOS shows its prompt; Chrono says so beside the Save button). If denied, the card shows "Notifications are off for Chrono" with a button that opens System Settings › Notifications; idle prompts still appear as an in-app alert when Chrono is frontmost. |
@@ -293,6 +293,17 @@ No test touches the real network. `NagerHolidayClient` is tested through a `URLP
   - Fetch on a timer, in the background, or while no region is chosen.
   - Poll anything while no session runs.
 
+## Implementation notes (2026-12-06)
+
+Written while building, without your review; reasons are in `tasks/decisions-autonomous.md`.
+
+- The "IdleMonitor" of D10 is two types: `IdleTracker` (pure: readings and sleep in, finished periods out) and the polling task inside `ScheduleAutomation`.
+- An idle absence is only noticed if a 30 s check lands inside it past the threshold, so one that ends within 30 s of the threshold can be missed.
+- The question never starts before the last start or resume of the session, is withdrawn at launch (it does not survive quitting), and is dropped when the session is paused, stopped or replaced, or automation is switched off. The next idle absence merges into an unanswered one.
+- The in-app alert is attached to the main window whether or not Chrono is frontmost; Esc is Keep. The notification is sent too. Clicking the notification itself decides nothing; dismissing it is Keep.
+- Reminders are planned again when notification permission arrives.
+- Not exercised by any test, because they need the real Mac: the notification system (delivery, actions, permission prompt), real idle readings and sleep, and a live holiday fetch. A launch with the real adapters on an in-memory store ran without errors (2026-12-06).
+
 ## Success Criteria
 
 1. With no stored value, the screen shows the defaults: Mon–Fri 8.0h, 40.0 hrs, Even, 09:00–17:30, lunch 45m after 5.0h, idle 5 min, Standard, no holiday region, and the capacity tiles "40h 00m · 5 active days", "8.0 h/day · Even allocation", "Next Holiday · None", "Daily Rest 1h 20m".
@@ -322,4 +333,8 @@ No test touches the real network. `NagerHolidayClient` is tested through a `URLP
 
 ## Open Questions
 
-None. Before the client is written, the plan's first task reads `https://nagerholidays.com/legal/termsofservice` and records what it says about data use here; if the terms forbid this use, the fallback is built-in holiday rules for Germany (offline), which comes back to you first.
+None.
+
+**Terms of service, read 2026-12-05** (`https://nagerholidays.com/legal/termsofservice`, last updated 2023-09-15): "The Web API can be used for private or non-profit projects. For commercial purposes we require active sponsorship." and "It is not allowed to use the holiday information to publish or operate your own holiday portal." No key, rate limit, attribution or caching rule. Chrono is private, so D15 stands and the fallback isn't needed.
+
+Original plan: before the client is written, the plan's first task reads `https://nagerholidays.com/legal/termsofservice` and records what it says about data use here; if the terms forbid this use, the fallback is built-in holiday rules for Germany (offline), which comes back to you first.

@@ -35,6 +35,9 @@ public struct RootView: View {
         .toolbar(removing: .title)
         .toolbarBackground(colors.surfaceBase, for: .windowToolbar)
         .toolbarBackground(.visible, for: .windowToolbar)
+        .sheet(isPresented: sheetIsPresented, onDismiss: { content.sheet?.onDismiss() }) {
+            content.sheet?.content()
+        }
         .alert(ShellStrings.themeSaveFailedTitle, isPresented: saveErrorIsPresented) {
             Button(ShellStrings.ok, role: .cancel) {}
         } message: {
@@ -46,6 +49,12 @@ public struct RootView: View {
 
     /// The window can't be made smaller than this (spec "Window Behaviour").
     public static let minimumSize = WindowLayout.minimumSize
+
+    private var sheetIsPresented: Binding<Bool> {
+        Binding(
+            get: { content.sheet?.isPresented() ?? false },
+            set: { content.sheet?.setPresented($0) })
+    }
 
     private var saveErrorIsPresented: Binding<Bool> {
         Binding(

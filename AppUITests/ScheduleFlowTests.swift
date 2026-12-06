@@ -1,0 +1,75 @@
+import XCTest
+
+/// UI flow over the schedule module: change the weekly target and the holiday region, save, and see the sidebar's
+/// Focus Target follow (spec schedule criteria 3, 4 and 9), with an accessibility audit (NFR QA6). The in-memory app
+/// uses fakes, so nothing goes online and no permission is asked.
+final class ScheduleFlowTests: XCTestCase {
+    private static let weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testSavingTheWorkweekAndHolidayRegion() throws {
+        // A fixed language, so durations and numbers read the same on every Mac.
+        let app = AppLaunch.launch(["-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
+        XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: 10))
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.element("screen.schedule").waitForExistence(timeout: 5), "⌘, opens the schedule")
+        let save = app.element("schedule.save")
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertFalse(save.isEnabled, "nothing to save yet")
+
+        let target = makeTodayAWorkingDay(in: app)
+        app.element("schedule.preset.2250").click()
+        XCTAssertTrue(app.element("schedule.unsaved").waitForExistence(timeout: 5))
+        save.click()
+
+        let footer = app.element("schedule.footer")
+        let shows = NSPredicate(format: "value CONTAINS %@", "/ \(target)")
+        wait(for: [XCTNSPredicateExpectation(predicate: shows, object: footer)], timeout: 5)
+        try app.auditAccessibility()
+
+        // The region list comes from the country's data, which is fetched on Save (spec D15), so the country is saved
+        // first and the region after it.
+        chooseGermany(in: app)
+        save.click()
+        let status = app.element("schedule.holidays.status")
+        let updated = NSPredicate(format: "value BEGINSWITH %@", "Updated")
+        wait(for: [XCTNSPredicateExpectation(predicate: updated, object: status)], timeout: 5)
+        chooseBavaria(in: app)
+        XCTAssertTrue(app.element("schedule.unsaved").waitForExistence(timeout: 5))
+        save.click()
+        try app.auditAccessibility()
+    }
+
+    /// The Focus Target is zero on a day off, so a weekend run switches today on. Returns today's expected target for
+    /// a 37.5 hour week spread evenly.
+    @MainActor
+    private func makeTodayAWorkingDay(in app: XCUIApplication) -> String {
+        let weekday = Calendar(identifier: .gregorian).component(.weekday, from: .now)
+        let isWeekend = weekday == 1 || weekday == 7
+        guard isWeekend else { return "7h 30m" }
+        app.element("schedule.day.\(Self.weekdays[weekday - 1])").click()
+        return "6h 15m"
+    }
+
+    @MainActor
+    private func chooseGermany(in app: XCUIApplication) {
+        app.element("schedule.country").click()
+        let germany = app.element("schedule.country.DE")
+        XCTAssertTrue(germany.waitForExistence(timeout: 5), "the picker lists the countries")
+        germany.click()
+    }
+
+    @MainActor
+    private func chooseBavaria(in app: XCUIApplication) {
+        let region = app.element("schedule.region")
+        XCTAssertTrue(region.waitForExistence(timeout: 5), "Germany has regions")
+        region.click()
+        let bavaria = app.menuItems["Bavaria (DE-BY)"].firstMatch
+        XCTAssertTrue(bavaria.waitForExistence(timeout: 5), "the fetched data lists Bavaria")
+        bavaria.click()
+    }
+}

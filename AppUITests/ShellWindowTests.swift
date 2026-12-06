@@ -1,6 +1,7 @@
 import XCTest
 
-/// UI flows for the main window itself: the theme toggle (flow 3), and closing and reopening it (flow 4).
+/// UI flows for the main window itself: the theme toggle (flow 3), and closing and reopening it (flow 4), the last
+/// way back being the menu-bar panel (spec menu-bar "Testing Strategy"), with an accessibility audit of the panel.
 final class ShellWindowTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -21,7 +22,7 @@ final class ShellWindowTests: XCTestCase {
     }
 
     @MainActor
-    func testClosingKeepsChronoRunningAndTheWindowComesBack() {
+    func testClosingKeepsChronoRunningAndTheWindowComesBack() throws {
         let app = AppLaunch.launch()
         XCTAssertTrue(app.windows["Chrono"].waitForExistence(timeout: 10))
 
@@ -40,5 +41,8 @@ final class ShellWindowTests: XCTestCase {
         XCTAssertTrue(app.windows["Chrono"].waitForNonExistence(timeout: 5))
         app.typeKey("2", modifierFlags: .command)
         XCTAssertTrue(app.element("screen.timeline").waitForExistence(timeout: 5), "⌘2 should reopen the window")
+
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(app.windows["Chrono"].waitForNonExistence(timeout: 5))
     }
 }

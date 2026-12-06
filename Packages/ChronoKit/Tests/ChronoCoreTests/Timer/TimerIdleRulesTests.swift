@@ -22,6 +22,28 @@ struct TimerIdleRulesTests {
         #expect(TimerRules.activeDuration(of: session, at: t(160)) == .hours(2) + .minutes(10))
     }
 
+    @Test("Answered late: only the time up to the return is removed")
+    func removeIdleAnsweredLate() throws {
+        let session = try TimerRules.removeIdle(from: t(120), until: t(150), of: running, at: t(160))
+        #expect(session.pauses.map(\.startedAt) == [t(120)])
+        #expect(session.pauses.map(\.endedAt) == [t(150)])
+        #expect(TimerRules.activeDuration(of: session, at: t(160)) == .hours(2) + .minutes(10))
+        let future = try TimerRules.removeIdle(from: t(120), until: t(500), of: running, at: t(160))
+        #expect(future.pauses.map(\.endedAt) == [t(160)])
+        #expect(try TimerRules.removeIdle(from: t(120), until: t(90), of: running, at: t(160)) == running)
+    }
+
+    @Test("Answered late: the new session starts at the return, never before the cut or after now")
+    func splitAnsweredLate() throws {
+        let late = try TimerRules.splitAtIdle(from: t(120), resumingAt: t(150), of: running, at: t(160))
+        #expect(late.committed?.endedAt == t(120))
+        #expect(late.next.firstStartedAt == t(150))
+        let early = try TimerRules.splitAtIdle(from: t(120), resumingAt: t(60), of: running, at: t(160))
+        #expect(early.next.firstStartedAt == t(120))
+        let future = try TimerRules.splitAtIdle(from: t(120), resumingAt: t(500), of: running, at: t(160))
+        #expect(future.next.firstStartedAt == t(160))
+    }
+
     @Test("An idle start before the last boundary is clamped to it")
     func idleClampedToLastBoundary() throws {
         let paused = TimerRules.pause(running, at: t(60))

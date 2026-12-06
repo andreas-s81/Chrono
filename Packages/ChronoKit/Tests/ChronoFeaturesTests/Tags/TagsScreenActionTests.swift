@@ -160,6 +160,22 @@ struct TagsScreenActionTests {
         #expect(model.cards.count == 3)
     }
 
+    @Test("Focusing an archived tag shows archived cards so it can be seen (command-palette D6)")
+    func focusArchived() async throws {
+        let archived = tag("Old", order: 9, archived: true)
+        try await stores.tags.insert(archived)
+        let (model, task) = try await started()
+        defer { task.cancel() }
+        await eventually { model.cards.contains { $0.tag.id == admin.id } }
+        #expect(!model.cards.contains { $0.tag.id == archived.id })
+
+        model.focus(archived.id)
+        #expect(model.showsArchived)
+        #expect(model.cards.contains { $0.tag.id == archived.id })
+        model.focus(admin.id)
+        #expect(model.showsArchived, "focusing another tag leaves the choice alone")
+    }
+
     @Test("A failed action is shown, not swallowed")
     func actionFailure() async throws {
         let model = makeModel(stores.withFailingTags)

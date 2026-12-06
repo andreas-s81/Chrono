@@ -98,6 +98,8 @@ Tag colours are user data, so they don't change with the theme.
   - `standard`: 0.2 s ease-out for hover and selection.
 
   With **Reduce Motion** on, the pulses become static (full opacity, no glow animation).
+
+  The recording dot also holds still while its window can't be seen (closed, minimised, hidden or covered), because a looping animation keeps drawing there (foundation QA2; added 2026-12-06, pending your review).
 - **Appearance:** both themes are dark. The theme modifier forces `.preferredColorScheme(.dark)`, so system light mode doesn't produce mixed native controls. Surfaces are flat colours, not window vibrancy, to match the design.
 
 ## Theme API
@@ -146,19 +148,20 @@ Each component is used by at least two modules, takes its styling only from the 
 | `ChronoCard` | KPI cards, hero card, timeline log | tracker, analytics, tags, schedule, portability | `ChronoCard(style: .standard \| .hero, content:)` |
 | `StatTile` | "Logged Today 05:24 / 8h 00m" | tracker, analytics | `StatTile(title:, value:, trailing:, footer:)` |
 | `TagPill` | `#deepwork` | tracker, timeline, tags, menu-bar, command-palette | `TagPill(name:, colorHex:, size: .regular \| .compact)` |
+| `BlockSurface` (added with timeline) | a timeline block: tag colour at 20% (8% dimmed), border in the tag colour or the accent when selected, all text `textPrimary` | timeline | `.modifier(BlockSurface(color:, emphasis: .regular \| .dimmed \| .outlined))` |
 | `ColorDot` | Sidebar tag dots, entry dots | app-shell, tracker, timeline, tags | `ColorDot(colorHex:, diameter:)` |
 | `Keycap` | `⌘1`, `⌥Space` | app-shell, tracker, menu-bar, command-palette | `Keycap("⌘1")` |
 | `ChronoProgressBar` | Daily target bar | tracker, menu-bar, app-shell | `ChronoProgressBar(fraction:)`, clamps to 0…1 |
 | `SegmentedDashes` | Focus-session dashes | tracker, analytics | `SegmentedDashes(filled:, total:)` |
 | `StatusBadge` | "● RECORDING ACTIVE" / "TIMER PAUSED" | tracker, menu-bar | `StatusBadge(state: .recording \| .paused \| .idle)` |
 | `ChronoButtonStyle` | "Pause (Space)", "Stop & Commit ⌘⏎" | everywhere | `.buttonStyle(.chrono(.primary \| .secondary \| .destructive, glowing:))` |
-| `ChronoSegmentedControl` | `15m · 30m · 60m`, `7D · 30D · 90D · YTD` | timeline, analytics | `ChronoSegmentedControl(selection:, options:)` |
+| `ChronoSegmentedControl` | `15m · 30m · 60m`, `7D · 30D · 90D · YTD` | timeline, analytics | `ChronoSegmentedControl(selection:, options:)`; *(rev. 3, 2026-12-06)* a labelled group of selectable buttons, no longer a picker representation: the picker's radio buttons did not line up with the drawn segments, so UI clicks missed |
 | `SectionHeader` | "TODAY'S TIMELINE LOG  5 entries" | tracker, analytics, tags | `SectionHeader(title:, count:, trailing:)` |
 | `EmptyState` | Placeholder views | all screens | `EmptyState(symbol:, title:, message:)` |
 | `ChronoTextField` | "Current focus item" input | tracker, timeline, tags | `ChronoTextField(_:, text:)`, with the accent focus ring; revision 2: recessed well |
 | `ProgressRing` *(rev. 2)* | "Daily Target 90 %" ring with "6h" centre; popover "Today's Focus" | tracker, menu-bar, schedule | `ProgressRing(fraction:, centerLabel:, diameter: .regular \| .compact)`; a fraction over 1 shows a full ring with an overflow arc in `accentSecondary` |
 | `ChronoSearchField` *(rev. 2)* | Toolbar "Quick search or command… ⌘K"; "Filter tags…" | app-shell, tags, command-palette | `ChronoSearchField(_:, text:)` for real input, `ChronoSearchField.button(_:, shortcut:, action:)` for the toolbar's launcher look |
-| `ShortcutHint` *(rev. 2)* | "Space Toggle timer", "⌥Space quick start" | tracker, menu-bar, app-shell | `ShortcutHint(keys:, label:)` = `Keycap` + `caption` label; VoiceOver reads "Toggle timer, Space" |
+| `ShortcutHint` *(rev. 2)* | "Space Toggle timer", "⌥Space quick start" | tracker, menu-bar, app-shell | `ShortcutHint(keys:, label:)` = `Keycap` + `caption` label; VoiceOver reads "Toggle timer" (the keycap is hidden: an element spanning the keycap failed the contrast audit) |
 | `ChronoIconButtonStyle` *(rev. 2)* | Sidebar `+`, row edit / more, popover trash, open-window and gear buttons | app-shell, tracker, menu-bar, tags, timeline | `.buttonStyle(.chronoIcon(size: .regular \| .compact))`; a label is required by the API (`Button(_:systemImage:action:)`), the icon is shown |
 | `ChronoAppIcon` *(rev. 2)* | Sidebar header logo | app-shell, menu-bar | `ChronoAppIcon(size:)`, the app icon as an image asset in `ChronoDesign` |
 

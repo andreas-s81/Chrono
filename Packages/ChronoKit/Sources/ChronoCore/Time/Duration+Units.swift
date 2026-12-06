@@ -12,3 +12,11 @@ extension Duration {
         .minutes(Int64(count) * minutesPerHour)
     }
 }
+
+extension Duration {
+    /// The whole seconds in this duration, dropping any fraction.
+    public var wholeSeconds: Int64 { components.seconds }
+
+    /// This duration's whole minutes, dropping the rest.
+    public var wholeMinutes: Int64 { components.seconds / Duration.minutes(1).components.seconds }
+}

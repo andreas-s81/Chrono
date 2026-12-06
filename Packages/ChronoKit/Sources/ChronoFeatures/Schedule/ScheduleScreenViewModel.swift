@@ -1,0 +1,161 @@
+import ChronoCore
+import Foundation
+import Observation
+
+/// The Schedule & Workweek screen (spec schedule D1): it edits a draft, and Save writes it in one write. The
+/// composition root keeps it for the app's lifetime, so unsaved edits survive leaving the screen.
+@MainActor
+@Observable
+public final class ScheduleScreenViewModel {
+    /// What the screen shows and edits.
+    public var draft = ScheduleDefaults.settings
+    /// What is stored (the defaults while nothing is).
+    public private(set) var saved = ScheduleDefaults.settings
+    /// The stored value couldn't be used; saving replaces it.
+    public private(set) var isStoredUnreadable = false
+    /// A failed save, shown as an alert.
+    public var saveFailure: String?
+    public private(set) var authorization = ReminderAuthorization.notDetermined
+    /// The Statutory Holidays card.
+    public let holidays: HolidaysViewModel
+
+    private let stores: Stores
+    private let reminders: any ReminderCenter
+    private let time: any TimeSource
+    private let notificationsAllowed: @MainActor () async -> Void
+    let calendar: Calendar
+
+    /// `notificationsAllowed` runs when permission arrives, so the reminders planned without it are planned again.
+    public init(
+        stores: Stores, sync: HolidaySync, reminders: any ReminderCenter, time: any TimeSource, calendar: Calendar,
+        notificationsAllowed: @escaping @MainActor () async -> Void = {}
+    ) {
+        self.notificationsAllowed = notificationsAllowed
+        self.stores = stores
+        self.reminders = reminders
+        self.time = time
+        self.calendar = calendar
+        holidays = HolidaysViewModel(stores: stores, sync: sync, time: time, calendar: calendar)
+    }
+
+    // MARK: What is shown
+
+    public var hasUnsavedChanges: Bool { draft != saved }
+
+    /// The first rule the draft breaks.
+    public var issue: ScheduleValidationError? {
+        do {
+            _ = try draft.validated()
+            return nil
+        } catch {
+            return error
+        }
+    }
+
+    public var canSave: Bool { (hasUnsavedChanges || isStoredUnreadable) && issue == nil }
+
+    /// The weekdays in the calendar's order (D2).
+    public var weekdays: [Weekday] { Weekday.ordered(firstWeekday: calendar.firstWeekday) }
+
+    public var dailyHours: [Weekday: Duration] { draft.dailyHours(firstWeekday: calendar.firstWeekday) }
+
+    /// "5 days · 8.0h/day avg", or in Flexible how far the days are from the weekly target (D3).
+    public func daysSummary(locale: Locale) -> String {
+        if case .flexible(let days) = draft.distribution, case .flexibleSumMismatch(let difference) = issue {
+            let sum = days.values.reduce(.zero, +)
+            return ScheduleStrings.flexibleSum(sum, of: draft.weeklyTarget, difference: difference, locale: locale)
+        }
+        let average = WorkweekRules.averageDay(of: draft)
+        return ScheduleStrings.daysSummary(draft.activeDays.count, average: average, locale: locale)
+    }
+
+    /// The tiles preview the draft, with whatever holidays are cached for its region.
+    public var capacity: CapacitySummary {
+        CapacitySummary.make(
+            settings: draft, holidays: holidays.applicable(in: draft.holidays.region),
+            today: DayKey(time.now, calendar: calendar), calendar: calendar)
+    }
+
+    /// D14: notifications were refused while the draft wants them.
+    public var showsPermissionRow: Bool { draft.automation.isEnabled && authorization == .denied }
+
+    /// D14: say beside Save that macOS is about to ask.
+    public var announcesPermissionRequest: Bool {
+        draft.automation.isEnabled && authorization == .notDetermined && canSave
+    }
+
+    // MARK: Following the stores
+
+    /// Follows the stored schedule until cancelled; called from the view's `.task`.
+    public func run() async {
+        async let holidayStatus: Void = holidays.run()
+        await refreshAuthorization()
+        for await loaded in ScheduleRepository.observe(stores.settings) {
+            apply(loaded)
+        }
+        await holidayStatus
+    }
+
+    public func refreshAuthorization() async {
+        await setAuthorization(await reminders.authorization())
+    }
+
+    private func setAuthorization(_ new: ReminderAuthorization) async {
+        let arrived = new == .authorized && authorization != .authorized
+        authorization = new
+        if arrived { await notificationsAllowed() }
+    }
+
+    private func apply(_ loaded: LoadedSchedule) {
+        if !hasUnsavedChanges { draft = loaded.settings }
+        saved = loaded.settings
+        isStoredUnreadable = loaded.isUnreadable
+    }
+
+    // MARK: Actions
+
+    /// Writes the draft. Then, only after a user's Save: asks for notifications when automation is on (D14) and
+    /// downloads the holidays of a newly chosen country (D17 b).
+    public func save() async {
+        guard canSave else { return }
+        let settings = draft
+        let previousCountry = saved.holidays.region?.countryCode
+        do {
+            try await ScheduleRepository.save(settings, to: stores.settings)
+        } catch {
+            saveFailure = ScheduleStrings.saveFailed(String(describing: error))
+            LogCategory.schedule.logger.error("Saving failed: \(String(describing: error), privacy: .public)")
+            return
+        }
+        saved = settings
+        isStoredUnreadable = false
+        async let fetched: Void = fetchHolidays(of: settings.holidays.region?.countryCode, unless: previousCountry)
+        if settings.automation.isEnabled {
+            await setAuthorization(await reminders.requestAuthorization())
+            let result = String(describing: authorization)
+            LogCategory.schedule.logger.notice("Notification permission: \(result, privacy: .public)")
+        }
+        await fetched
+    }
+
+    private func fetchHolidays(of country: String?, unless previous: String?) async {
+        guard let country, country != previous else { return }
+        await holidays.refresh(countryCode: country)
+    }
+
+    /// Fills the draft with the defaults; nothing is written until Save.
+    public func resetDefaults() {
+        draft = ScheduleDefaults.settings
+        LogCategory.schedule.logger.notice("Draft reset to the defaults")
+    }
+
+    /// Choosing another country drops the region; `nil` turns holidays off.
+    public func selectCountry(_ countryCode: String?) {
+        guard countryCode != draft.holidays.region?.countryCode else { return }
+        draft.holidays.region = countryCode.map { HolidayRegion(countryCode: $0) }
+    }
+
+    public func selectSubdivision(_ code: String?) {
+        draft.holidays.region?.subdivisionCode = code
+    }
+}

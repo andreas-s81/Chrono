@@ -57,6 +57,17 @@ public enum TimerRules {
     }
 
     /// `now`, but never before the session's last boundary: a clock set backwards can't undo recorded time.
+    /// What `entry` had counted by `moment`: the time since it started less the pauses until then, never more than
+    /// its active time (a lunch deduction has no placed interval).
+    public static func activeDuration(of entry: TimeEntry, upTo moment: Date) -> Duration {
+        guard moment < entry.endedAt else { return entry.activeDuration }
+        let paused = entry.pauses.reduce(Duration.zero) {
+            $0 + .between(min($1.startedAt, moment), min($1.endedAt, moment))
+        }
+        let counted = Duration.between(entry.startedAt, moment) - paused
+        return max(.zero, min(counted, entry.activeDuration))
+    }
+
     static func effectiveNow(of session: ActiveSession, at now: Date) -> Date {
         max(now, session.lastBoundary)
     }

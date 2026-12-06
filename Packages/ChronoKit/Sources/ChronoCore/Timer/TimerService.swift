@@ -8,6 +8,9 @@ public actor TimerService {
     let store: any ActiveSessionStore
     let time: any TimeSource
     let logger = LogCategory.timer.logger
+    /// See `TimerService+Turns.swift`.
+    var isBusy = false
+    var waiting: [CheckedContinuation<Void, Never>] = []
 
     public init(activeSession: any ActiveSessionStore, time: any TimeSource) {
         self.store = activeSession
@@ -17,40 +20,48 @@ public actor TimerService {
     /// Starts a new session from `draft`. A session that already exists is committed first, in the same
     /// transaction, or discarded if it is too short to keep (D2).
     public func start(_ draft: SessionDraft) async throws(TimerError) -> ActiveSession {
+        await turn()
+        defer { endTurn() }
         let now = time.now
         return try await switchTo(TimerRules.start(draft, at: now), at: now)
     }
 
     /// Starts a new session that continues `entry`: its title and tags, from now. Switches like `start`.
     public func resume(entry: TimeEntry) async throws(TimerError) -> ActiveSession {
+        await turn()
+        defer { endTurn() }
         let now = time.now
         return try await switchTo(TimerRules.resuming(entry, at: now), at: now)
     }
 
     /// Pauses the session. Pausing a paused session writes nothing.
     public func pause() async throws(TimerError) -> ActiveSession {
-        let session = try await current()
-        guard session.isRunning else { return session }
-        logger.notice("Paused after \(session.pauses.count, privacy: .public) earlier pauses")
-        return try await save(TimerRules.pause(session, at: time.now))
+        await turn()
+        defer { endTurn() }
+        return try await pausing(try await current())
     }
 
     /// Resumes the session. Resuming a running session writes nothing.
     public func resume() async throws(TimerError) -> ActiveSession {
-        let session = try await current()
-        guard !session.isRunning else { return session }
-        logger.notice("Resumed")
-        return try await save(TimerRules.resume(session, at: time.now))
+        await turn()
+        defer { endTurn() }
+        return try await resuming(try await current())
     }
 
     /// Pauses a running session or resumes a paused one.
     public func toggle() async throws(TimerError) -> ActiveSession {
-        try await current().isRunning ? try await pause() : try await resume()
+        await turn()
+        defer { endTurn() }
+        let session = try await current()
+        return session.isRunning ? try await pausing(session) : try await resuming(session)
     }
 
-    /// Replaces the session's title, tags and notes; its timing stays.
-    public func updateDraft(_ draft: SessionDraft) async throws(TimerError) -> ActiveSession {
-        var session = try await current()
+    /// Replaces the session's title, tags and notes; its timing stays. `expecting` is the `firstStartedAt` of the
+    /// session the text was typed for.
+    public func updateDraft(_ draft: SessionDraft, expecting: Date? = nil) async throws(TimerError) -> ActiveSession {
+        await turn()
+        defer { endTurn() }
+        var session = try await current(expecting: expecting)
         session.title = draft.title
         session.tagIDs = draft.tagIDs
         session.notes = draft.notes
@@ -58,18 +69,37 @@ public actor TimerService {
     }
 
     /// Turns the session into an entry with `deduction` taken off (the lunch rule) and clears it.
-    public func commit(deducting deduction: Duration = .zero) async throws(TimerError) -> TimeEntry {
-        let entry = try validated(try TimerRules.entry(of: try await current(), at: time.now, deducting: deduction))
+    public func commit(deducting deduction: Duration = .zero, expecting: Date? = nil) async throws(TimerError)
+        -> TimeEntry
+    {
+        await turn()
+        defer { endTurn() }
+        let session = try await current(expecting: expecting)
+        let entry = try validated(try TimerRules.entry(of: session, at: time.now, deducting: deduction))
         try await persisting { try await store.commit(entry) }
         log(committed: entry)
         return entry
     }
 
     /// Removes the session without keeping anything.
-    public func discard() async throws(TimerError) {
-        _ = try await current()
+    public func discard(expecting: Date? = nil) async throws(TimerError) {
+        await turn()
+        defer { endTurn() }
+        _ = try await current(expecting: expecting)
         try await persisting { try await store.discard() }
         logger.notice("Discarded the session")
+    }
+
+    private func pausing(_ session: ActiveSession) async throws(TimerError) -> ActiveSession {
+        guard session.isRunning else { return session }
+        logger.notice("Paused after \(session.pauses.count, privacy: .public) earlier pauses")
+        return try await save(TimerRules.pause(session, at: time.now))
+    }
+
+    private func resuming(_ session: ActiveSession) async throws(TimerError) -> ActiveSession {
+        guard !session.isRunning else { return session }
+        logger.notice("Resumed")
+        return try await save(TimerRules.resume(session, at: time.now))
     }
 
     // MARK: - Shared with the idle and pause extensions
@@ -77,6 +107,14 @@ public actor TimerService {
     /// The current session, or `.noActiveSession`.
     func current() async throws(TimerError) -> ActiveSession {
         guard let session = try await persisting({ try await store.load() }) else { throw .noActiveSession }
+        return session
+    }
+
+    /// The current session; with `expecting`, only the session that started then.
+    func current(expecting: Date?) async throws(TimerError) -> ActiveSession {
+        guard let expecting else { return try await current() }
+        let session = try await persisting { try await store.load() }
+        guard let session, session.firstStartedAt == expecting else { throw .sessionChanged }
         return session
     }
 

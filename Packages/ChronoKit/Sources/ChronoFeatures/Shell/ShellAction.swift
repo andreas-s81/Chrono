@@ -30,6 +30,9 @@ public enum ShellAction: String, CaseIterable, Sendable {
         }
     }
 
+    /// Whether performing it shows something in the main window, such as a sheet or a question.
+    public var showsWindow: Bool { self != .toggleTimer }
+
     /// The shortcut as a keycap shows it, such as `⌘K`.
     public var keycap: String? { shortcut.map(ShortcutText.keycap) }
 

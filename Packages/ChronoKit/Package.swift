@@ -56,7 +56,11 @@ let package = Package(
             swiftSettings: strictSettings
         ),
         .testTarget(name: "ChronoDesignTests", dependencies: ["ChronoDesign"], swiftSettings: strictSettings),
-        .testTarget(name: "ChronoSystemTests", dependencies: ["ChronoSystem"], swiftSettings: strictSettings),
+        // The fixtures are real responses of the holiday API, recorded 2026-12-06.
+        .testTarget(
+            name: "ChronoSystemTests", dependencies: ["ChronoSystem"], resources: [.copy("Fixtures")],
+            swiftSettings: strictSettings
+        ),
     ],
     swiftLanguageModes: [.v6]
 )

@@ -6,7 +6,7 @@ enum ShellStrings {
     static var appName: String { String(localized: "Chrono", bundle: .module) }
 
     // Routes: sidebar titles and screen titles.
-    static var timer: String { String(localized: "Timer", bundle: .module) }
+    static var timer: String { SharedStrings.timer }
     static var liveTracker: String { String(localized: "Live Tracker", bundle: .module) }
     static var timeline: String { String(localized: "Timeline", bundle: .module) }
     static var weeklyTimeline: String { String(localized: "Weekly Timeline", bundle: .module) }
@@ -49,7 +49,7 @@ enum ShellStrings {
     static func themeSaveFailedMessage(_ reason: String) -> String {
         String(localized: "The theme applies until you quit. \(reason)", bundle: .module)
     }
-    static var ok: String { String(localized: "OK", bundle: .module) }
+    static var ok: String { SharedStrings.ok }
     static var startupHeadline: String { String(localized: "Chrono can't open its database", bundle: .module) }
     static func startupExplanation(_ path: String) -> String {
         String(

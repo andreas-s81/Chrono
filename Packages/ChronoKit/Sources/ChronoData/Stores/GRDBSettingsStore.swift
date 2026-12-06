@@ -19,6 +19,17 @@ public struct GRDBSettingsStore: SettingsStore {
         return try SettingsCoding.decode(type, from: json, for: key)
     }
 
+    public func observeValue<T: Codable & Sendable>(_ type: T.Type, for key: SettingKey)
+        -> AsyncThrowingStream<T?, any Error>
+    {
+        let stored = ValueObservation.tracking { db in
+            try String.fetchOne(db, sql: "SELECT value FROM setting WHERE key = ?", arguments: [key.rawValue])
+        }
+        .removeDuplicates()
+        .stream(in: writer)
+        return SettingsCoding.decoding(type, from: stored, for: key)
+    }
+
     public func setValue<T: Codable & Sendable>(_ value: T?, for key: SettingKey) async throws {
         guard let value else {
             try await translatingErrors(path: writer.path) {

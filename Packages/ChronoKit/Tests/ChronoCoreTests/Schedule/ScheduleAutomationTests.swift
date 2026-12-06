@@ -1,0 +1,307 @@
+import ChronoCore
+import Foundation
+import Testing
+
+private struct Rig {
+    let stores = InMemoryStores().stores
+    let reminders = FakeReminderCenter(authorization: .authorized)
+    let idle = FakeIdleSource()
+    let source = FakeHolidaySource()
+    let days = ManualDayChangeSource()
+    let time = ManualTimeSource(monday(9))
+    let timer: TimerService
+    let automation: ScheduleAutomation
+
+    init() {
+        timer = TimerService(activeSession: stores.activeSession, time: time)
+        automation = ScheduleAutomation(
+            stores: stores, timer: timer, reminders: reminders, idle: idle,
+            sync: HolidaySync(source: source, stores: stores, time: time, calendar: berlin), days: days, time: time,
+            polling: .init(whileActive: .milliseconds(5), whileIdle: .milliseconds(2)))
+    }
+
+    /// Runs the automation and starts a session at 09:00.
+    func started() async throws -> Task<Void, Never> {
+        let running = Task { await automation.run() }
+        await eventually { idle.listenerCount == 1 && reminders.listenerCount == 1 }
+        _ = try await timer.start(SessionDraft(title: "Focus"))
+        await eventually { await automation.isPolling && idle.readCount > 0 }
+        return running
+    }
+
+    /// Waits until the idle loop has read the source again.
+    func polled() async {
+        let before = idle.readCount
+        await eventually { idle.readCount > before + 1 }
+    }
+
+    /// No input from `from` on; the clock moves to `now`.
+    func away(from: Date, now: Date) async {
+        time.now = now
+        idle.setIdle(.between(from, now))
+        await polled()
+    }
+
+    /// Input came back at `returned`; the clock stands at `now`.
+    func back(at returned: Date, now: Date? = nil) async {
+        time.now = now ?? returned
+        idle.setIdle(.between(returned, now ?? returned))
+        await polled()
+    }
+
+    func question() async -> IdlePrompt? {
+        await eventually { !reminders.shownPrompts.isEmpty }
+        return reminders.shownPrompts.last
+    }
+
+    func session() async throws -> ActiveSession? {
+        try await stores.activeSession.load()
+    }
+
+    /// The 11:00–11:32 absence of criterion 7.
+    func awayAndBack() async {
+        await away(from: monday(11), now: monday(11, 30))
+        await back(at: monday(11, 32))
+    }
+}
+
+@Suite("ScheduleAutomation: reminders (criterion 6)", .timeLimit(.minutes(1)))
+struct ScheduleAutomationReminderTests {
+    @Test("Reminders follow start, pause, resume, a save and commit")
+    func replanning() async throws {
+        let rig = Rig()
+        let running = try await rig.started()
+        defer { running.cancel() }
+        await eventually { rig.reminders.planned.first?.fireAt == monday(9, 50) }
+
+        rig.time.now = monday(9, 30)
+        _ = try await rig.timer.pause()
+        await eventually { rig.reminders.planned.isEmpty }
+        rig.time.now = monday(9, 40)
+        _ = try await rig.timer.resume()
+        await eventually { rig.reminders.planned.first?.fireAt == monday(10, 30) }
+
+        var changed = ScheduleDefaults.settings
+        changed.automation.rhythm = .pomodoro
+        try await ScheduleRepository.save(changed, to: rig.stores.settings)
+        await eventually { rig.reminders.planned.first?.fireAt == monday(10, 5) }
+
+        _ = try await rig.timer.commit()
+        await eventually { rig.reminders.planned.isEmpty }
+        await eventually { await !rig.automation.isPolling }
+    }
+
+    @Test("Replanning sends the plan again, for a permission that just arrived")
+    func replan() async throws {
+        let rig = Rig()
+        let running = try await rig.started()
+        defer { running.cancel() }
+        await eventually { !rig.reminders.planned.isEmpty }
+        let count = rig.reminders.replaceCount
+
+        await rig.automation.replan()
+
+        #expect(rig.reminders.replaceCount == count + 1)
+    }
+
+    @Test("Nothing polls without a running session (criterion 12)")
+    func nothingWakes() async throws {
+        let rig = Rig()
+        let running = Task { await rig.automation.run() }
+        defer { running.cancel() }
+        await eventually { rig.reminders.replaceCount > 0 }
+        try await Task.sleep(for: .milliseconds(40))
+        #expect(rig.idle.readCount == 0)
+        #expect(await !rig.automation.isPolling)
+    }
+
+    @Test("With automation off a running session is neither polled nor reminded (criterion 12)")
+    func automationOff() async throws {
+        let rig = Rig()
+        var off = ScheduleDefaults.settings
+        off.automation.isEnabled = false
+        try await ScheduleRepository.save(off, to: rig.stores.settings)
+        let running = Task { await rig.automation.run() }
+        defer { running.cancel() }
+        // The first plan means both the session and the settings have been read.
+        await eventually { rig.reminders.replaceCount > 0 }
+
+        _ = try await rig.timer.start(SessionDraft())
+        try await Task.sleep(for: .milliseconds(40))
+
+        #expect(rig.idle.readCount == 0)
+        #expect(rig.reminders.planned.isEmpty)
+        #expect(await !rig.automation.isPolling)
+    }
+
+    @Test("The holiday check runs at launch and on a day change")
+    func dailyCheck() async throws {
+        let rig = Rig()
+        var settings = ScheduleDefaults.settings
+        settings.holidays.region = HolidayRegion(countryCode: "DE")
+        try await ScheduleRepository.save(settings, to: rig.stores.settings)
+        let running = Task { await rig.automation.run() }
+        defer { running.cancel() }
+        await eventually { rig.source.requests.count == 2 }
+
+        rig.time.now = monday(9).addingTimeInterval(86_400 * 400)
+        rig.days.send()
+        await eventually { rig.source.requests.count == 4 }
+    }
+}
+
+@Suite("ScheduleAutomation: idle time (criterion 7)", .timeLimit(.minutes(1)))
+struct ScheduleAutomationIdleTests {
+    @Test("On return the user is asked about exactly the time away; Keep changes nothing")
+    func keep() async throws {
+        let rig = Rig()
+        let running = try await rig.started()
+        defer { running.cancel() }
+        await rig.awayAndBack()
+        let question = try #require(await rig.question())
+        #expect(question.period == IdlePeriod(start: monday(11), end: monday(11, 32)))
+        let before = try await rig.session()
+
+        await rig.automation.answer(IdleAnswer(promptID: question.id, choice: .keep))
+        await rig.automation.answer(IdleAnswer(promptID: question.id, choice: .removeIdle))
+
+        #expect(try await rig.session() == before)
+        #expect(rig.reminders.withdrawCount >= 2)
+    }
+
+    @Test("Remove Idle Time, answered late, removes only the time away")
+    func removeIdle() async throws {
+        let rig = Rig()
+        let running = try await rig.started()
+        defer { running.cancel() }
+        await rig.awayAndBack()
+        let question = try #require(await rig.question())
+
+        rig.time.now = monday(11, 40)
+        rig.reminders.send(IdleAnswer(promptID: question.id, choice: .removeIdle))
+
+        await eventually { (try? await rig.session())?.pauses.count == 1 }
+        let pause = try #require(try await rig.session()?.pauses.first)
+        #expect(pause == Pause(id: pause.id, startedAt: monday(11), endedAt: monday(11, 32), kind: .idle))
+    }
+
+    @Test("Split Here commits the work before and starts again at the return")
+    func split() async throws {
+        let rig = Rig()
+        let running = try await rig.started()
+        defer { running.cancel() }
+        await rig.awayAndBack()
+        let question = try #require(await rig.question())
+
+        rig.time.now = monday(11, 40)
+        await rig.automation.answer(IdleAnswer(promptID: question.id, choice: .split))
+
+        let day = DateInterval(start: monday(0), end: monday(23))
+        let entry = try #require(try await rig.stores.entries.entries(overlapping: day).first)
+        #expect(entry.startedAt == monday(9))
+        #expect(entry.endedAt == monday(11))
+        #expect(try await rig.session() == ActiveSession(title: "", firstStartedAt: monday(11, 32)))
+    }
+
+    @Test("A sleep past the threshold asks the same way")
+    func sleep() async throws {
+        let rig = Rig()
+        let running = try await rig.started()
+        defer { running.cancel() }
+        rig.time.now = monday(12)
+        rig.idle.send(.willSleep(monday(12)))
+        await rig.polled()
+        rig.time.now = monday(12, 20)
+        rig.idle.send(.didWake(monday(12, 20)))
+
+        let question = try #require(await rig.question())
+        #expect(question.period == IdlePeriod(start: monday(12), end: monday(12, 20)))
+    }
+
+    @Test("A second absence before the answer widens the question")
+    func merged() async throws {
+        let rig = Rig()
+        let running = try await rig.started()
+        defer { running.cancel() }
+        await rig.awayAndBack()
+        let first = try #require(await rig.question())
+        await rig.away(from: monday(11, 45), now: monday(11, 55))
+        await rig.back(at: monday(12))
+
+        await eventually { rig.reminders.shownPrompts.count == 2 }
+        let second = try #require(rig.reminders.shownPrompts.last)
+        #expect(second.period == IdlePeriod(start: monday(11), end: monday(12)))
+        let before = try await rig.session()
+        await rig.automation.answer(IdleAnswer(promptID: first.id, choice: .removeIdle))
+        #expect(try await rig.session() == before)
+    }
+
+    @Test("Pausing drops the question; a session paused during the absence gets none")
+    func paused() async throws {
+        let rig = Rig()
+        let running = try await rig.started()
+        defer { running.cancel() }
+        await rig.awayAndBack()
+        let question = try #require(await rig.question())
+        var prompts = await rig.automation.prompts().makeAsyncIterator()
+        #expect(await prompts.next() == .some(question))
+
+        _ = try await rig.timer.pause()
+        #expect(await prompts.next() == .some(nil))
+        await rig.automation.answer(IdleAnswer(promptID: question.id, choice: .split))
+        #expect(try await rig.session()?.isRunning == false)
+        await eventually { await !rig.automation.isPolling }
+
+        _ = try await rig.timer.resume()
+        await eventually { await rig.automation.isPolling }
+        await rig.away(from: monday(13), now: monday(13, 10))
+        _ = try await rig.timer.pause()
+        await eventually { await !rig.automation.isPolling }
+        rig.idle.setIdle(.zero)
+        try await Task.sleep(for: .milliseconds(30))
+        #expect(rig.reminders.shownPrompts.count == 1)
+    }
+
+    @Test("Short absences ask nothing")
+    func shortAbsence() async throws {
+        let rig = Rig()
+        let running = try await rig.started()
+        defer { running.cancel() }
+        await rig.away(from: monday(11), now: monday(11, 4))
+        await rig.back(at: monday(11, 4))
+        rig.idle.send(.willSleep(monday(11, 5)))
+        rig.idle.send(.didWake(monday(11, 7)))
+        await rig.polled()
+
+        #expect(rig.reminders.shownPrompts.isEmpty)
+    }
+}
+
+@Suite("IdleTracker (spec schedule D10)")
+struct IdleTrackerTests {
+    @Test("Idle is noticed past the threshold and finished by the next input")
+    func polling() {
+        var tracker = IdleTracker()
+        #expect(tracker.poll(idle: .minutes(4), at: monday(11, 4), threshold: .five) == nil)
+        #expect(!tracker.isIdle)
+        #expect(tracker.poll(idle: .minutes(6), at: monday(11, 6), threshold: .five) == nil)
+        #expect(tracker.isIdle)
+        #expect(tracker.poll(idle: .minutes(20), at: monday(11, 20), threshold: .five) == nil)
+        let period = tracker.poll(idle: .zero, at: monday(11, 30), threshold: .five)
+        #expect(period == IdlePeriod(start: monday(11), end: monday(11, 30)))
+        #expect(!tracker.isIdle)
+    }
+
+    @Test("Waking measures from the earlier of last input and sleep start")
+    func waking() {
+        var tracker = IdleTracker()
+        #expect(tracker.didWake(at: monday(12), idle: .zero, threshold: .five) == nil)
+        tracker.willSleep(at: monday(12))
+        #expect(
+            tracker.didWake(at: monday(12, 20), idle: .minutes(23), threshold: .five)
+                == IdlePeriod(start: monday(11, 57), end: monday(12, 20)))
+        tracker.willSleep(at: monday(13))
+        tracker.reset()
+        #expect(tracker.didWake(at: monday(13, 20), idle: .zero, threshold: .five) == nil)
+    }
+}

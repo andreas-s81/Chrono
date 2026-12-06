@@ -1,6 +1,6 @@
 # Spec: persistence — V1
 
-Status: implemented (2026-12-05). Revised 2026-12-05: notes on the later migrations the per-screen designs need; schema v1 is unchanged. Updated by `tags`: migration `"v3"` and the totals API (`SPEC-tags.md`).
+Status: implemented (2026-12-05). Revised 2026-12-05: notes on the later migrations the per-screen designs need; schema v1 is unchanged. Updated by `tags`: migration `"v3"` and the totals API (`SPEC-tags.md`). Updated by `schedule`: migration `"v4"`, two stores and `observeValue` (`SPEC-schedule.md`).
 Module id: `persistence` (see `spec/capability-map.md`). Depends on: `foundation`.
 Inherits tech stack, commands, layout, code style, testing, boundaries and Non-Functional Requirements from `spec/SPEC-foundation.md`. Only differences and additions are listed here.
 
@@ -97,6 +97,7 @@ CREATE TABLE setting (                                    -- key/value; values a
 `activeSeconds <= span` can't be a portable column `CHECK` on dates stored as text. It is enforced in `ChronoCore` validation and covered by a test.
 
 **Migration rules:**
+- *Migration `"v4"`* (`SPEC-schedule.md`, "Schema v4") adds `targetOverride`, `holidayCountry`, `holidayYear` and `publicHoliday`.
 - *Migration `"v3"`* (`SPEC-tags.md`, "Schema v3") adds `tag.shortCode`, `summary`, `kind` and `weeklyTargetSeconds`, with a unique index on `shortCode` ignoring case; `Tag` carries them as optional fields.
 - Migrations are append-only and named `"v1"`, `"v2"`, …, and a migration is never edited after it has run on real data (foundation boundary).
 - Later modules add their own migrations, for example tag budgets in `tags`. They register them in the single migrator in `ChronoData/Migrations/`.
@@ -151,7 +152,11 @@ public protocol ActiveSessionStore: Sendable {
 public protocol SettingsStore: Sendable {
     func value<T: Codable & Sendable>(_ type: T.Type, for key: SettingKey) async throws -> T?
     func setValue<T: Codable & Sendable>(_ value: T?, for key: SettingKey) async throws   // nil deletes
+    // Added by `schedule`: the value now, then after every change of that key.
+    func observeValue<T: Codable & Sendable>(_ type: T.Type, for key: SettingKey) -> AsyncThrowingStream<T?, any Error>
 }
+
+// `schedule` adds TargetOverrideStore and HolidayStore to `Stores`; see `SPEC-schedule.md` "Services and ports".
 
 public enum PersistenceError: Error, Equatable {
     case duplicateTagName(String)
@@ -161,6 +166,7 @@ public enum PersistenceError: Error, Equatable {
     case unknownTag(Tag.ID)
     case unreadableSetting(key: String)                          // stored setting can't be read as the requested type
     case storageUnavailable(path: String, underlying: String)   // open/migrate failed; file left untouched
+    case invalidTargetOverride, invalidHolidayData              // added by `schedule`
 }
 ```
 
@@ -172,7 +178,7 @@ Observation streams emit the current value immediately, then again after each co
 - **On disk:** `DatabasePool` with WAL (`journal_mode=wal`), `foreign_keys=ON` (GRDB default) and `busy_timeout` of 5 s. `-ChronoInMemoryStore YES` selects an in-memory `DatabaseQueue` with the same migrator (wired in `App/`).
 - **Termination:** `AppDelegate.applicationWillTerminate` runs `PRAGMA wal_checkpoint(TRUNCATE)`. A failure is logged and never blocks quitting.
 - **Failure at launch:** if opening or migrating fails (a corrupt file, or a newer schema than this build knows), Chrono shows a blocking alert with the file path and a Quit button. It **never** deletes, overwrites or recreates the file. Restoring from a snapshot comes later, with `data-portability`.
-- **Fakes:** `ChronoCore/Fakes/InMemory*Store` are actor-based implementations of the four protocols, used by previews and view-model tests.
+- **Fakes:** `ChronoCore/Fakes/InMemory*Store` are actor-based implementations of the store protocols, used by previews and view-model tests.
 - **Preview fixtures:** `PreviewFixtures` reproduces the design's sample day: three tags (`deepwork`, `interface`, `engineering`), three finished entries plus one running session, so previews look like the design (`chrono_interactive_walkthrough_demo/screen.png`).
 
 ## Code Style (additions)

@@ -1,0 +1,177 @@
+import ChronoCore
+import Foundation
+import Observation
+
+/// What the timer is doing, for buttons, menu titles and the sidebar dot.
+public enum TimerState: Sendable, Equatable {
+    case idle, running, paused
+}
+
+/// The app's timer commands and the focus item (spec tracker D5, D8, D19). One instance for the app's lifetime: the
+/// tracker screen, the menu commands, the question alerts and the sidebar dot share it. Every change goes through
+/// `TimerService`.
+@MainActor
+@Observable
+public final class TimerControlsViewModel {
+    public private(set) var session: ActiveSession?
+    /// Every tag, archived ones too, in sidebar order.
+    public private(set) var tags: [Tag] = []
+    /// What the focus field shows: the session's title, or the draft while idle.
+    public private(set) var title = ""
+    private var idleTagIDs: [Tag.ID] = []
+    /// The lunch, too-short or discard question waiting for an answer.
+    public internal(set) var question: TimerQuestion?
+    /// A command that failed, shown as an alert.
+    public var failure: String?
+    /// Called when the timer starts, pauses, resumes or stops, so menu items can follow.
+    public var onStateChange: ((TimerState) -> Void)?
+
+    let stores: Stores
+    let timer: TimerService
+    let time: any TimeSource
+    /// Typed since the field last matched the session.
+    private var isTitleDirty = false
+    private var reportedState: TimerState?
+
+    public init(stores: Stores, timer: TimerService, time: any TimeSource) {
+        self.stores = stores
+        self.timer = timer
+        self.time = time
+    }
+
+    // MARK: What is shown
+
+    public var state: TimerState {
+        guard let session else { return .idle }
+        return session.isRunning ? .running : .paused
+    }
+
+    /// The tags of the session, or of the draft while idle.
+    public var chosenTagIDs: [Tag.ID] { session?.tagIDs ?? idleTagIDs }
+
+    public func activeDuration(at now: Date) -> Duration {
+        session.map { TimerRules.activeDuration(of: $0, at: now) } ?? .zero
+    }
+
+    /// "Now" for views that redraw on a `TimelineView` tick.
+    public var now: Date { time.now }
+
+    // MARK: Following the stores
+
+    /// Runs until cancelled; started once by the composition root.
+    public func run() async {
+        async let sessions: Void = followSession()
+        async let catalog: Void = followTags()
+        _ = await (sessions, catalog)
+    }
+
+    private func followSession() async {
+        do {
+            for try await new in stores.activeSession.observe() { apply(new) }
+        } catch {
+            report(error)
+        }
+    }
+
+    private func followTags() async {
+        do {
+            for try await new in stores.tags.observeTags(includeArchived: true) { tags = new }
+        } catch {
+            report(error)
+        }
+    }
+
+    /// Takes over a new session value, keeping text typed for the same session.
+    func apply(_ new: ActiveSession?) {
+        let isSame = new?.firstStartedAt == session?.firstStartedAt
+        // A session that ended takes its title and tags with it; the idle draft starts empty again.
+        if !isSame {
+            isTitleDirty = false
+            title = new?.title ?? ""
+            idleTagIDs = []
+        } else if let new, !isTitleDirty {
+            title = new.title
+        }
+        session = new
+        if let question, question.session != new?.firstStartedAt { self.question = nil }
+        if state != reportedState {
+            reportedState = state
+            onStateChange?(state)
+        }
+    }
+
+    // MARK: The focus item
+
+    public func setTitle(_ text: String) {
+        let cut = String(text.prefix(TimeEntry.maximumTitleLength))
+        guard cut != title else { return }
+        title = cut
+        isTitleDirty = true
+    }
+
+    /// Return in the field: start when idle, otherwise save the title.
+    public func submitTitle() async {
+        if session == nil { await start() } else { await flushTitle() }
+    }
+
+    /// Saves a typed title to the session it was typed for (D5, D19). Called on focus loss and before commands.
+    public func flushTitle() async {
+        guard isTitleDirty, let session else { return }
+        let draft = SessionDraft(title: title, tagIDs: session.tagIDs, notes: session.notes)
+        isTitleDirty = false
+        await perform { try await timer.updateDraft(draft, expecting: session.firstStartedAt) }
+    }
+
+    public func toggleTag(_ id: Tag.ID) async {
+        var chosen = chosenTagIDs
+        if let index = chosen.firstIndex(of: id) {
+            chosen.remove(at: index)
+        } else {
+            chosen.append(id)
+        }
+        guard let session else {
+            idleTagIDs = chosen
+            return
+        }
+        let draft = SessionDraft(title: title, tagIDs: chosen, notes: session.notes)
+        isTitleDirty = false
+        await perform { try await timer.updateDraft(draft, expecting: session.firstStartedAt) }
+    }
+
+    // MARK: Commands
+
+    public func start() async {
+        guard session == nil else { return }
+        let draft = SessionDraft(title: title, tagIDs: idleTagIDs)
+        isTitleDirty = false
+        await perform { try await timer.start(draft) }
+    }
+
+    /// Space and the main button: start, pause or resume.
+    public func toggle() async {
+        guard session != nil else { return await start() }
+        await flushTitle()
+        await perform { try await timer.toggle() }
+    }
+
+    /// Continues a past entry in a new session (timer-core D2 switches a running one).
+    public func resume(entry: TimeEntry) async {
+        await flushTitle()
+        await perform { try await timer.resume(entry: entry) }
+    }
+
+    /// Runs a command that returns the new session.
+    private func perform(_ command: () async throws -> ActiveSession) async {
+        do {
+            apply(try await command())
+        } catch {
+            report(error)
+        }
+    }
+
+    func report(_ error: any Error) {
+        let ended = (error as? TimerError) == .sessionChanged || (error as? TimerError) == .noActiveSession
+        failure = ended ? TrackerStrings.sessionEnded : TrackerStrings.commandFailed(String(describing: error))
+        LogCategory.timer.logger.error("Command failed: \(String(describing: error), privacy: .public)")
+    }
+}

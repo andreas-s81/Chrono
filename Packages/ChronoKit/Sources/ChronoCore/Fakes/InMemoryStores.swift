@@ -7,6 +7,8 @@ public struct InMemoryStores: Sendable {
     public let entries: InMemoryEntryStore
     public let activeSession: InMemoryActiveSessionStore
     public let settings: InMemorySettingsStore
+    public let targetOverrides: InMemoryTargetOverrideStore
+    public let holidays: InMemoryHolidayStore
 
     public init() {
         let backend = InMemoryBackend()
@@ -14,11 +16,15 @@ public struct InMemoryStores: Sendable {
         entries = InMemoryEntryStore(backend: backend)
         activeSession = InMemoryActiveSessionStore(backend: backend)
         settings = InMemorySettingsStore(backend: backend)
+        targetOverrides = InMemoryTargetOverrideStore(backend: backend)
+        holidays = InMemoryHolidayStore(backend: backend)
     }
 
     /// The same fakes as the `Stores` bundle features receive.
     public var stores: Stores {
-        Stores(tags: tags, entries: entries, activeSession: activeSession, settings: settings)
+        Stores(
+            tags: tags, entries: entries, activeSession: activeSession, settings: settings,
+            targetOverrides: targetOverrides, holidays: holidays)
     }
 }
 
@@ -28,6 +34,10 @@ struct InMemorySnapshot: Sendable {
     var entries: [TimeEntry.ID: TimeEntry] = [:]
     var session: ActiveSession?
     var settings: [SettingKey: String] = [:]
+    var targetOverrides: [DayKey: Duration] = [:]
+    var holidayCountries: [HolidayCountry] = []
+    /// Per country code, per year.
+    var holidayYears: [String: [Int: CachedHolidayYear]] = [:]
 }
 
 /// The fakes' shared state. Every mutation notifies observers with the new snapshot.

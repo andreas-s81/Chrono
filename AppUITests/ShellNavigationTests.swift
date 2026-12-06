@@ -30,8 +30,28 @@ final class ShellNavigationTests: XCTestCase {
         app.element("sidebar.analytics").click()
         XCTAssertTrue(app.element("screen.analytics").waitForExistence(timeout: 5))
         XCTAssertFalse(app.element("screen.tracker").exists)
+        checkAnalytics(app)
 
         app.element("sidebar.tags").click()
         XCTAssertTrue(app.element("screen.tags").waitForExistence(timeout: 5), "the PROJECTS & TAGS header")
+    }
+
+    /// The analytics screen (spec analytics criteria 1 and 6): the range changes, the Export menu opens, and the screen passes the accessibility audit (NFR QA6).
+    @MainActor
+    private func checkAnalytics(_ app: XCUIApplication) {
+        XCTAssertTrue(app.element("analytics.total").waitForExistence(timeout: 10), "the figures load")
+        let range = app.element("analytics.range")
+        XCTAssertTrue(range.exists)
+        app.buttons["90D"].click()
+        XCTAssertTrue(app.element("analytics.trend").waitForExistence(timeout: 5))
+
+        // XCUITest cannot see the items of a pop-up menu (the three exports are checked by hand): only that the menu
+        // opens and closes again.
+        let export = app.element("analytics.export")
+        XCTAssertTrue(export.exists)
+        export.click()
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(app.element("analytics.trend").exists, "the screen is still there")
+        XCTAssertNoThrow(try app.auditAccessibility())
     }
 }
