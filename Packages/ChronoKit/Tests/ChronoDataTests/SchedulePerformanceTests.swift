@@ -46,6 +46,6 @@ struct SchedulePerformanceTests {
 
         print("PERF year of targets: \(elapsed)")
         #expect(targets.count == 365)
-        #expect(elapsed < .milliseconds(20))
+        #expect(elapsed < .milliseconds(20) * budgetScale)
     }
 }

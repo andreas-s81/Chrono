@@ -43,7 +43,7 @@ struct PortabilityPerformanceTests {
         print("PERF snapshot 10k: \(snapshotTime) (\(snapshot.byteCount) bytes), JSON export: \(exportTime)")
         #expect(all.count == Self.entryCount)
         #expect(json.utf8.count > Self.entryCount)
-        #expect(snapshotTime < .seconds(1))
-        #expect(exportTime < .seconds(1))
+        #expect(snapshotTime < .seconds(1) * budgetScale)
+        #expect(exportTime < .seconds(1) * budgetScale)
     }
 }

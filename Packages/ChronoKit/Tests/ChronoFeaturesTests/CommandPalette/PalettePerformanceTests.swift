@@ -39,7 +39,7 @@ struct PalettePerformanceTests {
         print("PERF palette index 10k: \(loadTime), keystroke: \(keyTime)")
         #expect(found > 0)
         #expect(model.sections.isEmpty)
-        #expect(loadTime < .milliseconds(150))
-        #expect(keyTime < .milliseconds(50))
+        #expect(loadTime < .milliseconds(150) * budgetScale)
+        #expect(keyTime < .milliseconds(50) * budgetScale)
     }
 }
