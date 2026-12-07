@@ -84,8 +84,9 @@ check-task: check-fast test-unit coverage test-ui
 # What CI runs on a pull request: also prove the Release build (hardened runtime) compiles.
 check-full: check-task release
 
-# The git pre-push hook that runs the performance budgets, which CI does not measure. Overwrites an existing pre-push
-# hook. `git push --no-verify` skips it.
+# The git pre-push hook (scripts/pre-push.sh) that runs the performance budgets, which CI does not measure, when a
+# push updates a branch; a push of only tags skips them. Overwrites an existing pre-push hook. `git push --no-verify`
+# skips it.
 install-hooks:
 	hook="$$(git rev-parse --git-path hooks)/pre-push"; \
-	printf '#!/bin/sh\nexec make test-perf\n' > "$$hook" && chmod +x "$$hook" && echo "Installed $$hook"
+	printf '#!/bin/sh\nexec scripts/pre-push.sh "$$@"\n' > "$$hook" && chmod +x "$$hook" && echo "Installed $$hook"
