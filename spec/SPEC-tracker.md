@@ -72,7 +72,7 @@ Constants (NFR MN2) are named in `TrackerLimits` (`ChronoCore/Tracker`): block b
 | Performance | `ChronoDataTests` | criterion 11 on GRDB |
 | UI flow | `AppUITests/TrackerFlowTests` | the core loop, below |
 
-**UI flow budget.** Foundation allows 10 flows; 6 exist. `tracker` adds **one**, with an accessibility audit: with a seeded session, type a title containing a space into the work-item field and check the timer did not toggle; move focus off the field, press Space, check it paused, and again that it resumed; ⌘↩ and check a row appears and the hero is idle; press Space and check it started; ⌘N, save the defaults, check the second row; open it in the editor and cancel. Reserved: `timeline` 1, `data-portability` 1, `command-palette` 1. `menu-bar` and `analytics` extend existing flows.
+**UI flow budget.** Foundation allows 10 flows; 6 exist. `tracker` adds **one**, with an accessibility audit: with a seeded session, type a title containing a space into the work-item field and check the timer did not toggle; move focus off the field, press Space, check it paused, and again that it resumed; ⌘N, save the defaults (the hour before the session, so no entry is cut back), check its row appears; ⌘↩ and check the hero is idle; press Space and check it started and a third row appears; open a row in the editor and cancel. Reserved: `timeline` 1, `data-portability` 1, `command-palette` 1. `menu-bar` and `analytics` extend existing flows.
 
 ## Boundaries (differences)
 
