@@ -1,7 +1,7 @@
 import XCTest
 
 /// Smoke test: Chrono launches into its main window, and into the menu-bar panel when asked to open it. `AppLaunch` uses the in-memory store, so UI tests
-/// never touch real user data.
+/// never touch real user data, and starts the clock at `AppLaunch.clockStart`, which the toolbar's date shows.
 final class LaunchSmokeTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -24,5 +24,11 @@ final class LaunchSmokeTests: XCTestCase {
         openWindow.click()
         XCTAssertTrue(openWindow.waitForNonExistence(timeout: Wait.short), "Open Full Window closes the panel")
         XCTAssertTrue(app.windows["Chrono"].exists, "and shows the window")
+
+        // The clock starts at AppLaunch.clockStart, whatever the date of the run.
+        let today = NSPredicate(format: "exists == TRUE AND value == %@", "Today, Nov 11")
+        wait(
+            for: [XCTNSPredicateExpectation(predicate: today, object: app.element("toolbar.date"))],
+            timeout: Wait.long)
     }
 }

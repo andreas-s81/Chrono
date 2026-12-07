@@ -6,8 +6,6 @@ import XCTest
 /// session lets the flow log one without waiting out the minimum.
 final class TrackerFlowTests: XCTestCase {
     private static let seededMinutes = 5
-    /// Early in the day the seeded session would start yesterday and not show in today's log.
-    private static let earliestMinuteOfDay = 15
 
     override func setUp() {
         continueAfterFailure = false
@@ -15,7 +13,6 @@ final class TrackerFlowTests: XCTestCase {
 
     @MainActor
     func testTheCoreLoop() throws {
-        waitUntilTheSeededSessionStartsToday()
         let app = AppLaunch.launch([
             "-ChronoSeedSessionMinutes", String(Self.seededMinutes), "-AppleLanguages", "(en)", "-AppleLocale",
             "en_US",
@@ -69,16 +66,6 @@ final class TrackerFlowTests: XCTestCase {
         cancel.click()
         XCTAssertTrue(cancel.waitForNonExistence(timeout: Wait.short))
         try app.auditAccessibility()
-    }
-
-    private func waitUntilTheSeededSessionStartsToday() {
-        let calendar = Calendar.current
-        guard
-            let ready = calendar.date(
-                byAdding: .minute, value: Self.earliestMinuteOfDay, to: calendar.startOfDay(for: .now)),
-            ready > .now
-        else { return }
-        Thread.sleep(until: ready)
     }
 
     @MainActor

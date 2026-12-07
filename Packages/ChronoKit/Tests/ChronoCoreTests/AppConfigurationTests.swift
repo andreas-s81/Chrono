@@ -1,4 +1,5 @@
 import ChronoCore
+import Foundation
 import Testing
 
 @Suite("AppConfiguration")
@@ -39,5 +40,24 @@ struct AppConfigurationTests {
         #expect(AppConfiguration(arguments: memory + open).opensMenuBarPanel)
         #expect(AppConfiguration(arguments: open).opensMenuBarPanel == false)
         #expect(AppConfiguration(arguments: memory).opensMenuBarPanel == false)
+    }
+
+    @Test("The clock start is a local time, honoured only with the in-memory store (spec foundation)")
+    func clockStart() {
+        let memory = ["-ChronoInMemoryStore", "YES"]
+        let start = ["-ChronoClockStart", "2026-11-11T10:02"]
+        let time = AppConfiguration(arguments: memory + start).clockStart
+        #expect(time?.year == 2026 && time?.month == 11 && time?.day == 11)
+        #expect(time?.hour == 10 && time?.minute == 2 && time?.timeZone == nil, "local: the zone is the app's")
+        #expect(AppConfiguration(arguments: start).clockStart == nil)
+        #expect(AppConfiguration(arguments: memory).clockStart == nil)
+    }
+
+    @Test(
+        "A clock start that isn't a whole local time is ignored",
+        arguments: ["2026-11-11", "2026-11-11T10:02:30", "2026-13-11T10:02", "2026-11-11T25:00", "soon", ""])
+    func malformedClockStart(text: String) {
+        let configuration = AppConfiguration(arguments: ["-ChronoInMemoryStore", "YES", "-ChronoClockStart", text])
+        #expect(configuration.clockStart == nil)
     }
 }
