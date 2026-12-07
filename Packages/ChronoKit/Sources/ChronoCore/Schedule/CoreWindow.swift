@@ -16,7 +16,7 @@ public struct TimeOfDay: Sendable, Hashable, Comparable {
     public static func < (lhs: TimeOfDay, rhs: TimeOfDay) -> Bool { lhs.minutes < rhs.minutes }
 }
 
-/// The core focus window (spec schedule D5). Shown and stored; nothing enforces it in V1.
+/// The core work window (spec schedule D5). Shown and stored; nothing enforces it in V1.
 public struct CoreWindow: Sendable, Equatable {
     public var start: TimeOfDay
     public var end: TimeOfDay

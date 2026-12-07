@@ -2,74 +2,72 @@ import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-/// "Days Off" (spec schedule D30): the marked ranges, the counts per year and the Add… sheet. It writes at once; it is
-/// not part of the draft and Save.
+/// "Days Off · 2026" in the side column (spec timeline D25): the selected day's year, its marked ranges with Remove,
+/// and its counts. A row's dates select its first day. It writes at once.
 struct DaysOffCard: View {
     @Environment(\.chronoTheme) private var theme
     @Environment(\.locale) private var locale
-    @Bindable var model: DaysOffViewModel
+    let model: DaysOffViewModel
+    /// The selected day's year: the card follows it.
+    let year: Int
+    let select: (DayKey) -> Void
 
     var body: some View {
         ChronoCard {
-            VStack(alignment: .leading, spacing: Spacing.xl) {
-                CardHeader(symbol: ScheduleSymbol.daysOff, title: DayOffStrings.title, subtitle: DayOffStrings.subtitle)
-                {
-                    Button(DayOffStrings.add) { Task { await model.beginAdding() } }
-                        .buttonStyle(ChronoButtonStyle(.secondary, shape: .rounded))
-                        .accessibilityIdentifier(ScheduleAccessibilityID.daysOffAdd)
-                }
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                Text(TimelineStrings.daysOffTitle(year))
+                    .chronoFont(.label)
+                    .foregroundStyle(theme.colors.textSecondary)
+                    .accessibilityAddTraits(.isHeader)
                 list
-                ForEach(model.yearCounts) { year in
-                    Text(model.line(of: year))
+                if let line = model.countsLine {
+                    Text(line)
                         .chronoFont(.monoCaption)
                         .foregroundStyle(theme.colors.textSecondary)
+                        .accessibilityIdentifier(TimelineAccessibilityID.daysOffCounts)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .sheet(isPresented: $model.isAdding) { DaysOffSheet(model: model) }
-        .alert(DayOffStrings.failedTitle, isPresented: hasFailed, presenting: model.failure) { _ in
-        } message: { message in
-            Text(message)
-        }
-    }
-
-    private var hasFailed: Binding<Bool> {
-        Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })
+        .task(id: year) { await model.run(year: year) }
+        .accessibilityIdentifier(TimelineAccessibilityID.daysOffCard)
     }
 
     @ViewBuilder private var list: some View {
         if model.rows.isEmpty {
-            Text(DayOffStrings.none)
+            Text(TimelineStrings.noDaysOff(year))
                 .chronoFont(.caption)
                 .foregroundStyle(theme.colors.textSecondary)
         } else {
-            VStack(alignment: .leading, spacing: Spacing.md) {
-                ForEach(model.rows) { row in self.row(row) }
-            }
+            ForEach(model.rows) { row in self.row(row) }
         }
     }
 
     private func row(_ row: DayOffRow) -> some View {
         let title = model.title(of: row, locale: locale)
         return HStack(spacing: Spacing.md) {
-            Image(systemName: DayOffStrings.symbol(row.kind))
-                .foregroundStyle(theme.colors.accentPrimary)
-                .accessibilityHidden(true)
-            Text(title)
-                .chronoFont(.caption)
-                .foregroundStyle(theme.colors.textPrimary)
-                .accessibilityIdentifier(ScheduleAccessibilityID.daysOffRow(row.first))
-            Spacer(minLength: Spacing.md)
+            Button {
+                select(row.first)
+            } label: {
+                Label(title, systemImage: DayOffStrings.symbol(row.kind))
+                    .chronoFont(.caption)
+                    .foregroundStyle(theme.colors.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(TimelineStrings.showDay)
+            .accessibilityIdentifier(TimelineAccessibilityID.daysOffRow(row.first))
             Button {
                 Task { await model.remove(row) }
             } label: {
-                Image(systemName: ScheduleSymbol.remove)
+                Image(systemName: TimelineSymbol.remove)
             }
             .buttonStyle(.plain)
             .foregroundStyle(theme.colors.textSecondary)
             .help(DayOffStrings.remove)
             .accessibilityLabel(DayOffStrings.removeLabel(title))
-            .accessibilityIdentifier(ScheduleAccessibilityID.daysOffRemove(row.first))
+            .accessibilityIdentifier(TimelineAccessibilityID.daysOffRemove(row.first))
         }
         .padding(.horizontal, Spacing.lg)
         .padding(.vertical, Spacing.md)
@@ -77,7 +75,7 @@ struct DaysOffCard: View {
     }
 }
 
-/// The sheet that marks a range: kind, from, to, and a line that says what will happen.
+/// The day-off sheet (spec timeline D24): kind, from, to, and a line that says what will happen.
 struct DaysOffSheet: View {
     @Environment(\.chronoTheme) private var theme
     @Environment(\.locale) private var locale
@@ -95,14 +93,15 @@ struct DaysOffSheet: View {
                     Label(DayOffStrings.name(kind), systemImage: DayOffStrings.symbol(kind)).tag(kind)
                 }
             }
-            .accessibilityIdentifier(ScheduleAccessibilityID.daysOffKind)
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier(TimelineAccessibilityID.daysOffKind)
             HStack(spacing: Spacing.xl) {
                 DatePicker(PortabilityViewStrings.from, selection: $model.from, displayedComponents: .date)
-                    .accessibilityIdentifier(ScheduleAccessibilityID.daysOffFrom)
+                    .accessibilityIdentifier(TimelineAccessibilityID.daysOffFrom)
                 DatePicker(
                     PortabilityViewStrings.to, selection: $model.to, in: model.from..., displayedComponents: .date
                 )
-                .accessibilityIdentifier(ScheduleAccessibilityID.daysOffTo)
+                .accessibilityIdentifier(TimelineAccessibilityID.daysOffTo)
             }
             .chronoFont(.caption)
             summary
@@ -123,13 +122,13 @@ struct DaysOffSheet: View {
                 .chronoFont(.caption)
                 .foregroundStyle(theme.colors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier(ScheduleAccessibilityID.daysOffPreview)
+                .accessibilityIdentifier(TimelineAccessibilityID.daysOffPreview)
         }
         if let warning = model.entriesWarning {
-            Label(warning, systemImage: ScheduleSymbol.warning)
+            Label(warning, systemImage: TimelineSymbol.overlap)
                 .chronoFont(.caption)
                 .foregroundStyle(theme.colors.statusWarning)
-                .accessibilityIdentifier(ScheduleAccessibilityID.daysOffWarning)
+                .accessibilityIdentifier(TimelineAccessibilityID.daysOffWarning)
         }
     }
 
@@ -143,7 +142,7 @@ struct DaysOffSheet: View {
                 .buttonStyle(ChronoButtonStyle(.primary, shape: .rounded))
                 .keyboardShortcut(.defaultAction)
                 .disabled(!model.canAdd)
-                .accessibilityIdentifier(ScheduleAccessibilityID.daysOffConfirm)
+                .accessibilityIdentifier(TimelineAccessibilityID.daysOffMark)
         }
     }
 

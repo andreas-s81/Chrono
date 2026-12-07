@@ -7,7 +7,7 @@ public enum TimerState: Sendable, Equatable {
     case idle, running, paused
 }
 
-/// The app's timer commands and the focus item (spec tracker D5, D8, D19). One instance for the app's lifetime: the
+/// The app's timer commands and the work item (spec tracker D5, D8, D19). One instance for the app's lifetime: the
 /// tracker screen, the menu commands, the question alerts and the sidebar dot share it. Every change goes through
 /// `TimerService`.
 @MainActor
@@ -16,7 +16,7 @@ public final class TimerControlsViewModel {
     public private(set) var session: ActiveSession?
     /// Every tag, archived ones too, in sidebar order.
     public private(set) var tags: [Tag] = []
-    /// What the focus field shows: the session's title, or the draft while idle.
+    /// What the work-item field shows: the session's title, or the draft while idle.
     public private(set) var title = ""
     private var idleTagIDs: [Tag.ID] = []
     /// The lunch, too-short or discard question waiting for an answer.
@@ -111,7 +111,7 @@ public final class TimerControlsViewModel {
         }
     }
 
-    // MARK: The focus item
+    // MARK: The work item
 
     public func setTitle(_ text: String) {
         let cut = String(text.prefix(TimeEntry.maximumTitleLength))

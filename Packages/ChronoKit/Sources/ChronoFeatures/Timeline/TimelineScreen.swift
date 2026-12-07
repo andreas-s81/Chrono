@@ -24,6 +24,7 @@ public struct TimelineScreen: View {
     public var body: some View {
         VStack(spacing: Spacing.lg) {
             TimelineHeader(model: model)
+                .modifier(DaysOffPresentation(model: model.daysOff))
             if isWide { sideBySide } else { stacked }
         }
         .padding(Spacing.xl)
@@ -36,8 +37,11 @@ public struct TimelineScreen: View {
         .background(theme.colors.surfaceBase)
         .background(TargetKeyMonitor { steps in Task { await model.adjustTarget(on: model.selectedDay, by: steps) } })
         .task(id: model.range) { await model.follow() }
-        // The sheet goes with the screen; left open in the model it would block ⌘N and ⌘↩ with nothing to see.
-        .onDisappear { model.editor = nil }
+        // The sheets go with the screen; left open in the model they would block ⌘N and ⌘↩ with nothing to see.
+        .onDisappear {
+            model.editor = nil
+            model.daysOff.isAdding = false
+        }
         .sheet(item: $model.editor, onDismiss: model.editorDismissed) { editor in
             EntryEditorSheet(model: editor, calendar: model.calendar)
                 .chronoTheme(theme)
@@ -133,5 +137,26 @@ private struct TimelineAlerts: ViewModifier {
             } message: { failure in
                 Text(failure)
             }
+    }
+}
+
+/// The day-off sheet (D24) and the alert when marking fails. On the header, apart from the entry editor's sheet.
+private struct DaysOffPresentation: ViewModifier {
+    @Environment(\.chronoTheme) private var theme
+    @Bindable var model: DaysOffViewModel
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $model.isAdding) {
+                DaysOffSheet(model: model).chronoTheme(theme)
+            }
+            .alert(DayOffStrings.failedTitle, isPresented: hasFailed, presenting: model.failure) { _ in
+            } message: { message in
+                Text(message)
+            }
+    }
+
+    private var hasFailed: Binding<Bool> {
+        Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })
     }
 }

@@ -1,13 +1,13 @@
 import ChronoDesign
 import SwiftUI
 
-/// "Focus Target" in the sidebar footer (spec schedule D22). It redraws by itself only while a session runs.
-public struct FocusTargetCard: View {
+/// "Work Target" in the sidebar footer (spec schedule D22). It redraws by itself only while a session runs.
+public struct WorkTargetCard: View {
     @Environment(\.chronoTheme) private var theme
     @Environment(\.locale) private var locale
-    private let model: FocusTargetViewModel
+    private let model: WorkTargetViewModel
 
-    public init(model: FocusTargetViewModel) {
+    public init(model: WorkTargetViewModel) {
         self.model = model
     }
 
@@ -27,10 +27,10 @@ public struct FocusTargetCard: View {
         let value = model.value(locale: locale)
         let overtime = model.overtimeText(locale: locale)
         return HStack(spacing: Spacing.lg) {
-            Image(systemName: ScheduleSymbol.focus)
+            Image(systemName: ScheduleSymbol.workTarget)
                 .foregroundStyle(theme.colors.accentPrimary)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(ScheduleStrings.focusTarget)
+                Text(ScheduleStrings.workTarget)
                     .chronoFont(.caption)
                     .foregroundStyle(theme.colors.textSecondary)
                 Text(value)
@@ -51,7 +51,7 @@ public struct FocusTargetCard: View {
         .background(theme.colors.surfaceContainer, in: RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isStaticText)
-        .accessibilityLabel(ScheduleStrings.focusTarget)
+        .accessibilityLabel(ScheduleStrings.workTarget)
         .accessibilityValue(
             [value, overtime, model.isRunning ? SharedStrings.recording : ScheduleStrings.notRecording]
                 .compactMap { $0 }.joined(separator: ", ")

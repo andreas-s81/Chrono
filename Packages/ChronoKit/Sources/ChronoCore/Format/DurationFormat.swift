@@ -31,6 +31,15 @@ public enum DurationFormat {
     /// Hours with one decimal: `8.0h` (spec schedule). The same shape as a target.
     public static let decimalHours = targetHours
 
+    /// The overtime ledger's hours with two decimals (spec analytics D23): `162.50`.
+    public static let ledgerHours = LedgerHoursFormatStyle(signed: false, unit: false)
+
+    /// A ledger difference, signed: `+2.50`, `-3.00`, `0.00`.
+    public static let ledgerOvertime = LedgerHoursFormatStyle(signed: true, unit: false)
+
+    /// The overtime total, signed and with its unit (spec analytics D20): `+37.33h`.
+    public static let overtimeTotal = LedgerHoursFormatStyle(signed: true, unit: true)
+
     /// Minutes alone, as on the break rhythm tiles: `50m`.
     public static let compactMinutes = Duration.UnitsFormatStyle(
         allowedUnits: [.minutes], width: .narrow, fractionalPart: .hide(rounded: .down))
@@ -93,4 +102,40 @@ public struct HoursCompactFormatStyle: FormatStyle, Sendable {
             allowedUnits: [unit], width: width, maximumUnitCount: 1, fractionalPart: .hide(rounded: .down))
         return value.formatted(style.locale(locale))
     }
+}
+
+/// Hours with two decimals, rounded half away from zero, the separator from the locale (spec analytics D20, D23).
+/// `signed` puts a `+` on time above zero; nothing that rounds to zero carries a sign.
+public struct LedgerHoursFormatStyle: FormatStyle, Sendable {
+    public let signed: Bool
+    public let unit: Bool
+    private var locale = Locale.autoupdatingCurrent
+
+    public init(signed: Bool, unit: Bool) {
+        self.signed = signed
+        self.unit = unit
+    }
+
+    /// Formats with `locale` instead of the user's.
+    public func locale(_ locale: Locale) -> LedgerHoursFormatStyle {
+        var copy = self
+        copy.locale = locale
+        return copy
+    }
+
+    public func format(_ value: Duration) -> String {
+        // Rounded first, so -0.001 h reads 0.00, not -0.00.
+        let scale = Self.scale
+        let rounded = ((value / .hours(1)) * scale).rounded(.toNearestOrAwayFromZero) / scale
+        let hours = rounded == 0 ? 0 : rounded  // -0.0 would print a sign
+        let number = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(Self.fractionDigits))
+            .sign(strategy: signed && hours != 0 ? .always() : .automatic)
+            .locale(locale)
+        guard unit else { return hours.formatted(number) }
+        return Measurement(value: hours, unit: UnitDuration.hours)
+            .formatted(.measurement(width: .narrow, usage: .asProvided, numberFormatStyle: number).locale(locale))
+    }
+
+    private static let fractionDigits = 2
+    private static let scale = pow(10, Double(fractionDigits))
 }

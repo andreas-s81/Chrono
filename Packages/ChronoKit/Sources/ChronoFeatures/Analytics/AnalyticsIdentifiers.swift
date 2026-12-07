@@ -17,6 +17,11 @@ public enum AnalyticsAccessibilityID {
     public static let saveTrend = "analytics.save.trend"
     public static let saveCategories = "analytics.save.categories"
     public static let saveHeatmap = "analytics.save.heatmap"
+    public static let overtime = "analytics.overtime"
+    public static let overtimeTotal = "analytics.overtime.total"
+    public static let overtimeChart = "analytics.overtime.chart"
+    public static let overtimeTable = "analytics.overtime.table"
+    public static let saveOvertime = "analytics.save.overtime"
 }
 
 /// The analytics screen's SF Symbols (NFR MN4).

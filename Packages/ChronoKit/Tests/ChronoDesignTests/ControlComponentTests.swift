@@ -108,6 +108,6 @@ struct ControlComponentTests {
 
     @Test("The text field's title is its accessibility label")
     func textFieldLabel() {
-        #expect(ChronoTextField("Current focus item", text: .constant("")).label == "Current focus item")
+        #expect(ChronoTextField("Current work item", text: .constant("")).label == "Current work item")
     }
 }

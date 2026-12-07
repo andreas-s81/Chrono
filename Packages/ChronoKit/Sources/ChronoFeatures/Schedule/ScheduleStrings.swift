@@ -59,7 +59,7 @@ enum ScheduleStrings {
         duration.formatted(DurationFormat.compact.locale(locale))
     }
     static var flexible: String { String(localized: "Flexible", bundle: .module) }
-    static var coreWindowTitle: String { String(localized: "Core Focus Window", bundle: .module) }
+    static var coreWindowTitle: String { String(localized: "Core Work Window", bundle: .module) }
     static var coreWindowSubtitle: String {
         String(localized: "The part of the day meant for deep work", bundle: .module)
     }
@@ -190,7 +190,7 @@ enum ScheduleStrings {
     static var openSettings: String { String(localized: "Open System Settings", bundle: .module) }
 
     // Sidebar footer.
-    static var focusTarget: String { String(localized: "Focus Target", bundle: .module) }
+    static var workTarget: String { String(localized: "Work Target", bundle: .module) }
     static func dayOffTarget(_ logged: String) -> String {
         String(localized: "\(logged) / day off", bundle: .module)
     }

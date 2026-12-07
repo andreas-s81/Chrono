@@ -2,7 +2,7 @@ import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-/// The core focus window (spec schedule D5): a chip opening two pickers in quarter hours, over a 24-hour bar.
+/// The core work window (spec schedule D5): a chip opening two pickers in quarter hours, over a 24-hour bar.
 struct CoreWindowSection: View {
     private enum Layout {
         static let barHeight: CGFloat = 12

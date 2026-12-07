@@ -1,7 +1,7 @@
 import XCTest
 
-/// The core loop (spec tracker "Testing Strategy"): type a title, pause and resume with Space, log with ⌘↩, start
-/// again, add a manual entry with ⌘N and open it in the editor, with an accessibility audit (NFR QA6). It also moves
+/// The core loop (spec tracker "Testing Strategy"): type a title, pause and resume with Space, add a manual entry
+/// with ⌘N, log with ⌘↩, start again and open a row in the editor, with an accessibility audit (NFR QA6). It also moves
 /// the running session's start with the "Started" menu. The seeded
 /// session lets the flow log one without waiting out the minimum.
 final class TrackerFlowTests: XCTestCase {
@@ -44,18 +44,22 @@ final class TrackerFlowTests: XCTestCase {
         app.typeKey(.space, modifierFlags: [])
         expect(toggle, toBeLabelled: "Pause")
 
+        // ⌘N while the seeded session runs: the default hour ends where that session started, so it overlaps no
+        // entry. Later, right after a log, it would cover the logged entry and saving would cut it back (timeline
+        // D7), or remove it, depending on the minute.
         let rows = app.descendants(matching: .any).matching(identifier: "tracker.row.edit")
-        app.typeKey(.return, modifierFlags: .command)
-        expect(toggle, toBeLabelled: "Start")
         expect(rows, toNumber: 1)
-        app.typeKey(.space, modifierFlags: [])
-        expect(toggle, toBeLabelled: "Pause")
-        expect(rows, toNumber: 2)
-
         app.typeKey("n", modifierFlags: .command)
         let save = app.element("tracker.editor.save")
         XCTAssertTrue(save.waitForExistence(timeout: Wait.short), "⌘N opens the editor")
         save.click()
+        expect(rows, toNumber: 2)
+
+        app.typeKey(.return, modifierFlags: .command)
+        expect(toggle, toBeLabelled: "Start")
+        expect(rows, toNumber: 2)
+        app.typeKey(.space, modifierFlags: [])
+        expect(toggle, toBeLabelled: "Pause")
         expect(rows, toNumber: 3)
 
         rows.element(boundBy: 0).click()

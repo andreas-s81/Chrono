@@ -62,8 +62,8 @@ extension StatTile where Footer == EmptyView {
     ThemePreviews {
         HStack(spacing: Spacing.xl) {
             StatTile(title: "Logged Today", value: "05:24", trailing: "/ 8h 00m")
-            StatTile(title: "Focus Sessions", value: "4", trailing: "completed") {
-                SegmentedDashes(filled: 4, total: 5, label: "Focus sessions")
+            StatTile(title: "Work Sessions", value: "4", trailing: "completed") {
+                SegmentedDashes(filled: 4, total: 5, label: "Work sessions")
             }
             StatTile(title: "Daily Target (68%)", value: "68%", trailing: "2h 36m left") {
                 ChronoProgressBar(fraction: 0.68, label: "Daily target")

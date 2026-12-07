@@ -38,7 +38,7 @@ enum AnalyticsStrings {
     static var dailyAverage: String { String(localized: "Daily Average", bundle: .module) }
     static var perDay: String { String(localized: "per day", bundle: .module) }
     static func goal(_ amount: String) -> String { String(localized: "Goal \(amount)", bundle: .module) }
-    static var peakFocus: String { String(localized: "Peak Focus", bundle: .module) }
+    static var peakWork: String { String(localized: "Peak Work Window", bundle: .module) }
     static func shareOfTracked(_ share: String) -> String {
         String(localized: "\(share) of tracked time", bundle: .module)
     }
@@ -65,7 +65,7 @@ enum AnalyticsStrings {
 
     // MARK: Trend
 
-    static var trendTitle: String { String(localized: "Daily Focus Trend", bundle: .module) }
+    static var trendTitle: String { String(localized: "Daily Work Trend", bundle: .module) }
     static var trendSubtitle: String {
         String(localized: "Tracked time per day against your daily target", bundle: .module)
     }
@@ -77,6 +77,25 @@ enum AnalyticsStrings {
     /// "Dec 7: 8.0h".
     static func dayTime(_ day: String, _ time: String) -> String {
         String(localized: "\(day): \(time)", bundle: .module)
+    }
+
+    // MARK: Overtime
+
+    /// The same word as the Schedule screen's card.
+    static var overtimeTitle: String { ScheduleStrings.overtimeTitle }
+    static var overtimeSubtitle: String { String(localized: "All time, through yesterday", bundle: .module) }
+    static func overtimeSeed(_ hours: String) -> String {
+        String(localized: "incl. \(hours) from before Chrono", bundle: .module)
+    }
+    static var overtimeEmpty: String { String(localized: "No overtime counted yet", bundle: .module) }
+    static var overtimeChart: String { String(localized: "Overtime by month", bundle: .module) }
+    static var month: String { TimelineStrings.scope(.month) }
+    static var logged: String { String(localized: "Logged", bundle: .module) }
+    static var beforeChrono: String { String(localized: "From before Chrono", bundle: .module) }
+    static var earlier: String { String(localized: "Earlier", bundle: .module) }
+    /// "January +2.00, February +9.00", the chart read aloud.
+    static func spokenMonths(_ months: [String], locale: Locale) -> String {
+        months.formatted(.list(type: .and).locale(locale))
     }
 
     // MARK: Categories

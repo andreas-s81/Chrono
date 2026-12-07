@@ -13,26 +13,41 @@ public final class OvertimeViewModel {
     public private(set) var seed = Duration.zero
     /// The first balance has been worked out.
     public private(set) var isLoaded = false
+    /// The days the balance counts: from the first entry's day through yesterday; `nil` before that.
+    public private(set) var counted: ClosedRange<DayKey>?
+    /// Each counted day's logged time and target, and the last `monthCount` months (spec analytics D21–D25). Only
+    /// worked out when `monthCount` is above zero: the footer and the Schedule screen need the total alone.
+    public private(set) var tallies: [DayKey: OvertimeTally] = [:]
+    public private(set) var breakdown = OvertimeBreakdown.empty
 
     private var entries: [TimeEntry] = []
-    private var counted: ClosedRange<DayKey>?
+    private var today: DayKey?
     private var targetValues: [DayKey: Duration]?
     private var targetFollow: Task<Void, Never>?
 
     private let stores: Stores
     private let targets: DailyTargetService
     private let calendar: Calendar
+    private let monthCount: Int
 
-    public init(stores: Stores, targets: DailyTargetService, calendar: Calendar) {
+    public init(stores: Stores, targets: DailyTargetService, calendar: Calendar, monthCount: Int = 0) {
         self.stores = stores
         self.targets = targets
         self.calendar = calendar
+        self.monthCount = monthCount
     }
 
     public var total: Duration { accrued + seed }
 
+    /// What the analytics card and report show (spec analytics D20–D25).
+    public var report: OvertimeReport {
+        OvertimeReport(
+            total: total, seed: seed, breakdown: breakdown, through: counted?.upperBound, tallies: tallies)
+    }
+
     /// Follows the entries, the schedule and the targets until cancelled; `today` is the day the balance runs up to.
     public func follow(today: DayKey) async {
+        self.today = today
         async let seeds: Void = followSeed()
         async let log: Void = followEntries(today: today)
         _ = await (seeds, log)
@@ -78,11 +93,21 @@ public final class OvertimeViewModel {
     private func recompute() {
         guard let counted else {
             accrued = .zero
+            split([:])
             isLoaded = true
             return
         }
         guard let targetValues else { return }
         accrued = OvertimeRules.accrued(entries: entries, targets: targetValues, days: counted, calendar: calendar)
+        if monthCount > 0 {
+            split(OvertimeRules.tallies(entries: entries, targets: targetValues, days: counted, calendar: calendar))
+        }
         isLoaded = true
+    }
+
+    private func split(_ days: [DayKey: OvertimeTally]) {
+        guard monthCount > 0, let today else { return }
+        tallies = days
+        breakdown = OvertimeRules.months(tallies: days, today: today, count: monthCount, calendar: calendar)
     }
 }

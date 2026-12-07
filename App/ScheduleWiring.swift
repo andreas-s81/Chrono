@@ -7,7 +7,7 @@ import Foundation
 struct ScheduleDependencies {
     let screen: ScheduleScreenViewModel
     /// The sidebar footer.
-    let focusTarget: FocusTargetViewModel
+    let workTarget: WorkTargetViewModel
     let idlePrompt: IdlePromptViewModel
     /// Break reminders, idle detection and the daily holiday check, running for the app's lifetime.
     let automation: Task<Void, Never>
@@ -38,11 +38,11 @@ struct ScheduleWiring {
         let screen = ScheduleScreenViewModel(
             stores: stores, sync: sync, reminders: reminders, time: time, calendar: calendar,
             notificationsAllowed: { await automation.replan() })
-        let focusTarget = FocusTargetViewModel(
+        let workTarget = WorkTargetViewModel(
             stores: stores, targets: DailyTargetService(stores: stores, calendar: calendar), days: days, time: time,
             calendar: calendar)
         return ScheduleDependencies(
-            screen: screen, focusTarget: focusTarget,
+            screen: screen, workTarget: workTarget,
             idlePrompt: IdlePromptViewModel(automation: automation, calendar: calendar),
             automation: Task { await automation.run() })
     }

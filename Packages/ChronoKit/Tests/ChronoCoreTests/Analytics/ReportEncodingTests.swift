@@ -39,7 +39,7 @@ struct ReportEncodingTests {
         let object = try #require(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
 
         #expect(object["format"] as? String == "chrono-report")
-        #expect(object["version"] as? Int == 1)
+        #expect(object["version"] as? Int == 2)
         let period = try #require(object["period"] as? [String: Any])
         #expect(period["range"] as? String == "7D" && period["from"] as? String == "2026-12-03")
         #expect(period["to"] as? String == "2026-12-09" && period["days"] as? Int == 7)
@@ -47,13 +47,51 @@ struct ReportEncodingTests {
         #expect(summary["trackedSeconds"] as? Int == 12 * 3_600)
         #expect(summary["goalSecondsPerDay"] as? Int == 8 * 3_600)
         #expect(summary["targetDays"] as? Int == 2)
-        let peak = try #require(summary["peakFocus"] as? [String: Any])
+        let peak = try #require(summary["peakWork"] as? [String: Any])
         #expect(peak["start"] as? String == "09:00" && peak["end"] as? String == "11:30")
         #expect((object["days"] as? [Any])?.count == 7)
         let categories = try #require(object["categories"] as? [[String: Any]])
         #expect(categories.map { $0["kind"] as? String } == ["tag", "noTag"])
         #expect(categories.first?["name"] as? String == "deepwork")
         #expect(categories.first?["percent"] as? Int == 67)
+    }
+
+    @Test("The JSON carries the overtime balance, its months and each counted day's overtime (spec analytics D25)")
+    func overtimeJSON() throws {
+        let entries = [workday(7, hours: 12), workday(8, hours: 4)]
+        // Tuesday 8 December is time off in lieu: the report's own target is what analytics shows, the overtime
+        // counts the kept 8 h.
+        let tallies = [
+            DayKey(year: 2026, month: 12, day: 7): OvertimeTally(logged: .hours(12), target: .hours(8)),
+            DayKey(year: 2026, month: 12, day: 8): OvertimeTally(logged: .hours(4), target: .hours(8)),
+        ]
+        let months = (1...12).map { month in
+            MonthOvertime(
+                year: 2026, month: month,
+                tally: month == 12 ? OvertimeTally(logged: .hours(16), target: .hours(16)) : nil)
+        }
+        let overtime = OvertimeReport(
+            total: .hours(12), seed: .hours(12), breakdown: OvertimeBreakdown(months: months, earlier: nil),
+            through: DayKey(year: 2026, month: 12, day: 8), tallies: tallies)
+        let text = ReportEncoding.json(report(entries), overtime: overtime, tagNames: [:], generatedAt: dec(9, 15))
+        let object = try #require(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+
+        let block = try #require(object["overtime"] as? [String: Any])
+        #expect(block["totalSeconds"] as? Int == 12 * 3_600 && block["seedSeconds"] as? Int == 12 * 3_600)
+        #expect(block["through"] as? String == "2026-12-08")
+        #expect(block["earlierSeconds"] == nil, "no counted day before the twelve months")
+        let listed = try #require(block["months"] as? [[String: Any]])
+        #expect(listed.map { $0["month"] as? String } == (1...12).map { String(format: "2026-%02d", $0) })
+        #expect(listed[0]["overtimeSeconds"] == nil && listed[0]["loggedSeconds"] == nil)
+        #expect(listed[11]["overtimeSeconds"] as? Int == 0 && listed[11]["targetSeconds"] as? Int == 16 * 3_600)
+
+        let days = try #require(object["days"] as? [[String: Any]])
+        let byDate = Dictionary(
+            uniqueKeysWithValues: days.compactMap { day in (day["date"] as? String).map { ($0, day) } })
+        #expect(byDate["2026-12-07"]?["overtimeSeconds"] as? Int == 4 * 3_600)
+        #expect(byDate["2026-12-08"]?["overtimeSeconds"] as? Int == -4 * 3_600)
+        #expect(byDate["2026-12-09"]?["overtimeSeconds"] == nil, "today isn't counted")
+        #expect(byDate["2026-12-03"]?["overtimeSeconds"] == nil, "before the first entry")
     }
 
     @Test("An empty report writes nulls, not numbers, for what has no value")
@@ -63,7 +101,7 @@ struct ReportEncodingTests {
         let summary = try #require(object["summary"] as? [String: Any])
 
         #expect(summary["trackedSeconds"] as? Int == 0)
-        #expect(summary["peakFocus"] == nil && summary["consistency"] == nil)
+        #expect(summary["peakWork"] == nil && summary["consistency"] == nil)
         #expect((object["categories"] as? [Any])?.isEmpty == true)
         #expect(text.contains("2026-12-09T14:00:00Z"))
     }

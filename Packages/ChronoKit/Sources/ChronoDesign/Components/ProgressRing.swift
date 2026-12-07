@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A circular progress ring, such as the tracker's "Daily Target 90 %" with "6h" in the centre, or the popover's
-/// "Today's Focus" (spec revision 2). The main arc is `accentPrimary` and fills to 100%; anything beyond 100% draws
+/// "Today's Work" (spec revision 2). The main arc is `accentPrimary` and fills to 100%; anything beyond 100% draws
 /// as a second arc in `accentSecondary`, so overtime stays visible.
 public struct ProgressRing: View {
     /// The ring's size.

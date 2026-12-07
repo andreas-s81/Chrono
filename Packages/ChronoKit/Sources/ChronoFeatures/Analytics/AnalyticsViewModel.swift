@@ -17,6 +17,8 @@ public final class AnalyticsViewModel {
     public var hoveredDay: DayKey?
     public private(set) var tags: [ChronoCore.Tag] = []
     public var failure: String?
+    /// The Overtime card's balance and months (D19–D24): schedule's rules, so it equals the sidebar footer.
+    public let overtime: OvertimeViewModel
 
     /// The figures' inputs, rebuilt whenever one of the sources changes; consistent with one `period`.
     private(set) var aggregates: AnalyticsAggregates?
@@ -48,6 +50,8 @@ public final class AnalyticsViewModel {
         self.time = time
         self.calendar = calendar
         period = .make(.standard, today: DayKey(time.now, calendar: calendar))
+        overtime = OvertimeViewModel(
+            stores: stores, targets: targets, calendar: calendar, monthCount: AnalyticsLimits.overtimeMonths)
     }
 
     public var isLoaded: Bool { aggregates != nil }
@@ -105,7 +109,9 @@ public final class AnalyticsViewModel {
         let tags = stores.tags.observeTags(includeArchived: true)
         async let four: Void = forward(tags, feed: .tags, token: token) { $0.tags = TagRules.sorted($1) }
         async let five: Void = forwardSession(token: token)
-        _ = await (one, two, three, four, five)
+        // Through yesterday, so it moves on with the day like the rest (D24).
+        async let six: Void = overtime.follow(today: period.today)
+        _ = await (one, two, three, four, five, six)
     }
 
     /// The previous period: its whole days as a total, its last day as entries for the same-moment cut (D3, D15).

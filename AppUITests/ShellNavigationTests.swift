@@ -36,7 +36,7 @@ final class ShellNavigationTests: XCTestCase {
         XCTAssertTrue(app.element("screen.tags").waitForExistence(timeout: Wait.short), "the PROJECTS & TAGS header")
     }
 
-    /// The analytics screen (spec analytics criteria 1 and 6): the range changes, the Export menu opens, and the screen passes the accessibility audit (NFR QA6).
+    /// The analytics screen (spec analytics criteria 1, 6 and 9): the range changes, the Overtime card is there, the Export menu opens, and the screen passes the accessibility audit (NFR QA6).
     @MainActor
     private func checkAnalytics(_ app: XCUIApplication) {
         XCTAssertTrue(app.element("analytics.total").waitForExistence(timeout: Wait.long), "the figures load")
@@ -44,6 +44,7 @@ final class ShellNavigationTests: XCTestCase {
         XCTAssertTrue(range.exists)
         app.buttons["90D"].click()
         XCTAssertTrue(app.element("analytics.trend").waitForExistence(timeout: Wait.short))
+        XCTAssertTrue(app.element("analytics.overtime.total").exists, "the Overtime card shows its total (D20)")
 
         // XCUITest cannot see the items of a pop-up menu (the three exports are checked by hand): only that the menu
         // opens and closes again.

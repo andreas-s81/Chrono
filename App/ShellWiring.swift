@@ -25,7 +25,7 @@ enum ShellWiring {
                     QuickStartCard(model: shortcut)
                 })
         }
-        content.sidebarFooter = { AnyView(FocusTargetCard(model: schedule.focusTarget)) }
+        content.sidebarFooter = { AnyView(WorkTargetCard(model: schedule.workTarget)) }
         addWorkspaceScreens(to: &content, dependencies)
         content.sheet = PaletteWiring.sheet(for: dependencies.palette)
         let controls = dependencies.tracker.controls

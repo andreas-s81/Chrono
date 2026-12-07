@@ -38,7 +38,7 @@ Chrono to Applications. Pushing a `vX.Y.Z` tag publishes a release with a DMG (`
 - **Analytics** over 7D, 30D, 90D and YTD: totals, daily trend against your goal, a category donut, a 12-week
   heatmap and your streak. Export as CSV, PDF or JSON.
 - **Projects & Tags** with colours, weekly targets, archive and reorder. Tags and projects are one thing.
-- **Schedule & Workweek**: workdays, weekly target, core focus window, lunch deduction, micro-break rhythms, an idle
+- **Schedule & Workweek**: workdays, weekly target, core work window, lunch deduction, micro-break rhythms, an idle
   prompt, and public holidays.
 - **Backup & Export**: automatic snapshots with retention, restore, and export as JSON, CSV, SQLite or Markdown.
 - **Command palette** (⌘K) over entries, tags and screens.

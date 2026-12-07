@@ -2,7 +2,7 @@ import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-/// Logged Today, Focus Sessions and Daily Target (spec tracker D1–D4).
+/// Logged Today, Work Sessions and Daily Target (spec tracker D1–D4).
 struct TrackerTiles: View {
     private enum Layout {
         /// The progress ring's diameter.
@@ -54,12 +54,12 @@ struct TrackerTiles: View {
             TrackerViewStrings.average($0.formatted(DurationFormat.compactMinutes.locale(locale)))
         }
         return tile(
-            TrackerViewStrings.focusSessions, value: stats.sessionCount.formatted(.number.locale(locale)),
+            TrackerViewStrings.workSessions, value: stats.sessionCount.formatted(.number.locale(locale)),
             trailing: TrackerViewStrings.completed
         ) {
             HStack(spacing: Spacing.lg) {
                 SegmentedDashes(
-                    filled: stats.dashes.filled, total: stats.dashes.total, label: TrackerViewStrings.focusSessions)
+                    filled: stats.dashes.filled, total: stats.dashes.total, label: TrackerViewStrings.workSessions)
                 if let average {
                     Text(average).chronoFont(.monoCaption)
                 }

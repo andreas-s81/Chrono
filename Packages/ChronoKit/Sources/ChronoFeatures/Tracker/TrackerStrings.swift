@@ -8,8 +8,8 @@ enum TrackerStrings {
     static var pause: String { String(localized: "Pause", bundle: .module) }
     static var resume: String { String(localized: "Resume", bundle: .module) }
     static var logEntry: String { String(localized: "Log Entry", bundle: .module) }
-    static var focusItem: String { String(localized: "Current focus item", bundle: .module) }
-    static var focusPrompt: String { String(localized: "What are you working on right now?", bundle: .module) }
+    static var workItem: String { String(localized: "Current work item", bundle: .module) }
+    static var workPrompt: String { String(localized: "What are you working on right now?", bundle: .module) }
 
     static var discard: String { String(localized: "Discard", bundle: .module) }
     static var keepRunning: String { String(localized: "Keep Running", bundle: .module) }

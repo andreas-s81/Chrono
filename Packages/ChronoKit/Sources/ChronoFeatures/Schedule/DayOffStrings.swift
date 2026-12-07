@@ -37,11 +37,8 @@ enum DayOffStrings {
 
     // The card.
     static var title: String { String(localized: "Days Off", bundle: .module) }
-    static var subtitle: String { String(localized: "Vacation, sick days and time off in lieu", bundle: .module) }
-    static var add: String { String(localized: "Add…", bundle: .module) }
     static var remove: String { String(localized: "Remove", bundle: .module) }
     static func removeLabel(_ row: String) -> String { String(localized: "Remove \(row)", bundle: .module) }
-    static var none: String { String(localized: "No days off marked yet", bundle: .module) }
     static func count(_ kind: String, _ count: Int) -> String {
         String(localized: "\(kind) \(count)", bundle: .module)
     }

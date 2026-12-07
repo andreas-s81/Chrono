@@ -11,7 +11,7 @@ public struct ChronoTextField: View {
     @Environment(\.chronoTheme) private var theme
     @FocusState private var isFocused: Bool
     @Binding private var text: String
-    /// What VoiceOver calls the field, such as "Current focus item".
+    /// What VoiceOver calls the field, such as "Current work item".
     public let label: String
     private let prompt: String?
 
@@ -47,10 +47,10 @@ public struct ChronoTextField: View {
 }
 
 #Preview("ChronoTextField") {
-    @Previewable @State var focus = "Refactoring telemetry ingestion pipeline"
+    @Previewable @State var title = "Refactoring telemetry ingestion pipeline"
     @Previewable @State var empty = ""
     ThemePreviews {
-        ChronoTextField("Current focus item", text: $focus)
+        ChronoTextField("Current work item", text: $title)
         ChronoTextField("New tag", text: $empty, prompt: "What are you working on?")
     }
     .frame(width: 900)

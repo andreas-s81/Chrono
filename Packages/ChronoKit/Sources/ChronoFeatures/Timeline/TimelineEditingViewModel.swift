@@ -4,12 +4,13 @@ import Foundation
 /// What the timeline changes: new, edited, duplicated and deleted entries and day targets. A file ending
 /// in `ViewModel.swift`, so the view-model rules and coverage gate apply to it.
 extension TimelineViewModel {
-    public var isEditorOpen: Bool { editor != nil }
+    /// The entry editor or the day-off sheet: either one keeps ⌘N, ⌥T and ⌘↩ away (D21, D24).
+    public var isEditorOpen: Bool { editor != nil || daysOff.isAdding }
 
     /// A day that hasn't begun can't take an entry.
     public var canAddEntry: Bool { selectedDay <= today }
 
-    /// "Add Entry": on the selected day, ending now today, else after that day's last entry (D8).
+    /// "Add" and its "Entry…": on the selected day, ending now today, else after that day's last entry (D8).
     public func presentNewEntry() {
         guard canAddEntry else { return }
         let length = Duration.minutes(TrackerLimits.manualEntryMinutes)

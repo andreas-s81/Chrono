@@ -9,11 +9,13 @@ struct ReportContext {
     let tags: [ChronoCore.Tag.ID: ChronoCore.Tag]
     let format: AnalyticsFormat
     let theme: ChronoTheme
+    /// The Overtime card's figures (D19–D24); the same at any range.
+    var overtime = OvertimeReport.empty
 }
 
 /// The charts that can be saved on their own.
 enum ReportChart: CaseIterable {
-    case trend, categories, heatmap
+    case trend, categories, overtime, heatmap
 }
 
 /// A dedicated, non-scrolling layout of the screen's cards, with no buttons or menus (D13).
@@ -38,6 +40,7 @@ struct ReportLayout: View {
             AnalyticsFigureCards(report: context.report, format: context.format)
             ReportCards.trend(context)
             ReportCards.categories(context)
+            ReportCards.overtime(context)
             ReportCards.heatmap(context)
         }
         .padding(Spacing.xl)
@@ -60,6 +63,7 @@ struct ChartImage: View {
             switch chart {
             case .trend: ReportCards.trend(context)
             case .categories: ReportCards.categories(context)
+            case .overtime: ReportCards.overtime(context)
             case .heatmap: ReportCards.heatmap(context)
             }
         }
@@ -69,7 +73,7 @@ struct ChartImage: View {
     }
 }
 
-/// The three chart cards without their buttons.
+/// The chart cards without their buttons.
 @MainActor
 enum ReportCards {
     static func trend(_ context: ReportContext) -> some View {
@@ -78,6 +82,10 @@ enum ReportCards {
 
     static func categories(_ context: ReportContext) -> some View {
         AnalyticsCategoryCard(report: context.report, tags: context.tags, format: context.format)
+    }
+
+    static func overtime(_ context: ReportContext) -> some View {
+        AnalyticsOvertimeCard(overtime: context.overtime, format: context.format)
     }
 
     static func heatmap(_ context: ReportContext) -> some View {

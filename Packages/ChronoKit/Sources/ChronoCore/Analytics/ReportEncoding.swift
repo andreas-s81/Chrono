@@ -4,7 +4,7 @@ import Foundation
 public enum ReportEncoding {
     /// The JSON's `format` marker: it keeps a report apart from `data-portability`'s export.
     public static let format = "chrono-report"
-    public static let version = 1
+    public static let version = 2
     private static let lineBreak = "\r\n"
 
     /// RFC 4180: a header row and one row per day, `date,tracked_seconds,target_seconds`, CRLF after every row.
@@ -13,13 +13,17 @@ public enum ReportEncoding {
         return (["date,tracked_seconds,target_seconds"] + rows).map { $0 + lineBreak }.joined()
     }
 
-    /// Version 1, durations in whole seconds, keys sorted. `tagNames` names the tag categories.
-    public static func json(_ report: AnalyticsReport, tagNames: [Tag.ID: String], generatedAt: Date) -> String {
+    /// Version 2, durations in whole seconds, keys sorted. `tagNames` names the tag categories; `overtime` is the
+    /// balance and its months (spec analytics D25). A figure that doesn't exist is left out, as in the summary.
+    public static func json(
+        _ report: AnalyticsReport, overtime: OvertimeReport = .empty, tagNames: [Tag.ID: String], generatedAt: Date
+    ) -> String {
         let document = Document(
             format: format, version: version,
             generatedAt: generatedAt.formatted(.iso8601), period: .init(report.period),
-            summary: .init(report), days: report.days.map(Document.Day.init),
-            categories: report.categories.map { Document.Category($0, tagNames: tagNames) })
+            summary: .init(report), days: report.days.map { Document.Day($0, overtime: overtime.tallies[$0.day]) },
+            categories: report.categories.map { Document.Category($0, tagNames: tagNames) },
+            overtime: .init(overtime))
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         // The document holds only strings, numbers and nulls, so encoding it cannot fail.
@@ -48,6 +52,7 @@ private struct Document: Encodable {
     let summary: Summary
     let days: [Day]
     let categories: [Category]
+    let overtime: Overtime
 
     struct Period: Encodable {
         let range: String
@@ -74,7 +79,7 @@ private struct Document: Encodable {
         let changeVersusPrevious: Double?
         let averageSecondsPerDay: Int?
         let goalSecondsPerDay: Int?
-        let peakFocus: Peak?
+        let peakWork: Peak?
         let consistency: Int?
         let targetDaysMet: Int?
         let targetDays: Int?
@@ -86,7 +91,7 @@ private struct Document: Encodable {
             changeVersusPrevious = report.change
             averageSecondsPerDay = report.average.map(ReportEncoding.seconds)
             goalSecondsPerDay = report.goal.map(ReportEncoding.seconds)
-            peakFocus = report.peak.map {
+            peakWork = report.peak.map {
                 Peak(start: Self.clock($0.startMinute), end: Self.clock($0.endMinute), shareOfTracked: $0.share)
             }
             consistency = report.consistency
@@ -107,11 +112,47 @@ private struct Document: Encodable {
         let date: String
         let trackedSeconds: Int
         let targetSeconds: Int
+        /// Logged minus the day's schedule target on a counted day (D25); a TOIL day keeps its target here.
+        let overtimeSeconds: Int?
 
-        init(_ figure: AnalyticsReport.DayFigure) {
+        init(_ figure: AnalyticsReport.DayFigure, overtime: OvertimeTally?) {
             date = figure.day.description
             trackedSeconds = ReportEncoding.seconds(figure.logged)
             targetSeconds = ReportEncoding.seconds(figure.target)
+            overtimeSeconds = overtime.map { ReportEncoding.seconds($0.overtime) }
+        }
+    }
+
+    struct Overtime: Encodable {
+        struct Month: Encodable {
+            let month: String
+            let loggedSeconds: Int?
+            let targetSeconds: Int?
+            let overtimeSeconds: Int?
+
+            init(_ month: MonthOvertime) {
+                // "2026-03": the month's first day without its day.
+                self.month = String(month.firstDay.description.prefix(Self.yearMonthLength))
+                loggedSeconds = month.tally.map { ReportEncoding.seconds($0.logged) }
+                targetSeconds = month.tally.map { ReportEncoding.seconds($0.target) }
+                overtimeSeconds = month.tally.map { ReportEncoding.seconds($0.overtime) }
+            }
+
+            private static let yearMonthLength = "yyyy-MM".count
+        }
+
+        let totalSeconds: Int
+        let seedSeconds: Int
+        let earlierSeconds: Int?
+        let through: String?
+        let months: [Month]
+
+        init(_ overtime: OvertimeReport) {
+            totalSeconds = ReportEncoding.seconds(overtime.total)
+            seedSeconds = ReportEncoding.seconds(overtime.seed)
+            earlierSeconds = overtime.breakdown.earlier.map { ReportEncoding.seconds($0.overtime) }
+            through = overtime.through?.description
+            months = overtime.breakdown.months.map(Month.init)
         }
     }
 

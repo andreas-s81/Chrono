@@ -36,7 +36,7 @@ enum TrackerSymbol {
     static let pause = "pause.fill"
     static let play = "play.fill"
     static let log = "stop.circle"
-    static let focus = "square.and.pencil"
+    static let workItem = "square.and.pencil"
     static let clear = "xmark.circle.fill"
     static let add = "plus"
     static let check = "checkmark"

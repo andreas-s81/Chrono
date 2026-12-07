@@ -22,13 +22,4 @@ public enum ScheduleAccessibilityID {
     public static let overtimeSeed = "schedule.overtimeSeed"
     public static let overtimeTotal = "schedule.overtimeTotal"
     public static let footer = "schedule.footer"
-    public static let daysOffAdd = "schedule.daysOff.add"
-    public static let daysOffKind = "schedule.daysOff.kind"
-    public static let daysOffFrom = "schedule.daysOff.from"
-    public static let daysOffTo = "schedule.daysOff.to"
-    public static let daysOffPreview = "schedule.daysOff.preview"
-    public static let daysOffWarning = "schedule.daysOff.warning"
-    public static let daysOffConfirm = "schedule.daysOff.confirm"
-    public static func daysOffRow(_ first: DayKey) -> String { "schedule.daysOff.row.\(first)" }
-    public static func daysOffRemove(_ first: DayKey) -> String { "schedule.daysOff.remove.\(first)" }
 }
