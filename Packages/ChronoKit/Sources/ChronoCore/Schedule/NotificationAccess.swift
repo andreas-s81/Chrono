@@ -7,7 +7,7 @@ import os
 public actor NotificationAccess {
     private let center: any ReminderCenter
     private var known: ReminderAuthorization?
-    private var subscribers: [UUID: AsyncStream<ReminderAuthorization>.Continuation] = [:]
+    private let subscribers = Broadcast<ReminderAuthorization>()
     private let logger = LogCategory.schedule.logger
 
     public init(center: any ReminderCenter) {
@@ -32,13 +32,7 @@ public actor NotificationAccess {
 
     /// Each change of the permission, from now on (not the current value).
     public func updates() -> AsyncStream<ReminderAuthorization> {
-        let id = UUID()
-        let (stream, continuation) = AsyncStream<ReminderAuthorization>.makeStream()
-        subscribers[id] = continuation
-        continuation.onTermination = { [weak self] _ in
-            Task { await self?.unsubscribe(id) }
-        }
-        return stream
+        subscribers.stream()
     }
 
     /// The number of open `updates()` streams.
@@ -47,11 +41,7 @@ public actor NotificationAccess {
     private func publish(_ new: ReminderAuthorization) -> ReminderAuthorization {
         defer { known = new }
         guard let known, known != new else { return new }
-        for continuation in subscribers.values { continuation.yield(new) }
+        subscribers.yield(new)
         return new
-    }
-
-    private func unsubscribe(_ id: UUID) {
-        subscribers[id] = nil
     }
 }

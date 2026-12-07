@@ -63,7 +63,7 @@ struct MoveStartServiceTests {
     func movesAndSaves() async throws {
         let harness = try await ServiceHarness()
         _ = try await harness.service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(12))
+        harness.clock.now = at(12)
         let moved = try await harness.service.moveStart(to: at(-10))
         #expect(try await harness.stores.activeSession.load() == moved)
         #expect(moved.firstStartedAt == at(-10))
@@ -73,7 +73,7 @@ struct MoveStartServiceTests {
     func oldTokenIsStale() async throws {
         let harness = try await ServiceHarness()
         let first = try await harness.service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(12))
+        harness.clock.now = at(12)
         let moved = try await harness.service.moveStart(to: at(-10), expecting: first.firstStartedAt)
         await #expect(throws: TimerError.sessionChanged) {
             try await harness.service.moveStart(to: at(-20), expecting: first.firstStartedAt)
@@ -92,7 +92,7 @@ struct MoveStartServiceTests {
     func refusedWritesNothing() async throws {
         let harness = try await ServiceHarness()
         _ = try await harness.service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(12))
+        harness.clock.now = at(12)
         let before = harness.sessions.writeCount
         await #expect(throws: TimerError.startInFuture) { try await harness.service.moveStart(to: at(13)) }
         #expect(harness.sessions.writeCount == before)
@@ -108,7 +108,7 @@ struct MoveStartServiceTests {
     func applyWithStart() async throws {
         let harness = try await ServiceHarness()
         let started = try await harness.service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(60))
+        harness.clock.now = at(60)
         let edit = SessionEdit(
             session: started.firstStartedAt, draft: SessionDraft(title: "Focus"),
             addedPauses: [DateInterval(start: at(-8), end: at(-5))], startedAt: at(-10))
@@ -126,7 +126,7 @@ struct MoveStartServiceTests {
     func applyLaterStart() async throws {
         let harness = try await ServiceHarness()
         let started = try await harness.service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(60))
+        harness.clock.now = at(60)
         let edit = SessionEdit(
             session: started.firstStartedAt, draft: SessionDraft(title: "Focus"),
             addedPauses: [DateInterval(start: at(5), end: at(15))], startedAt: at(10))

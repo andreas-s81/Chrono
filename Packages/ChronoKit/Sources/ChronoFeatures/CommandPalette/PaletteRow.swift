@@ -68,9 +68,7 @@ struct PaletteRow: View {
     }
 
     private func date(of entry: TimeEntry) -> String {
-        var style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale)
-        style.timeZone = calendar.timeZone
-        return entry.startedAt.formatted(style)
+        TrackerViewStrings.day(of: entry, locale: locale, calendar: calendar)
     }
 
     private func detail(of entry: TimeEntry) -> String {

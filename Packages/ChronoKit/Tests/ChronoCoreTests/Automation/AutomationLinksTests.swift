@@ -17,7 +17,7 @@ struct AutomationLinksTests {
         let (harness, nudges, links) = try await links()
         await links.open(try #require(URL(string: "chrono://start?title=Review&tag=deepwork")))
         #expect(try await harness.stores.activeSession.load()?.title == "Review")
-        harness.clock.set(at(30))
+        harness.clock.now = at(30)
         await links.open(try #require(URL(string: "chrono://stop")))
         #expect(try await harness.entries().map(\.title) == ["Review"])
         #expect(nudges.refused.isEmpty)

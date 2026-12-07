@@ -87,7 +87,7 @@ private struct TagEditorPreview: View {
 
     private var targetText: String {
         guard let target = model.parsedTarget.flatMap(\.self) else { return TagsStrings.noWeeklyTarget }
-        return TagsStrings.targetPerWeek(TagEditorViewModel.hoursText(target, locale: locale))
+        return TagsStrings.targetPerWeek(SharedStrings.hours(target, locale: locale))
     }
 }
 

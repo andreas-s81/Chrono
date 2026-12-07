@@ -153,7 +153,7 @@ private struct WeeklyTargetSection: View {
 
     private var value: some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-            Text(ScheduleStrings.hours(model.draft.weeklyTarget, locale: locale))
+            Text(SharedStrings.hours(model.draft.weeklyTarget, locale: locale))
                 .chronoFont(.metric)
                 .foregroundStyle(theme.colors.textPrimary)
             Text(ScheduleStrings.hoursUnit)

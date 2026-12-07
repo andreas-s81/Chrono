@@ -62,11 +62,7 @@ public enum SnapshotName {
     /// The Gregorian calendar in UTC: snapshot names and retention ages are counted in it.
     public static var utcCalendar: Calendar { calendar }
 
-    private static var calendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = utc
-        return calendar
-    }
+    private static var calendar: Calendar { DayKey.gregorian(utc) }
 
     private static func digits(_ value: Int?, _ width: Int) -> String {
         let text = String(value ?? 0)

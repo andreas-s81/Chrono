@@ -11,8 +11,9 @@ test-unit:
 
 # Only the wall-clock budgets (`*PerformanceTests`). They are part of `make test-unit` on a Mac and turned off on CI
 # (foundation resolved decision 10), so the pre-push hook runs them before anything reaches a pull request.
+# With coverage like `test-unit`: both build into the same folder, and a different flag would rebuild everything.
 test-perf:
-	swift test --package-path $(PACKAGE) --filter PerformanceTests
+	swift test --package-path $(PACKAGE) --enable-code-coverage --filter PerformanceTests
 
 clean:
 	rm -rf build $(PACKAGE)/.build

@@ -30,12 +30,14 @@ public actor DailyTargetService {
     /// D29).
     public func statuses(in range: ClosedRange<DayKey>) async throws -> [DayKey: DayStatus] {
         let settings = await ScheduleRepository.load(from: stores.settings).settings
-        let applicable = try await applicableHolidays(in: range, settings: settings)
-        let names = Dictionary(grouping: applicable, by: \.day).mapValues { $0.map(\.name).joined(separator: " · ") }
+        async let holidays = applicableHolidays(in: range, settings: settings)
+        async let overrides = stores.targetOverrides.overrides(in: range)
+        async let daysOff = stores.daysOff.daysOff(in: range)
+        let names = Dictionary(grouping: try await holidays, by: \.day).mapValues {
+            $0.map(\.name).joined(separator: " · ")
+        }
         let adjustments = TargetAdjustments(
-            holidays: Set(names.keys),
-            overrides: try await stores.targetOverrides.overrides(in: range),
-            daysOff: try await stores.daysOff.daysOff(in: range))
+            holidays: Set(names.keys), overrides: try await overrides, daysOff: try await daysOff)
         var result: [DayKey: DayStatus] = [:]
         for current in range.days {
             var status = DailyTarget.status(

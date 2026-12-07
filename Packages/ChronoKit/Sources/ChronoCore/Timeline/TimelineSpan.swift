@@ -45,8 +45,6 @@ public enum TimelineSpan {
 
     /// `DayKey` counts in the Gregorian calendar, in the given calendar's time zone.
     static func gregorian(_ calendar: Calendar) -> Calendar {
-        var gregorian = Calendar(identifier: .gregorian)
-        gregorian.timeZone = calendar.timeZone
-        return gregorian
+        DayKey.gregorian(calendar.timeZone)
     }
 }

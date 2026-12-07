@@ -89,11 +89,12 @@ public final class CommandPaletteViewModel {
     /// Reads the tags and entries; the sheet calls it each time it appears.
     public func load() async {
         do {
-            let loadedTags = try await stores.tags.tags(includeArchived: true)
             let everything = DateInterval(start: .distantPast, end: .distantFuture)
-            let loadedEntries = try await stores.entries.entries(overlapping: everything)
+            async let loadedTags = stores.tags.tags(includeArchived: true)
+            async let loadedEntries = stores.entries.entries(overlapping: everything)
+            let (tags, entries) = try await (loadedTags, loadedEntries)
             failure = nil
-            index(tags: loadedTags, entries: loadedEntries)
+            index(tags: tags, entries: entries)
         } catch {
             failure = PaletteStrings.loadFailed(ErrorStrings.reason(error))
             index(tags: [], entries: [])

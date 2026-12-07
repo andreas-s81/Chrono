@@ -76,7 +76,7 @@ struct TimerServiceEndingTests {
     func commitEndingAt() async throws {
         let harness = try await ServiceHarness()
         let started = try await harness.service.start(SessionDraft(title: "Work"))
-        harness.clock.set(at(1_400))
+        harness.clock.now = at(1_400)
         let entry = try await harness.service.commit(endingAt: at(570), expecting: started.firstStartedAt)
         #expect(entry.endedAt == at(570))
         #expect(try await harness.entries() == [entry])

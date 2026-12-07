@@ -42,7 +42,7 @@ public actor ScheduleAutomation {
     private var poller: Task<Void, Never>?
     private var planned: [PlannedReminder]?
     private var planning: Task<Void, Never>?
-    var subscribers: [UUID: AsyncStream<IdlePrompt?>.Continuation] = [:]
+    let subscribers = Broadcast<IdlePrompt?>(bufferingPolicy: .bufferingNewest(1))
 
     public init(
         stores: Stores, timer: TimerService, reminders: any ReminderCenter, idle: any IdleSource, sync: HolidaySync,

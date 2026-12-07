@@ -13,7 +13,6 @@ public enum AutomationAccessibilityID {
 /// screen's Save.
 public struct NudgesCard: View {
     @Environment(\.chronoTheme) private var theme
-    @Environment(\.openURL) private var openURL
     @Environment(\.locale) private var locale
     private let model: NudgesCardViewModel
 
@@ -38,7 +37,7 @@ public struct NudgesCard: View {
                         EveningNudge.grace.formatted(DurationFormat.compact.locale(locale))),
                     isOn: Binding(get: { model.settings.evening }, set: { on in Task { await model.setEvening(on) } }),
                     identifier: AutomationAccessibilityID.evening)
-                if model.showsPermissionRow { permission }
+                if model.showsPermissionRow { NotificationsOffRow() }
                 if let failure = model.failure {
                     Text(failure)
                         .chronoFont(.caption)
@@ -67,22 +66,6 @@ public struct NudgesCard: View {
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .accessibilityIdentifier(identifier)
-        }
-    }
-
-    private var permission: some View {
-        HStack(spacing: Spacing.md) {
-            Image(systemName: ScheduleSymbol.warning)
-                .foregroundStyle(theme.colors.statusWarning)
-                .accessibilityHidden(true)
-            Text(ScheduleStrings.notificationsOff)
-                .chronoFont(.caption)
-                .foregroundStyle(theme.colors.textPrimary)
-            Spacer(minLength: Spacing.md)
-            Button(ScheduleStrings.openSettings) {
-                if let url = URL(string: AutomationCard.notificationSettings) { openURL(url) }
-            }
-            .buttonStyle(ChronoButtonStyle(.secondary, shape: .rounded))
         }
     }
 }

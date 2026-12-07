@@ -8,7 +8,7 @@ struct TimerServicePauseTests {
     func removeIdle() async throws {
         let harness = try await ServiceHarness()
         _ = try await harness.service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(150))
+        harness.clock.now = at(150)
         let session = try await harness.service.removeIdle(from: at(120))
         let stored = try #require(try await harness.stores.activeSession.load())
         #expect(stored == session)
@@ -21,7 +21,7 @@ struct TimerServicePauseTests {
     func split() async throws {
         let harness = try await ServiceHarness()
         _ = try await harness.service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(150))
+        harness.clock.now = at(150)
         let (committed, next) = try await harness.service.splitAtIdle(from: at(120))
         let entry = try #require(committed)
         #expect(try await harness.entries() == [entry])
@@ -35,7 +35,7 @@ struct TimerServicePauseTests {
     func lateAnswer() async throws {
         let harness = try await ServiceHarness()
         _ = try await harness.service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(160))
+        harness.clock.now = at(160)
         let session = try await harness.service.removeIdle(from: at(120), until: at(150))
         #expect(TimerRules.activeDuration(of: session, at: at(160)) == .hours(2) + .minutes(10))
         let (_, next) = try await harness.service.splitAtIdle(from: at(155), resumingAt: at(158))
@@ -46,7 +46,7 @@ struct TimerServicePauseTests {
     func splitTooShort() async throws {
         let harness = try await ServiceHarness()
         _ = try await harness.service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(150))
+        harness.clock.now = at(150)
         let (committed, next) = try await harness.service.splitAtIdle(from: at(0.5))
         #expect(committed == nil)
         #expect(try await harness.entries().isEmpty)
@@ -57,7 +57,7 @@ struct TimerServicePauseTests {
     func editPauses() async throws {
         let harness = try await ServiceHarness()
         _ = try await harness.service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(60))
+        harness.clock.now = at(60)
         let added = try await harness.service.addPause(DateInterval(start: at(10), end: at(20)))
         #expect(try await harness.stores.activeSession.load() == added)
         let pauseID = try #require(added.pauses.first?.id)
@@ -78,7 +78,7 @@ struct TimerServicePauseTests {
         await #expect(throws: TimerError.noActiveSession) { try await service.splitAtIdle(from: at(0)) }
         await #expect(throws: TimerError.noActiveSession) { try await service.removePause(id: UUID()) }
         _ = try await service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(60))
+        harness.clock.now = at(60)
         await #expect(throws: TimerError.pauseNotFound) { try await service.removePause(id: UUID()) }
         await #expect(throws: TimerError.pauseNotFound) {
             try await service.updatePause(id: UUID(), to: DateInterval(start: at(1), end: at(2)))

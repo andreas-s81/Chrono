@@ -17,6 +17,8 @@ public final class WorkTargetViewModel {
     public private(set) var dayOffKind: DayOffKind?
     /// The overtime balance shown under the progress (spec schedule D25).
     public let overtime: OvertimeViewModel
+    /// Whether `overtime` is followed: the menu-bar panel shows no balance, so it doesn't pay for one.
+    private let followsOvertime: Bool
 
     private let stores: Stores
     private let targets: DailyTargetService
@@ -26,9 +28,10 @@ public final class WorkTargetViewModel {
 
     public init(
         stores: Stores, targets: DailyTargetService, days: any DayChangeSource, time: any TimeSource,
-        calendar: Calendar
+        calendar: Calendar, followsOvertime: Bool = true
     ) {
         self.stores = stores
+        self.followsOvertime = followsOvertime
         self.targets = targets
         overtime = OvertimeViewModel(stores: stores, targets: targets, calendar: calendar)
         self.days = days
@@ -87,7 +90,7 @@ public final class WorkTargetViewModel {
             $0.target = $1[key]?.target ?? .zero
             $0.dayOffKind = $1[key]?.kind
         }
-        async let balance: Void = overtime.follow(today: key)
+        async let balance: Void = followsOvertime ? overtime.follow(today: key) : ()
         _ = await (first, second, third, balance)
     }
 

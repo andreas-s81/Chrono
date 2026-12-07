@@ -56,7 +56,7 @@ public final class TagEditorViewModel: Identifiable {
         case .edit(let tag):
             name = tag.name
             colorHex = tag.colorHex
-            targetText = tag.weeklyTarget.map { TagEditorViewModel.hoursText($0, locale: locale) } ?? ""
+            targetText = tag.weeklyTarget.map { SharedStrings.hours($0, locale: locale) } ?? ""
             shortCode = tag.shortCode ?? ""
             kind = tag.kind ?? ""
             summary = tag.summary ?? ""
@@ -87,7 +87,7 @@ public final class TagEditorViewModel: Identifiable {
         let current = parsedTarget.flatMap(\.self).map { step * ($0 / step).rounded() }
         let next = current.map { up ? $0 + step : $0 - step } ?? TagTarget.range.lowerBound
         let clamped = min(max(next, TagTarget.range.lowerBound), TagTarget.range.upperBound)
-        targetText = Self.hoursText(clamped, locale: locale)
+        targetText = SharedStrings.hours(clamped, locale: locale)
     }
 
     // MARK: Preview and errors
@@ -205,10 +205,5 @@ public final class TagEditorViewModel: Identifiable {
         case .invalidShortCode?: TagsStrings.codeInvalid
         case .weeklyTargetOutOfRange?: TagsStrings.targetInvalid
         }
-    }
-
-    static func hoursText(_ duration: Duration, locale: Locale) -> String {
-        (duration / .hours(1))
-            .formatted(.number.precision(.fractionLength(1)).locale(locale))
     }
 }
