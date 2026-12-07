@@ -116,8 +116,13 @@ public final class EntryEditorViewModel: Identifiable {
 
     /// Reads the session again: one may have started while the sheet was open.
     private func refreshSession() async {
-        // best effort: a failed read keeps what the caller gave, and Save reads again
-        if let loaded = try? await stores.activeSession.load() { runningSession = loaded } else { runningSession = nil }
+        do {
+            runningSession = try await stores.activeSession.load()
+        } catch {
+            // Best effort: a failed read keeps the session known so far, so the refusal still holds; Save reads again.
+            LogCategory.tracker.logger.error(
+                "Reading the session failed: \(String(describing: error), privacy: .private)")
+        }
     }
 
     // MARK: What is shown
