@@ -87,3 +87,16 @@ public struct DayKey: Hashable, Sendable, Comparable, Codable, CustomStringConve
         return calendar
     }
 }
+
+extension ClosedRange<DayKey> {
+    /// Every day of the range, first to last.
+    public var days: [DayKey] {
+        var result: [DayKey] = []
+        var day: DayKey? = lowerBound
+        while let current = day, current <= upperBound {
+            result.append(current)
+            day = current.adding(days: 1)
+        }
+        return result
+    }
+}

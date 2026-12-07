@@ -53,17 +53,12 @@ public final class CommandPaletteViewModel {
     private var destinationCandidates: [Candidate]
     private var pending: PaletteItem?
 
-    /// - Parameters:
-    ///   - destinations: the screens to offer, in order.
-    ///   - canPresent: asked before opening; `false` while something else holds the window (D1).
-    public init(
-        stores: Stores, destinations: [ShellRoute] = ShellRoute.allCases, canPresent: @escaping @MainActor () -> Bool,
-        actions: Actions
-    ) {
+    /// - Parameter canPresent: asked before opening; `false` while something else holds the window (D1).
+    public init(stores: Stores, canPresent: @escaping @MainActor () -> Bool, actions: Actions) {
         self.stores = stores
         self.canPresent = canPresent
         self.actions = actions
-        destinationCandidates = destinations.map {
+        destinationCandidates = ShellRoute.allCases.map {
             Candidate(
                 item: .destination($0), folded: [$0.sidebarTitle, $0.screenTitle].map(SearchTerms.fold))
         }

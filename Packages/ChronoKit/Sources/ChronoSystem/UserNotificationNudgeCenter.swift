@@ -135,13 +135,8 @@ public final class UserNotificationNudgeCenter: NudgeCenter, NotificationRespond
     private func add(_ identifier: String, text: NudgeText, trigger: UNNotificationTrigger?, category: String? = nil)
         async
     {
-        let content = UNMutableNotificationContent()
-        content.title = text.title
-        content.body = text.body
-        content.sound = .default
-        if let category { content.categoryIdentifier = category }
         do {
-            try await client.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+            try await client.add(identifier, text: text, trigger: trigger, category: category)
         } catch {
             logger.error("Showing a nudge failed: \(String(describing: error), privacy: .private)")
         }

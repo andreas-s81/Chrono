@@ -30,12 +30,10 @@ enum AnalyticsSymbol {
     static let saveImage = "photo"
     static let changeUp = "arrow.up.right"
     static let changeDown = "arrow.down.right"
-    static let flat = "arrow.right"
     static let total = "timer"
     /// Not `speedometer`: its tick marks read as noise to the contrast audit.
     static let average = "divide.circle"
     static let peak = "sun.max"
     static let consistency = "rosette"
     static let streak = "flame"
-    static let reached = "checkmark.circle.fill"
 }

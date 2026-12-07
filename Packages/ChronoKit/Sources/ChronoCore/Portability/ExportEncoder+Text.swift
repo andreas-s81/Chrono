@@ -19,7 +19,7 @@ extension ExportEncoder {
             ]
             if options.includeTags { row.append(entry.tagIDs.compactMap { names[$0] }.joined(separator: ";")) }
             if options.includeNotes { row.append(entry.notes ?? "") }
-            if options.includePauses { row.append(String(seconds(entry.pauses.reduce(.zero) { $0 + $1.duration }))) }
+            if options.includePauses { row.append(String(seconds(entry.pauses.totalDuration))) }
             return row
         }
         return ([header] + rows).map { $0.map(field).joined(separator: ",") + lineBreak }.joined()

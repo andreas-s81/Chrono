@@ -69,15 +69,7 @@ public final class WorkTargetViewModel {
 
     /// Follows today until cancelled, moving on at every day change.
     public func run() async {
-        let changes = days.dayChanges()
-        var iterator = changes.makeAsyncIterator()
-        while !Task.isCancelled {
-            let today = Task { await follow() }
-            let changed: Void? = await iterator.next()
-            today.cancel()
-            await today.value
-            if changed == nil { return }
-        }
+        await days.restartingEachDay { [weak self] in await self?.follow() }
     }
 
     private func follow() async {

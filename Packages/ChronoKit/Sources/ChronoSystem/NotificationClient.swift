@@ -12,6 +12,20 @@ protocol NotificationClient: Sendable {
     func removeDelivered(prefix: String) async
 }
 
+extension NotificationClient {
+    /// Shows `text` with the default sound, at `trigger` (`nil`: now).
+    func add(_ identifier: String, text: ReminderText, trigger: UNNotificationTrigger?, category: String?)
+        async throws
+    {
+        let content = UNMutableNotificationContent()
+        content.title = text.title
+        content.body = text.body
+        content.sound = .default
+        if let category { content.categoryIdentifier = category }
+        try await add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+    }
+}
+
 /// The real notification system. It asks for the shared center on every use and never in a unit test.
 struct SystemNotificationClient: NotificationClient {
     private var center: UNUserNotificationCenter { .current() }

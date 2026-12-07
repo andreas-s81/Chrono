@@ -106,9 +106,8 @@ struct AnalyticsTrendCard: View {
 
     /// The span the chart shows: the first day's start to the end of the last.
     private var span: ClosedRange<Date> {
-        let first = report.days.first.map { start($0.day) } ?? .distantPast
-        let end = report.days.last.flatMap { $0.day.adding(days: 1) }.map(start) ?? first
-        return first...max(first, end)
+        let interval = TimelineSpan.interval(of: report.days.map(\.day), calendar: format.calendar)
+        return interval.map { $0.start...$0.end } ?? .distantPast ... .distantPast
     }
 
     private func color(_ figure: AnalyticsReport.DayFigure) -> Color {

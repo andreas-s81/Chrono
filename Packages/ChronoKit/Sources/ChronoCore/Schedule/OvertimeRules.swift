@@ -14,18 +14,8 @@ public enum OvertimeRules {
     public static func accrued(
         entries: [TimeEntry], targets: [DayKey: Duration], days: ClosedRange<DayKey>, calendar: Calendar
     ) -> Duration {
-        var logged: [DayKey: Duration] = [:]
-        for entry in entries {
-            let day = DayKey(entry.startedAt, calendar: calendar)
-            if days.contains(day) { logged[day, default: .zero] += entry.activeDuration }
-        }
-        var balance = Duration.zero
-        var day: DayKey? = days.lowerBound
-        while let current = day, current <= days.upperBound {
-            balance += (logged[current] ?? .zero) - (targets[current] ?? .zero)
-            day = current.adding(days: 1)
-        }
-        return balance
+        tallies(entries: entries, targets: targets, days: days, calendar: calendar).values
+            .reduce(.zero) { $0 + $1.overtime }
     }
 }
 
@@ -88,11 +78,7 @@ extension OvertimeRules {
         entries: [TimeEntry], targets: [DayKey: Duration], days: ClosedRange<DayKey>, calendar: Calendar
     ) -> [DayKey: OvertimeTally] {
         var result: [DayKey: OvertimeTally] = [:]
-        var day: DayKey? = days.lowerBound
-        while let current = day, current <= days.upperBound {
-            result[current] = OvertimeTally(logged: .zero, target: targets[current] ?? .zero)
-            day = current.adding(days: 1)
-        }
+        for day in days.days { result[day] = OvertimeTally(logged: .zero, target: targets[day] ?? .zero) }
         for entry in entries {
             let start = DayKey(entry.startedAt, calendar: calendar)
             if days.contains(start) { result[start]?.logged += entry.activeDuration }

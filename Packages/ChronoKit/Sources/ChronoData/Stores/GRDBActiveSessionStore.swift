@@ -32,23 +32,16 @@ public struct GRDBActiveSessionStore: ActiveSessionStore {
     }
 
     public func commit(_ entry: TimeEntry) async throws {
-        let entry = try EntryRules.validate(entry)
-        let now = time.now
-        try await translatingErrors(path: writer.path) {
-            try await writer.write { db in
-                guard try ActiveSessionRecord.exists(db, key: ActiveSessionRecord.singletonID) else {
-                    throw ChronoCore.PersistenceError.notFound
-                }
-                try GRDBEntryStore.makeRoom(for: entry, at: now, db)
-                try GRDBEntryStore.insert(entry, at: now, db)
-                try Self.deleteSession(db)
-            }
-        }
+        try await commit(validated: try EntryRules.validate(entry), next: nil)
     }
 
     public func commit(_ entry: TimeEntry, thenStart next: ActiveSession) async throws {
         let entry = try EntryRules.validate(entry)
-        let next = try ActiveSessionRules.validate(next)
+        try await commit(validated: entry, next: try ActiveSessionRules.validate(next))
+    }
+
+    /// Logs `entry` and replaces the session with `next`, or ends it when `nil`, in one transaction.
+    private func commit(validated entry: TimeEntry, next: ActiveSession?) async throws {
         let now = time.now
         try await translatingErrors(path: writer.path) {
             try await writer.write { db in
@@ -57,7 +50,7 @@ public struct GRDBActiveSessionStore: ActiveSessionStore {
                 }
                 try GRDBEntryStore.makeRoom(for: entry, at: now, db)
                 try GRDBEntryStore.insert(entry, at: now, db)
-                try Self.write(next, db)
+                if let next { try Self.write(next, db) } else { try Self.deleteSession(db) }
             }
         }
     }

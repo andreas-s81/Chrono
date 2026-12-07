@@ -22,10 +22,7 @@ public enum ExportRange: Sendable, Equatable {
     /// The range as a time interval, or `nil` for all time. Whole days in `calendar`, today included.
     public func interval(today: DayKey, calendar: Calendar) -> DateInterval? {
         guard let days = dayRange(today: today) else { return nil }
-        guard let start = Self.startOfDay(days.first, calendar),
-            let end = days.last.adding(days: 1).flatMap({ Self.startOfDay($0, calendar) }), end > start
-        else { return nil }
-        return DateInterval(start: start, end: end)
+        return TimelineSpan.interval(of: [days.first, days.last], calendar: calendar)
     }
 
     /// The first and last day, both included.
@@ -50,10 +47,6 @@ public enum ExportRange: Sendable, Equatable {
     private static let recentDays = 30
     private static let monthsPerQuarter = 3
     private static let monthsPerYear = 12
-
-    private static func startOfDay(_ day: DayKey, _ calendar: Calendar) -> Date? {
-        day.noon(in: calendar).map { calendar.startOfDay(for: $0) }
-    }
 }
 
 /// Everything the export dialog chooses (spec D7).

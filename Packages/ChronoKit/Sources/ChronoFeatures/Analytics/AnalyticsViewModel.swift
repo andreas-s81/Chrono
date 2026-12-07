@@ -79,15 +79,7 @@ public final class AnalyticsViewModel {
     /// Follows the stores for the chosen range until cancelled, moving on at every day change. The view restarts it
     /// when the range changes.
     public func run() async {
-        let changes = days.dayChanges()
-        var iterator = changes.makeAsyncIterator()
-        while !Task.isCancelled {
-            let current = Task { await follow() }
-            let changed: Void? = await iterator.next()
-            current.cancel()
-            await current.value
-            if changed == nil { return }
-        }
+        await days.restartingEachDay { [weak self] in await self?.follow() }
     }
 
     private func follow() async {

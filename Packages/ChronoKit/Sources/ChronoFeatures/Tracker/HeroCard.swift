@@ -71,17 +71,9 @@ struct HeroCard: View {
             .accessibilityLabel(TrackerViewStrings.changeStart)
             .accessibilityValue(TrackerViewStrings.sessionStarted(started(session)))
             .accessibilityIdentifier(TrackerAccessibilityID.startMenu)
-            if controls.overlapCount > 0 {
-                Text(TrackerViewStrings.overlapWarning(controls.overlapCount))
-                    .chronoFont(.caption)
-                    .foregroundStyle(theme.colors.statusWarning)
-                    .accessibilityIdentifier(TrackerAccessibilityID.startOverlap)
-                if let first = controls.overlapFirst {
-                    Text(TrackerViewStrings.overlapFirst(first, locale: locale, calendar: model.calendar))
-                        .chronoFont(.caption)
-                        .foregroundStyle(theme.colors.statusWarning)
-                }
-            }
+            OverlapWarning(
+                overlapping: controls.overlapping, calendar: model.calendar,
+                accessibilityID: TrackerAccessibilityID.startOverlap)
         }
     }
 

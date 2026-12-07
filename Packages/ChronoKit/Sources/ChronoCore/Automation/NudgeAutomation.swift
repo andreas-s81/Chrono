@@ -168,10 +168,7 @@ public actor NudgeAutomation {
     }
 
     private func loggedAnything(on day: DayKey) async throws -> Bool {
-        let calendar = sources.calendar
-        guard let noon = day.noon(in: calendar), let interval = calendar.dateInterval(of: .day, for: noon) else {
-            return false
-        }
+        guard let interval = TimelineSpan.interval(of: [day], calendar: sources.calendar) else { return false }
         return !(try await sources.stores.entries.entries(overlapping: interval)).isEmpty
     }
 }

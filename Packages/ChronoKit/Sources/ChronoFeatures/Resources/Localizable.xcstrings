@@ -527,9 +527,6 @@
     "Check the lunch rule's values." : {
       "extractionState" : "manual"
     },
-    "Choose a Chrono database" : {
-      "extractionState" : "manual"
-    },
     "Choose a country" : {
       "extractionState" : "manual"
     },
@@ -985,9 +982,6 @@
     "Hesse" : {
       "extractionState" : "manual"
     },
-    "Hide Weekend" : {
-      "extractionState" : "manual"
-    },
     "Holiday data: Nager.Date" : {
       "extractionState" : "manual"
     },
@@ -1265,9 +1259,6 @@
       "extractionState" : "manual"
     },
     "No target" : {
-      "extractionState" : "manual"
-    },
-    "No target today" : {
       "extractionState" : "manual"
     },
     "No title" : {

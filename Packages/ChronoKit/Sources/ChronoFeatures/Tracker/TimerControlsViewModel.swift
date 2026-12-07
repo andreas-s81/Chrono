@@ -21,10 +21,11 @@ public final class TimerControlsViewModel {
     private var idleTagIDs: [Tag.ID] = []
     /// The lunch, too-short or discard question waiting for an answer.
     public internal(set) var question: TimerQuestion?
-    /// How many committed entries the session overlaps (see `refreshOverlap()`).
-    public private(set) var overlapCount = 0
+    /// The committed entries the session overlaps (see `refreshOverlap()`).
+    public private(set) var overlapping: [TimeEntry] = []
+    public var overlapCount: Int { overlapping.count }
     /// The earliest of those entries, so the warning can say which one (and on which day) it means.
-    public private(set) var overlapFirst: TimeEntry?
+    public var overlapFirst: TimeEntry? { overlapping.min { $0.startedAt < $1.startedAt } }
     /// The entry the last Log Entry made, until it is dismissed or a new session starts. The tracker uses it to say
     /// where an entry went that doesn't start today (tracker D1), since today's log can't show it.
     public internal(set) var lastLogged: TimeEntry?
@@ -188,21 +189,14 @@ public final class TimerControlsViewModel {
 
     /// Counts the committed entries the session now overlaps, which its commit will cut or remove (timeline D7).
     public func refreshOverlap() async {
-        guard let session else {
-            overlapCount = 0
-            overlapFirst = nil
-            return
-        }
-        let end = session.pausedSince ?? max(time.now, session.firstStartedAt)
-        guard end > session.firstStartedAt else {
-            overlapCount = 0
-            overlapFirst = nil
+        let end = session.map { $0.pausedSince ?? max(time.now, $0.firstStartedAt) }
+        guard let session, let end, end > session.firstStartedAt else {
+            overlapping = []
             return
         }
         let found = try? await stores.entries.entries(
             overlapping: DateInterval(start: session.firstStartedAt, end: end))
-        overlapCount = found?.count ?? 0  // best effort: it is a warning, nothing depends on it
-        overlapFirst = found?.min { $0.startedAt < $1.startedAt }
+        overlapping = found ?? []  // best effort: it is a warning, nothing depends on it
     }
 
     /// Continues a past entry in a new session (timer-core D2 switches a running one).

@@ -54,14 +54,6 @@ public enum PreviewFixtures {
         }
     }
 
-    /// In-memory stores already holding the sample day, for `#Preview`s.
-    public static func populatedStores(calendar: Calendar = .autoupdatingCurrent) async -> InMemoryStores {
-        let stores = InMemoryStores()
-        // The fixtures pass validation (tested), so loading into empty fakes can't fail.
-        try? await SampleDay(calendar: calendar).load(into: stores.stores)
-        return stores
-    }
-
     private static func fixedID(_ value: UInt8) -> UUID {
         UUID(uuid: (0xC4, 0x20, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, value))
     }

@@ -39,7 +39,7 @@ struct TagEditorSheet: View {
         .accessibilityLabel(model.isEditing ? TagsStrings.editTitle : TagsStrings.createTitle)
         .alert(
             TagsStrings.saveFailedTitle,
-            isPresented: Binding(get: { model.alertMessage != nil }, set: { if !$0 { model.alertMessage = nil } })
+            isPresented: Binding(isPresent: $model.alertMessage)
         ) {
         } message: {
             Text(model.alertMessage ?? "")

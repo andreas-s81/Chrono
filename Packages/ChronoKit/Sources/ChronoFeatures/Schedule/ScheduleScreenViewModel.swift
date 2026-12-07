@@ -28,7 +28,7 @@ public final class ScheduleScreenViewModel {
     public var overtimeSeedText = "" {
         didSet { if !isSyncingSeedText { applySeedText() } }
     }
-    public private(set) var overtimeSeedIsInvalid = false
+    public var overtimeSeedIsInvalid: Bool { OvertimeSeedText.duration(overtimeSeedText, locale: locale) == nil }
     private var isSyncingSeedText = false
     private var isTypingSeed = false
 
@@ -162,12 +162,8 @@ public final class ScheduleScreenViewModel {
 
     /// The field's text became the draft's seed, if it reads as a time.
     private func applySeedText() {
-        guard let seed = OvertimeSeedText.duration(overtimeSeedText, locale: locale) else {
-            overtimeSeedIsInvalid = true
-            return
-        }
-        overtimeSeedIsInvalid = false
-        guard seed != draft.overtimeSeed else { return }
+        guard let seed = OvertimeSeedText.duration(overtimeSeedText, locale: locale), seed != draft.overtimeSeed
+        else { return }
         // The text stays as typed: only a change from elsewhere rewrites it.
         isTypingSeed = true
         defer { isTypingSeed = false }
@@ -179,7 +175,6 @@ public final class ScheduleScreenViewModel {
         isSyncingSeedText = true
         defer { isSyncingSeedText = false }
         overtimeSeedText = OvertimeSeedText.text(draft.overtimeSeed)
-        overtimeSeedIsInvalid = false
     }
 
     /// Fills the draft with the defaults; nothing is written until Save.

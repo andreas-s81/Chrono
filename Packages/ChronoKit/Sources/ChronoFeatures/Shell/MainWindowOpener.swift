@@ -9,8 +9,6 @@ public final class MainWindowOpener {
 
     public init() {}
 
-    public var isReady: Bool { action != nil }
-
     func adopt(_ action: OpenWindowAction) {
         self.action = action
     }

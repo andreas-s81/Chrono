@@ -9,8 +9,6 @@ struct ScheduleDependencies {
     /// The sidebar footer.
     let workTarget: WorkTargetViewModel
     let idlePrompt: IdlePromptViewModel
-    /// Break reminders, idle detection and the daily holiday check, running for the app's lifetime.
-    let automation: Task<Void, Never>
     /// The app's one notification permission, shared with the automation module (spec automation D4).
     let access: NotificationAccess
     /// The notification delegate, which the automation module's nudge center takes its responses from; `nil` with
@@ -50,9 +48,11 @@ struct ScheduleWiring {
         let workTarget = WorkTargetViewModel(
             stores: stores, targets: DailyTargetService(stores: stores, calendar: calendar), days: days, time: time,
             calendar: calendar)
+        // Break reminders, idle detection and the daily holiday check, running for the app's lifetime.
+        Task { await automation.run() }
         return ScheduleDependencies(
             screen: screen, workTarget: workTarget,
-            idlePrompt: IdlePromptViewModel(automation: automation, calendar: calendar),
-            automation: Task { await automation.run() }, access: access, systemReminders: systemReminders)
+            idlePrompt: IdlePromptViewModel(automation: automation, calendar: calendar), access: access,
+            systemReminders: systemReminders)
     }
 }

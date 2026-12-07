@@ -19,26 +19,22 @@ public struct InMemoryActiveSessionStore: ActiveSessionStore {
     }
 
     public func commit(_ entry: TimeEntry) async throws {
-        let entry = try EntryRules.validate(entry)
-        try await backend.mutate { (state) throws(PersistenceError) in
-            guard state.session != nil else { throw .notFound }
-            guard state.entries[entry.id] == nil else { throw .duplicateID(entry.id) }
-            try EntryRules.ensureKnown(entry.tagIDs, known: Set(state.tags.keys))
-            state.makeRoom(for: entry)
-            state.entries[entry.id] = entry
-            state.session = nil
-        }
+        try await commit(validated: try EntryRules.validate(entry), next: nil)
     }
 
     public func commit(_ entry: TimeEntry, thenStart next: ActiveSession) async throws {
         let entry = try EntryRules.validate(entry)
-        let next = try ActiveSessionRules.validate(next)
+        try await commit(validated: entry, next: try ActiveSessionRules.validate(next))
+    }
+
+    /// Logs `entry` and replaces the session with `next`, or ends it when `nil`, in one mutation.
+    private func commit(validated entry: TimeEntry, next: ActiveSession?) async throws {
         try await backend.mutate { (state) throws(PersistenceError) in
             guard state.session != nil else { throw .notFound }
             guard state.entries[entry.id] == nil else { throw .duplicateID(entry.id) }
             let known = Set(state.tags.keys)
             try EntryRules.ensureKnown(entry.tagIDs, known: known)
-            try EntryRules.ensureKnown(next.tagIDs, known: known)
+            if let next { try EntryRules.ensureKnown(next.tagIDs, known: known) }
             state.makeRoom(for: entry)
             state.entries[entry.id] = entry
             state.session = next

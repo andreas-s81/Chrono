@@ -46,7 +46,6 @@ enum TrackerSymbol {
     static let more = "ellipsis"
     static let export = "square.and.arrow.down"
     static let logged = "hourglass"
-    static let sessions = "viewfinder"
     static let up = "arrow.up.right"
     static let down = "arrow.down.right"
     static let morning = "sun.max"

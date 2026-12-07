@@ -44,10 +44,9 @@ extension DailyTargetService {
     /// How many of `days` have an entry that started on them (the day an entry belongs to, data-portability D7).
     public func daysWithEntries(among days: [DayKey]) async throws -> Int {
         guard let first = days.min(), let last = days.max(),
-            let start = first.noon(in: calendar).flatMap({ calendar.dateInterval(of: .day, for: $0)?.start }),
-            let end = last.noon(in: calendar).flatMap({ calendar.dateInterval(of: .day, for: $0)?.end })
+            let interval = TimelineSpan.interval(of: [first, last], calendar: calendar)
         else { return 0 }
-        let entries = try await stores.entries.entries(overlapping: DateInterval(start: start, end: end))
+        let entries = try await stores.entries.entries(overlapping: interval)
         let withEntries = Set(entries.map { DayKey($0.startedAt, calendar: calendar) })
         return days.filter { withEntries.contains($0) }.count
     }

@@ -37,13 +37,11 @@ public actor DailyTargetService {
             overrides: try await stores.targetOverrides.overrides(in: range),
             daysOff: try await stores.daysOff.daysOff(in: range))
         var result: [DayKey: DayStatus] = [:]
-        var day: DayKey? = range.lowerBound
-        while let current = day, current <= range.upperBound {
+        for current in range.days {
             var status = DailyTarget.status(
                 on: current, settings: settings, adjustments: adjustments, firstWeekday: calendar.firstWeekday)
             status.holidayName = names[current]
             result[current] = status
-            day = current.adding(days: 1)
         }
         return result
     }
