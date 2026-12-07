@@ -21,12 +21,17 @@ public struct AppConfiguration: Sendable, Equatable {
     /// in-memory store.
     public let clockStart: DateComponents?
 
+    /// A URL handed to the `chrono://` handler at launch, from `-ChronoOpenURL chrono://start?title=Review`: XCUITest
+    /// cannot open a custom scheme reliably (spec automation D15). Only honoured together with the in-memory store.
+    public let openURL: URL?
+
     public init(arguments: [String]) {
         usesInMemoryStore = Self.flag("-ChronoInMemoryStore", in: arguments)
         let seed = Self.value("-ChronoSeedSessionMinutes", in: arguments).flatMap(Int.init)
         seedSessionMinutes = usesInMemoryStore ? seed.flatMap { $0 > 0 ? $0 : nil } : nil
         opensMenuBarPanel = usesInMemoryStore && Self.flag("-ChronoOpenMenuBarPanel", in: arguments)
         clockStart = usesInMemoryStore ? Self.value("-ChronoClockStart", in: arguments).flatMap(Self.localTime) : nil
+        openURL = usesInMemoryStore ? Self.value("-ChronoOpenURL", in: arguments).flatMap { URL(string: $0) } : nil
     }
 
     /// "2026-11-11T10:02" as year, month, day, hour and minute; anything else is ignored.

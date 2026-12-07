@@ -28,6 +28,11 @@ public final class IdlePromptViewModel {
         prompt.map { ReminderStrings.message($0, calendar: calendar, locale: locale) } ?? ""
     }
 
+    /// The button for `choice` on `question`.
+    public func title(_ choice: IdleChoice, for question: IdlePrompt, locale: Locale) -> String {
+        ReminderStrings.button(choice, for: question, calendar: calendar, locale: locale)
+    }
+
     /// Answers `question`, which the alert captured when it appeared.
     public func choose(_ choice: IdleChoice, for question: IdlePrompt) async {
         if prompt?.id == question.id { prompt = nil }

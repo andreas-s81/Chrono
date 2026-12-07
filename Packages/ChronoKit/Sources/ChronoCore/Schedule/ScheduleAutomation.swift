@@ -28,6 +28,10 @@ public actor ScheduleAutomation {
     private let days: any DayChangeSource
     private let polling: Polling
     private let sleep: Sleep
+    let calendar: Calendar
+    private let access: NotificationAccess
+    /// Carries out the overnight Stop (spec automation D6); without one, Stop is never offered.
+    let stopHandler: (any IdleStopHandler)?
     let logger = LogCategory.schedule.logger
 
     /// `nil` until both have been read once; nothing is planned before that.
@@ -42,9 +46,13 @@ public actor ScheduleAutomation {
 
     public init(
         stores: Stores, timer: TimerService, reminders: any ReminderCenter, idle: any IdleSource, sync: HolidaySync,
-        days: any DayChangeSource, time: any TimeSource, polling: Polling = Polling(),
+        days: any DayChangeSource, time: any TimeSource, calendar: Calendar, access: NotificationAccess,
+        stopHandler: (any IdleStopHandler)? = nil, polling: Polling = Polling(),
         sleep: @escaping Sleep = { try await Task.sleep(for: $0) }
     ) {
+        self.calendar = calendar
+        self.access = access
+        self.stopHandler = stopHandler
         self.stores = stores
         self.timer = timer
         self.reminders = reminders
@@ -66,6 +74,7 @@ public actor ScheduleAutomation {
         let sleeps = idle.sleepEvents()
         let answers = reminders.idleAnswers()
         let changes = days.dayChanges()
+        let permission = await access.updates()
         await reminders.withdrawIdlePrompt()
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.follow(sessions) }
@@ -78,6 +87,10 @@ public actor ScheduleAutomation {
             group.addTask {
                 for await answer in answers { await self.answer(answer) }
             }
+            // Reminders planned without permission were dropped by the center: plan them again once it arrives.
+            group.addTask {
+                for await state in permission where state == .authorized { await self.replan() }
+            }
             group.addTask { [sync] in
                 await sync.dailyCheck()
                 for await _ in changes { await sync.dailyCheck() }
@@ -87,7 +100,7 @@ public actor ScheduleAutomation {
     }
 
     /// Plans the reminders again, for when notifications were just allowed.
-    public func replan() async {
+    func replan() async {
         planned = nil
         await plan()
     }

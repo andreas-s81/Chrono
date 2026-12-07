@@ -14,8 +14,9 @@ public struct IdlePromptAlert: ViewModifier {
         content
             .task { await model.run() }
             .alert(ReminderStrings.idleTitle, isPresented: isPresented, presenting: model.prompt) { question in
-                ForEach(IdleChoice.allCases, id: \.self) { choice in
-                    Button(ReminderStrings.action(choice), role: choice == .keep ? .cancel : nil) {
+                // After a night away Stop comes first, so it is the default button (spec automation D6).
+                ForEach(question.choices, id: \.self) { choice in
+                    Button(model.title(choice, for: question, locale: locale), role: choice == .keep ? .cancel : nil) {
                         Task { await model.choose(choice, for: question) }
                     }
                 }

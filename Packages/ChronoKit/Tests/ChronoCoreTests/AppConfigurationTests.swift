@@ -42,6 +42,15 @@ struct AppConfigurationTests {
         #expect(AppConfiguration(arguments: memory).opensMenuBarPanel == false)
     }
 
+    @Test("A URL to open at launch is honoured only with the in-memory store (spec automation D15)")
+    func openURL() {
+        let memory = ["-ChronoInMemoryStore", "YES"]
+        let url = ["-ChronoOpenURL", "chrono://start?title=Review"]
+        #expect(AppConfiguration(arguments: memory + url).openURL == URL(string: "chrono://start?title=Review"))
+        #expect(AppConfiguration(arguments: url).openURL == nil)
+        #expect(AppConfiguration(arguments: memory).openURL == nil)
+    }
+
     @Test("The clock start is a local time, honoured only with the in-memory store (spec foundation)")
     func clockStart() {
         let memory = ["-ChronoInMemoryStore", "YES"]

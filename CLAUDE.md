@@ -48,7 +48,10 @@ swift test --package-path Packages/ChronoKit --filter 'EntryStoreContractTests/i
 
 All real code lives in the local SwiftPM package `Packages/ChronoKit`. The `App/` target is wiring only:
 `AppDelegate` runs `Startup.open`, which opens the on-disk database (`Application Support/Chrono/chrono.sqlite`)
-or an in-memory one, and `ChronoApp` injects the resulting `Stores` into the SwiftUI environment.
+or an in-memory one, and `ChronoApp` injects the resulting `Stores` into the SwiftUI environment. Two outside
+entry points live there too, as thin adapters over `ChronoCore`'s `AutomationCommands`: the App Intents in
+`App/Intents/` (they must be in the app target for Shortcuts to find them) and the `chrono://` URL scheme
+(`App/Info.plist`, handled in `AppDelegate`).
 
 Dependencies point one way. `scripts/check-boundaries.sh` enforces the import rules.
 
@@ -66,7 +69,7 @@ App  →  ChronoFeatures, ChronoData, ChronoSystem, ChronoDesign
 - **ChronoFeatures**: `@MainActor @Observable` view models and SwiftUI screens, one folder per module id. It
   talks to `ChronoCore` protocols only, so view models are tested with the fakes.
 - **ChronoDesign** and **ChronoSystem**: theme tokens and components, and macOS adapters (notifications,
-  global hotkey, status item and panel, idle time, day change, and the public-holiday client).
+  global hotkey, status item and panel, idle time, unlock and wake, day change, and the public-holiday client).
 
 Cross-cutting rules: inject time through `TimeSource` (never `Date.now`/`Date()` outside `TimeSource.swift`),
 inject `Calendar` too, use no singletons, no `DispatchQueue`, and no colours outside `ChronoDesign`.
@@ -90,7 +93,7 @@ Testing patterns:
 
 ## Workflow
 
-V1 is split into 13 modules (`spec/capability-map.md`, with the build order). Each module goes through
+V1 is split into 14 modules (`spec/capability-map.md`, with the build order). Each module goes through
 spec → plan → tasks → implement. The module in progress has `tasks/plan.md` and `tasks/todo.md`: local scratch
 notes that git ignores; delete them when the module is finished. Module specs (`spec/SPEC-<module>.md`) inherit the foundation conventions
 and record only where they differ. Update a spec before you change agreed behaviour, and keep each change within

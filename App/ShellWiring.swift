@@ -19,10 +19,12 @@ enum ShellWiring {
         }
         let schedule = dependencies.schedule
         let shortcut = dependencies.menuBar.shortcut
+        let nudges = dependencies.automation.card
         content.screens[.schedule] = {
             AnyView(
                 ScheduleScreen(model: schedule.screen, title: ShellRoute.schedule.screenTitle) {
                     QuickStartCard(model: shortcut)
+                    NudgesCard(model: nudges)
                 })
         }
         content.sidebarFooter = { AnyView(WorkTargetCard(model: schedule.workTarget)) }

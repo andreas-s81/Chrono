@@ -33,6 +33,9 @@ extension ScheduleAutomation {
                 _ = try await timer.removeIdle(from: period.start, until: period.end, expecting: started)
             case .split:
                 _ = try await timer.splitAtIdle(from: period.start, resumingAt: period.end, expecting: started)
+            case .stop:
+                guard question.offersStop else { return }
+                await stopHandler?.stopAtIdle(period.start, expecting: started)
             }
         } catch {
             logger.error("Applying the idle answer failed: \(String(describing: error), privacy: .private)")
@@ -46,7 +49,10 @@ extension ScheduleAutomation {
         guard clamped.end > clamped.start else { return }
         let merged = IdleRules.merge(prompt?.period, clamped)
         guard merged != prompt?.period else { return }
-        let question = IdlePrompt(period: merged)
+        let offersStop =
+            stopHandler != nil
+            && settings.map { IdleRules.offersStop(merged, window: $0.coreWindow, calendar: calendar) } == true
+        let question = IdlePrompt(period: merged, offersStop: offersStop)
         publish(question)
         logger.notice("Idle for \(merged.duration.wholeMinutes, privacy: .public) min; asking")
         await reminders.showIdlePrompt(question)

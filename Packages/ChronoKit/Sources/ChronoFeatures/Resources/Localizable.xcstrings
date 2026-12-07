@@ -566,6 +566,15 @@
     "Chrono couldn't save the theme" : {
       "extractionState" : "manual"
     },
+    "Chrono didn't run that command" : {
+      "extractionState" : "manual"
+    },
+    "Chrono has no command called “%@”." : {
+      "extractionState" : "manual"
+    },
+    "Chrono is asking about the lunch deduction in the menu bar." : {
+      "extractionState" : "manual"
+    },
     "Chrono's data can't be reached." : {
       "extractionState" : "manual"
     },
@@ -677,6 +686,9 @@
       "extractionState" : "manual"
     },
     "Couldn't save the file: %@" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't save the nudges: %@" : {
       "extractionState" : "manual"
     },
     "Couldn't save the schedule" : {
@@ -884,6 +896,9 @@
     "Evening Block" : {
       "extractionState" : "manual"
     },
+    "Evening nudge" : {
+      "extractionState" : "manual"
+    },
     "Evening window" : {
       "extractionState" : "manual"
     },
@@ -944,6 +959,9 @@
       "extractionState" : "manual"
     },
     "Goal %@" : {
+      "extractionState" : "manual"
+    },
+    "Good morning" : {
       "extractionState" : "manual"
     },
     "Grid" : {
@@ -1089,6 +1107,9 @@
       "extractionState" : "manual",
       "generatesSymbol" : false
     },
+    "Logged the session." : {
+      "extractionState" : "manual"
+    },
     "Logged time beyond the targets, since your first entry" : {
       "extractionState" : "manual"
     },
@@ -1147,6 +1168,9 @@
       "extractionState" : "manual"
     },
     "Morning Block" : {
+      "extractionState" : "manual"
+    },
+    "Morning nudge" : {
       "extractionState" : "manual"
     },
     "Morning window" : {
@@ -1216,6 +1240,9 @@
     "No tag" : {
       "extractionState" : "manual"
     },
+    "No tag is called “%@”." : {
+      "extractionState" : "manual"
+    },
     "No tag matches." : {
       "extractionState" : "manual"
     },
@@ -1246,6 +1273,9 @@
     "North Rhine-Westphalia" : {
       "extractionState" : "manual"
     },
+    "Not Today" : {
+      "extractionState" : "manual"
+    },
     "Not built yet." : {
       "extractionState" : "manual"
     },
@@ -1261,6 +1291,12 @@
     "Nothing could be drawn." : {
       "extractionState" : "manual"
     },
+    "Nothing is being tracked yet. Start tracking?" : {
+      "extractionState" : "manual"
+    },
+    "Nothing is being tracked." : {
+      "extractionState" : "manual"
+    },
     "Nothing logged today" : {
       "extractionState" : "manual"
     },
@@ -1268,6 +1304,9 @@
       "extractionState" : "manual"
     },
     "Notifications are off for Chrono" : {
+      "extractionState" : "manual"
+    },
+    "Nudges & Shortcuts" : {
       "extractionState" : "manual"
     },
     "OFF" : {
@@ -1280,6 +1319,9 @@
       "extractionState" : "manual"
     },
     "On Quit" : {
+      "extractionState" : "manual"
+    },
+    "On the first unlock of a workday, offer to start tracking." : {
       "extractionState" : "manual"
     },
     "Open Backup & Export from the log" : {
@@ -1426,6 +1468,9 @@
     "Region" : {
       "extractionState" : "manual"
     },
+    "Reminders for when you forget to start or stop. Saved at once." : {
+      "extractionState" : "manual"
+    },
     "Remove" : {
       "extractionState" : "manual"
     },
@@ -1566,6 +1611,9 @@
     "Shortcut" : {
       "extractionState" : "manual"
     },
+    "Shortcuts, Spotlight and chrono:// links can start, stop and pause the timer." : {
+      "extractionState" : "manual"
+    },
     "Show Archived" : {
       "extractionState" : "manual"
     },
@@ -1618,10 +1666,19 @@
     "Statutory Holidays" : {
       "extractionState" : "manual"
     },
+    "Still tracking" : {
+      "extractionState" : "manual"
+    },
     "Stop" : {
       "extractionState" : "manual"
     },
     "Stop & Commit" : {
+      "extractionState" : "manual"
+    },
+    "Stop When I Left" : {
+      "extractionState" : "manual"
+    },
+    "Stop at %@" : {
       "extractionState" : "manual"
     },
     "Subtotal: %@" : {
@@ -1709,6 +1766,9 @@
     "The holiday data isn't valid." : {
       "extractionState" : "manual"
     },
+    "The link isn't a Chrono link." : {
+      "extractionState" : "manual"
+    },
     "The lunch break must lie inside the core window." : {
       "extractionState" : "manual"
     },
@@ -1740,6 +1800,9 @@
       "extractionState" : "manual"
     },
     "The timer that is running now will be replaced too." : {
+      "extractionState" : "manual"
+    },
+    "The title is longer than 500 characters." : {
       "extractionState" : "manual"
     },
     "The title is too long." : {
@@ -1865,6 +1928,9 @@
     "Tracked time per day against your daily target" : {
       "extractionState" : "manual"
     },
+    "Tracking “%@”." : {
+      "extractionState" : "manual"
+    },
     "Type" : {
       "extractionState" : "manual",
       "generatesSymbol" : false
@@ -1940,6 +2006,9 @@
     "What the draft adds up to" : {
       "extractionState" : "manual"
     },
+    "When a session runs %@ past the core work window, offer to stop it." : {
+      "extractionState" : "manual"
+    },
     "Whole country" : {
       "extractionState" : "manual"
     },
@@ -1980,6 +2049,9 @@
       "extractionState" : "manual"
     },
     "Your data was restored. The data you had before is kept in the Replaced folder." : {
+      "extractionState" : "manual"
+    },
+    "Your session" : {
       "extractionState" : "manual"
     },
     "adjust target" : {
@@ -2053,6 +2125,9 @@
     "—" : {
       "extractionState" : "manual",
       "generatesSymbol" : false
+    },
+    "“%@” has run %@. Stop now?" : {
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

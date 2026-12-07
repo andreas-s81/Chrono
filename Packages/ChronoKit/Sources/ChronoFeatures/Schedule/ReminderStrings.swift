@@ -15,13 +15,26 @@ enum ReminderStrings {
     static var keep: String { String(localized: "Keep", bundle: .module) }
     static var removeIdle: String { String(localized: "Remove Idle Time", bundle: .module) }
     static var split: String { String(localized: "Split Here", bundle: .module) }
+    /// The notification's Stop, whose title can't name the time (spec automation D6).
+    static var stopWhenLeft: String { String(localized: "Stop When I Left", bundle: .module) }
+    /// The window's Stop: "Stop at 18:30".
+    static func stop(at time: String) -> String { String(localized: "Stop at \(time)", bundle: .module) }
 
     static func action(_ choice: IdleChoice) -> String {
         switch choice {
         case .keep: keep
         case .removeIdle: removeIdle
         case .split: split
+        case .stop: stopWhenLeft
         }
+    }
+
+    /// The window's button for `choice`: Stop names the time you left.
+    static func button(_ choice: IdleChoice, for prompt: IdlePrompt, calendar: Calendar, locale: Locale) -> String {
+        guard choice == .stop else { return action(choice) }
+        var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)
+        style.timeZone = calendar.timeZone
+        return stop(at: prompt.period.start.formatted(style))
     }
 
     /// The idle question's sentence, with times in the user's 12 or 24 hour style (NFR MN6).

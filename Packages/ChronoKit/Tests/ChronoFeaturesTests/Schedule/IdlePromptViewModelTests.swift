@@ -24,7 +24,8 @@ struct IdlePromptViewModelTests {
         ScheduleAutomation(
             stores: stores, timer: timer, reminders: reminders, idle: idle,
             sync: HolidaySync(source: FakeHolidaySource(), stores: stores, time: time, calendar: scheduleCalendar),
-            days: ManualDayChangeSource(), time: time, sleep: { [pace] in try await pace.sleep(for: $0) })
+            days: ManualDayChangeSource(), time: time, calendar: scheduleCalendar,
+            access: NotificationAccess(center: reminders), sleep: { [pace] in try await pace.sleep(for: $0) })
     }
 
     @Test("The question and its notification say how long and when")
@@ -36,7 +37,22 @@ struct IdlePromptViewModelTests {
                 == "You were away 32m (11:00–11:32).")
         #expect(wording.idlePrompt(prompt).title == "Welcome back")
         #expect(wording.breakReminder(.standard).body.contains("break"))
-        #expect(IdleChoice.allCases.map(wording.actionTitle) == ["Keep", "Remove Idle Time", "Split Here"])
+        #expect(
+            IdleChoice.allCases.map(wording.actionTitle) == [
+                "Keep", "Remove Idle Time", "Split Here", "Stop When I Left",
+            ])
+    }
+
+    @Test("After a night away the window's Stop names the time you left (spec automation D6)")
+    func stopButton() {
+        let automation = makeAutomation(timer: TimerService(activeSession: stores.activeSession, time: time))
+        let model = IdlePromptViewModel(automation: automation, calendar: scheduleCalendar)
+        let overnight = IdlePrompt(
+            period: IdlePeriod(start: december(7, 18, 30), end: december(8, 7)), offersStop: true)
+        #expect(
+            overnight.choices.map { model.title($0, for: overnight, locale: english) } == [
+                "Stop at 18:30", "Keep", "Remove Idle Time", "Split Here",
+            ])
     }
 
     @Test("The alert shows the open question and answering it removes the time away")
