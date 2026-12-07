@@ -6,12 +6,8 @@ import Foundation
 
 /// The automation module's services, built once at launch (spec automation "Design").
 struct AutomationDependencies {
-    /// The one way intents, links and nudges reach the timer.
-    let commands: AutomationCommands
+    /// The `chrono://` links, which reach the timer through the commands.
     let links: AutomationLinks
-    let nudges: any NudgeCenter
-    /// The morning and evening nudges, running for the app's lifetime.
-    let nudging: Task<Void, Never>
     /// The Nudges card on Schedule & Workweek.
     let card: NudgesCardViewModel
 }
@@ -31,7 +27,8 @@ struct AutomationWiring {
         stores: Stores, timer: TimerService, time: any TimeSource, menuBar: MenuBarModule
     ) -> AutomationCommands {
         AutomationCommands(
-            stores: stores, timer: timer, time: time, askAboutLunch: { end in await menuBar.askToLog(endingAt: end) })
+            stores: stores, timer: timer, time: time, builtInTitle: DefaultTitle.builtIn,
+            askAboutLunch: { end in await menuBar.askToLog(endingAt: end) })
     }
 
     @MainActor
@@ -50,9 +47,9 @@ struct AutomationWiring {
             sources: .init(
                 stores: stores, commands: commands, nudges: nudges, returns: returns, days: days, time: time,
                 calendar: calendar, access: schedule.access))
+        // The morning and evening nudges, running for the app's lifetime.
+        Task { await automation.run() }
         let card = NudgesCardViewModel(store: stores.settings, access: schedule.access)
-        return AutomationDependencies(
-            commands: commands, links: AutomationLinks(commands: commands, nudges: nudges), nudges: nudges,
-            nudging: Task { await automation.run() }, card: card)
+        return AutomationDependencies(links: AutomationLinks(commands: commands, nudges: nudges), card: card)
     }
 }

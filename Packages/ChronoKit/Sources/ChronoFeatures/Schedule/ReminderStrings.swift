@@ -32,17 +32,15 @@ enum ReminderStrings {
     /// The window's button for `choice`: Stop names the time you left.
     static func button(_ choice: IdleChoice, for prompt: IdlePrompt, calendar: Calendar, locale: Locale) -> String {
         guard choice == .stop else { return action(choice) }
-        var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)
-        style.timeZone = calendar.timeZone
-        return stop(at: prompt.period.start.formatted(style))
+        return stop(at: prompt.period.start.shortTime(locale: locale, calendar: calendar))
     }
 
     /// The idle question's sentence, with times in the user's 12 or 24 hour style (NFR MN6).
     static func message(_ prompt: IdlePrompt, calendar: Calendar, locale: Locale) -> String {
-        var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)
-        style.timeZone = calendar.timeZone
         let length = prompt.period.duration.formatted(DurationFormat.compact.locale(locale))
-        return away(length, from: prompt.period.start.formatted(style), to: prompt.period.end.formatted(style))
+        return away(
+            length, from: prompt.period.start.shortTime(locale: locale, calendar: calendar),
+            to: prompt.period.end.shortTime(locale: locale, calendar: calendar))
     }
 }
 

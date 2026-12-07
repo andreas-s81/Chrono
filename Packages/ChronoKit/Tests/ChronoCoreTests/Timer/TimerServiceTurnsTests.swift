@@ -56,14 +56,14 @@ private struct GatedSessionStore: ActiveSessionStore {
 @Suite("TimerService: one command at a time", .timeLimit(.minutes(1)))
 struct TimerServiceTurnsTests {
     private let stores = InMemoryStores()
-    private let clock = MovableClock(serviceNineAM)
+    private let clock = ManualTimeSource(serviceNineAM)
 
     @Test("A command caught between reading and saving can't overwrite the next one")
     func noOverwrite() async throws {
         let store = GatedSessionStore(inner: stores.activeSession)
         let service = TimerService(activeSession: store, time: clock)
         _ = try await service.start(SessionDraft(title: "Old"))
-        clock.set(at(10))
+        clock.now = at(10)
 
         store.gate.arm()
         let pausing = Task { try await service.pause() }
@@ -87,7 +87,7 @@ struct TimerServiceExpectingTests {
     private func replaced() async throws -> (ServiceHarness, old: Date) {
         let harness = try await ServiceHarness()
         let old = try await harness.service.start(SessionDraft(title: "Old"))
-        harness.clock.set(at(60))
+        harness.clock.now = at(60)
         _ = try await harness.service.start(SessionDraft(title: "New"))
         return (harness, old.firstStartedAt)
     }
@@ -106,7 +106,7 @@ struct TimerServiceExpectingTests {
     @Test("Nothing meant for an ended session touches its successor")
     func successorUntouched() async throws {
         let (harness, old) = try await replaced()
-        harness.clock.set(at(90))
+        harness.clock.now = at(90)
         let before = try await harness.stores.activeSession.load()
 
         await #expect(throws: TimerError.sessionChanged) {
@@ -133,9 +133,11 @@ struct TimerServiceExpectingTests {
     func edit() async throws {
         let harness = try await ServiceHarness()
         let started = try await harness.service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(180))
-        _ = try await harness.service.addPause(DateInterval(start: at(10), end: at(20)))
-        let withTwo = try await harness.service.addPause(DateInterval(start: at(30), end: at(40)))
+        harness.clock.now = at(180)
+        let withTwo = try await harness.service.apply(
+            SessionEdit(
+                session: started.firstStartedAt, draft: SessionDraft(title: "Focus"),
+                addedPauses: [DateInterval(start: at(10), end: at(20)), DateInterval(start: at(30), end: at(40))]))
         let first = try #require(withTwo.pauses.first)
         let second = try #require(withTwo.pauses.last)
         var moved = second

@@ -118,10 +118,7 @@ struct UpcomingHolidaysCard: View {
     }
 
     private func shortDate(_ day: DayKey) -> String {
-        guard let date = day.noon(in: model.calendar) else { return day.description }
-        var style = Date.FormatStyle(locale: locale).month(.abbreviated).day()
-        style.timeZone = model.calendar.timeZone
-        return date.formatted(style)
+        TimelineFormat(locale: locale, calendar: model.calendar).monthDay(day)
     }
 
     private func yearRange(_ days: [ObservedHoliday]) -> String? {

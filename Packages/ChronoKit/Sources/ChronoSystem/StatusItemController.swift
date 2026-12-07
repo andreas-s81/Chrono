@@ -12,6 +12,8 @@ public final class StatusItemController: NSObject, NSWindowDelegate {
     private let makeContent: () -> NSViewController
     private let didClose: () -> Void
     private var panel: ChronoPanel?
+    /// The symbol on show: the title changes every second, the symbol only on pause or resume.
+    private var symbol: String?
 
     /// `makeContent` builds the panel's content each time it opens; it is released on closing, so nothing in it
     /// ticks while hidden.
@@ -34,7 +36,10 @@ public final class StatusItemController: NSObject, NSWindowDelegate {
 
     /// What the item shows.
     public func show(symbol: String, title: String, accessibility: String) {
-        item.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        if symbol != self.symbol {
+            self.symbol = symbol
+            item.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        }
         item.button?.title = title
         item.button?.setAccessibilityLabel(accessibility)
     }

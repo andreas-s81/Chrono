@@ -40,9 +40,10 @@ public final class AnalyticsViewModel {
     private let targetService: DailyTargetService
     private let days: any DayChangeSource
 
+    /// `overtime` is the app's one balance, followed by the app (D20).
     public init(
-        stores: Stores, targets: DailyTargetService, days: any DayChangeSource, time: any TimeSource,
-        calendar: Calendar
+        stores: Stores, targets: DailyTargetService, overtime: OvertimeViewModel, days: any DayChangeSource,
+        time: any TimeSource, calendar: Calendar
     ) {
         self.stores = stores
         targetService = targets
@@ -50,8 +51,7 @@ public final class AnalyticsViewModel {
         self.time = time
         self.calendar = calendar
         period = .make(.standard, today: DayKey(time.now, calendar: calendar))
-        overtime = OvertimeViewModel(
-            stores: stores, targets: targets, calendar: calendar, monthCount: AnalyticsLimits.overtimeMonths)
+        self.overtime = overtime
     }
 
     public var isLoaded: Bool { aggregates != nil }
@@ -79,15 +79,7 @@ public final class AnalyticsViewModel {
     /// Follows the stores for the chosen range until cancelled, moving on at every day change. The view restarts it
     /// when the range changes.
     public func run() async {
-        let changes = days.dayChanges()
-        var iterator = changes.makeAsyncIterator()
-        while !Task.isCancelled {
-            let current = Task { await follow() }
-            let changed: Void? = await iterator.next()
-            current.cancel()
-            await current.value
-            if changed == nil { return }
-        }
+        await days.restartingEachDay { [weak self] in await self?.follow() }
     }
 
     private func follow() async {
@@ -109,9 +101,7 @@ public final class AnalyticsViewModel {
         let tags = stores.tags.observeTags(includeArchived: true)
         async let four: Void = forward(tags, feed: .tags, token: token) { $0.tags = TagRules.sorted($1) }
         async let five: Void = forwardSession(token: token)
-        // Through yesterday, so it moves on with the day like the rest (D24).
-        async let six: Void = overtime.follow(today: period.today)
-        _ = await (one, two, three, four, five, six)
+        _ = await (one, two, three, four, five)
     }
 
     /// The previous period: its whole days as a total, its last day as entries for the same-moment cut (D3, D15).

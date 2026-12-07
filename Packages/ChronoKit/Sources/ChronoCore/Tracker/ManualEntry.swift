@@ -17,9 +17,8 @@ public enum ManualEntry {
     /// leaves under 5 minutes, midnight until now (D15).
     public static func defaultSpan(at now: Date, calendar: Calendar) -> (start: Date, end: Date) {
         let midnight = calendar.startOfDay(for: now)
-        let minute = calendar.dateInterval(of: .minute, for: now)?.start ?? now
-        let past = calendar.component(.minute, from: minute) % TrackerLimits.manualEntryStepMinutes
-        let end = calendar.date(byAdding: .minute, value: -past, to: minute) ?? minute
+        let minute = EntryPlacement.wholeMinute(now, calendar: calendar)
+        let end = roundedDownToStep(minute, calendar: calendar)
         let step = calendar.date(byAdding: .minute, value: TrackerLimits.manualEntryStepMinutes, to: midnight)
         guard let step, end >= step else { return (midnight, minute) }
         let start = calendar.date(byAdding: .minute, value: -TrackerLimits.manualEntryMinutes, to: end) ?? end
@@ -34,9 +33,7 @@ public enum ManualEntry {
     {
         let midnight = calendar.startOfDay(for: now)
         guard let start, start >= midnight else { return defaultSpan(at: now, calendar: calendar) }
-        let minute = calendar.dateInterval(of: .minute, for: start)?.start ?? start
-        let past = calendar.component(.minute, from: minute) % TrackerLimits.manualEntryStepMinutes
-        let end = calendar.date(byAdding: .minute, value: -past, to: minute) ?? minute
+        let end = roundedDownToStep(EntryPlacement.wholeMinute(start, calendar: calendar), calendar: calendar)
         let first = calendar.date(byAdding: .minute, value: -TrackerLimits.manualEntryMinutes, to: end) ?? end
         let from = max(first, midnight)
         let room = Duration.between(from, end)
@@ -44,6 +41,12 @@ public enum ManualEntry {
             return defaultSpan(at: now, calendar: calendar)
         }
         return (from, end)
+    }
+
+    /// `minute` moved back to the last multiple of the 5-minute step.
+    private static func roundedDownToStep(_ minute: Date, calendar: Calendar) -> Date {
+        let past = calendar.component(.minute, from: minute) % TrackerLimits.manualEntryStepMinutes
+        return calendar.date(byAdding: .minute, value: -past, to: minute) ?? minute
     }
 
     /// Whether an entry from `startedAt` to `endedAt` runs over `session`, whose span lasts from its start to now.

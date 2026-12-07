@@ -8,9 +8,9 @@ struct ScheduleDependencies {
     let screen: ScheduleScreenViewModel
     /// The sidebar footer.
     let workTarget: WorkTargetViewModel
+    /// The one overtime balance: the footer, the Schedule screen and Analytics read it (spec schedule D25).
+    let overtime: OvertimeViewModel
     let idlePrompt: IdlePromptViewModel
-    /// Break reminders, idle detection and the daily holiday check, running for the app's lifetime.
-    let automation: Task<Void, Never>
     /// The app's one notification permission, shared with the automation module (spec automation D4).
     let access: NotificationAccess
     /// The notification delegate, which the automation module's nudge center takes its responses from; `nil` with
@@ -45,14 +45,20 @@ struct ScheduleWiring {
         let automation = ScheduleAutomation(
             stores: stores, timer: timer, reminders: reminders, idle: idle, sync: sync, days: days, time: time,
             calendar: calendar, access: access, stopHandler: stopHandler)
+        let targets = DailyTargetService(stores: stores, calendar: calendar)
+        // Analytics' months are the most any reader needs; the others read the total.
+        let overtime = OvertimeViewModel(
+            stores: stores, targets: targets, calendar: calendar, monthCount: AnalyticsLimits.overtimeMonths)
+        Task { await overtime.run(days: days, time: time) }
         let screen = ScheduleScreenViewModel(
-            stores: stores, sync: sync, access: access, time: time, calendar: calendar)
+            stores: stores, sync: sync, access: access, overtime: overtime, time: time, calendar: calendar)
         let workTarget = WorkTargetViewModel(
-            stores: stores, targets: DailyTargetService(stores: stores, calendar: calendar), days: days, time: time,
-            calendar: calendar)
+            stores: stores, targets: targets, days: days, time: time, calendar: calendar, overtime: overtime)
+        // Break reminders, idle detection and the daily holiday check, running for the app's lifetime.
+        Task { await automation.run() }
         return ScheduleDependencies(
-            screen: screen, workTarget: workTarget,
-            idlePrompt: IdlePromptViewModel(automation: automation, calendar: calendar),
-            automation: Task { await automation.run() }, access: access, systemReminders: systemReminders)
+            screen: screen, workTarget: workTarget, overtime: overtime,
+            idlePrompt: IdlePromptViewModel(automation: automation, calendar: calendar), access: access,
+            systemReminders: systemReminders)
     }
 }

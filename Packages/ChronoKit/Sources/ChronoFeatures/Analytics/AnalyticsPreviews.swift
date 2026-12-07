@@ -14,9 +14,10 @@ private struct AnalyticsPreview: View {
         let calendar = Calendar.autoupdatingCurrent
         history = PreviewFixtures.History(calendar: calendar)
         stores = InMemoryStores().stores
+        let time = FixedTimeSource(history.now)
         let model = AnalyticsViewModel(
             stores: stores, targets: DailyTargetService(stores: stores, calendar: calendar),
-            days: ManualDayChangeSource(), time: FixedTimeSource(history.now), calendar: calendar)
+            overtime: .preview(stores, time: time), days: ManualDayChangeSource(), time: time, calendar: calendar)
         model.show(range)
         _model = State(initialValue: model)
         self.theme = theme

@@ -4,14 +4,7 @@ import Foundation
 extension ScheduleAutomation {
     /// The open question (`nil` when there is none) now, then after every change.
     public func prompts() -> AsyncStream<IdlePrompt?> {
-        let id = UUID()
-        let (stream, continuation) = AsyncStream<IdlePrompt?>.makeStream(bufferingPolicy: .bufferingNewest(1))
-        subscribers[id] = continuation
-        continuation.yield(prompt)
-        continuation.onTermination = { [weak self] _ in
-            Task { await self?.unsubscribe(id) }
-        }
-        return stream
+        subscribers.stream(startingWith: prompt)
     }
 
     /// Applies the first answer to the open question; any other answer is ignored.
@@ -74,10 +67,6 @@ extension ScheduleAutomation {
 
     private func publish(_ new: IdlePrompt?) {
         prompt = new
-        for continuation in subscribers.values { continuation.yield(new) }
-    }
-
-    private func unsubscribe(_ id: UUID) {
-        subscribers[id] = nil
+        subscribers.yield(new)
     }
 }

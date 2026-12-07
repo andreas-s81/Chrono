@@ -15,8 +15,9 @@ public final class WorkTargetViewModel {
     public private(set) var target = Duration.zero
     /// Today's marker, if the day is marked (spec schedule D30).
     public private(set) var dayOffKind: DayOffKind?
-    /// The overtime balance shown under the progress (spec schedule D25).
-    public let overtime: OvertimeViewModel
+    /// The app's overtime balance, shown under the progress (spec schedule D25); `nil` in the menu-bar panel, which
+    /// shows none.
+    private let overtime: OvertimeViewModel?
 
     private let stores: Stores
     private let targets: DailyTargetService
@@ -26,11 +27,11 @@ public final class WorkTargetViewModel {
 
     public init(
         stores: Stores, targets: DailyTargetService, days: any DayChangeSource, time: any TimeSource,
-        calendar: Calendar
+        calendar: Calendar, overtime: OvertimeViewModel? = nil
     ) {
         self.stores = stores
+        self.overtime = overtime
         self.targets = targets
-        overtime = OvertimeViewModel(stores: stores, targets: targets, calendar: calendar)
         self.days = days
         self.time = time
         self.calendar = calendar
@@ -63,21 +64,13 @@ public final class WorkTargetViewModel {
 
     /// "Overtime +2h 5m"; `nil` while there is none, or the balance isn't worked out yet.
     public func overtimeText(locale: Locale) -> String? {
-        guard overtime.isLoaded, overtime.total != .zero else { return nil }
+        guard let overtime, overtime.isLoaded, overtime.total != .zero else { return nil }
         return ScheduleStrings.overtime(overtime.total, locale: locale)
     }
 
     /// Follows today until cancelled, moving on at every day change.
     public func run() async {
-        let changes = days.dayChanges()
-        var iterator = changes.makeAsyncIterator()
-        while !Task.isCancelled {
-            let today = Task { await follow() }
-            let changed: Void? = await iterator.next()
-            today.cancel()
-            await today.value
-            if changed == nil { return }
-        }
+        await days.restartingEachDay { [weak self] in await self?.follow() }
     }
 
     private func follow() async {
@@ -95,8 +88,7 @@ public final class WorkTargetViewModel {
             $0.target = $1[key]?.target ?? .zero
             $0.dayOffKind = $1[key]?.kind
         }
-        async let balance: Void = overtime.follow(today: key)
-        _ = await (first, second, third, balance)
+        _ = await (first, second, third)
     }
 
     private func forward<Value: Sendable>(

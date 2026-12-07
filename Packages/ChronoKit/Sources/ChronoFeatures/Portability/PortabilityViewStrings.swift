@@ -8,7 +8,6 @@ enum PortabilityViewStrings {
     }
     static var restoreFromFile: String { String(localized: "Restore from File…", bundle: .module) }
     static var runBackupNow: String { String(localized: "Run Backup Now", bundle: .module) }
-    static var chooseDatabase: String { String(localized: "Choose a Chrono database", bundle: .module) }
 
     // Automatic backups
     static var backupsTitle: String { String(localized: "Automatic Local Backups", bundle: .module) }

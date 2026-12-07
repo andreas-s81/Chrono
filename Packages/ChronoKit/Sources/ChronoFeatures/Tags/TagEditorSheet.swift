@@ -39,7 +39,7 @@ struct TagEditorSheet: View {
         .accessibilityLabel(model.isEditing ? TagsStrings.editTitle : TagsStrings.createTitle)
         .alert(
             TagsStrings.saveFailedTitle,
-            isPresented: Binding(get: { model.alertMessage != nil }, set: { if !$0 { model.alertMessage = nil } })
+            isPresented: Binding(isPresent: $model.alertMessage)
         ) {
         } message: {
             Text(model.alertMessage ?? "")
@@ -87,7 +87,7 @@ private struct TagEditorPreview: View {
 
     private var targetText: String {
         guard let target = model.parsedTarget.flatMap(\.self) else { return TagsStrings.noWeeklyTarget }
-        return TagsStrings.targetPerWeek(TagEditorViewModel.hoursText(target, locale: locale))
+        return TagsStrings.targetPerWeek(SharedStrings.hours(target, locale: locale))
     }
 }
 

@@ -14,7 +14,7 @@ public struct DayKey: Hashable, Sendable, Comparable, Codable, CustomStringConve
 
     /// The day `date` falls on in `calendar`'s time zone, counted in the Gregorian calendar.
     public init(_ date: Date, calendar: Calendar) {
-        let parts = Self.gregorian(calendar.timeZone).dateComponents([.year, .month, .day], from: date)
+        let parts = Self.counting(in: calendar.timeZone).dateComponents([.year, .month, .day], from: date)
         self.init(year: parts.year ?? 0, month: parts.month ?? 0, day: parts.day ?? 0)
     }
 
@@ -27,31 +27,32 @@ public struct DayKey: Hashable, Sendable, Comparable, Codable, CustomStringConve
             let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2])
         else { return nil }
         let candidate = DayKey(year: year, month: month, day: day)
-        let utc = Self.gregorian(.gmt)
-        guard let date = candidate.noon(in: utc), DayKey(date, calendar: utc) == candidate else { return nil }
+        guard let date = candidate.noon(in: Self.utc), DayKey(date, calendar: Self.utc) == candidate else { return nil }
         self = candidate
     }
 
+    /// UTC, where day arithmetic has no daylight-saving gaps. Built once: the day loops call it per day.
+    private static let utc = gregorian(.gmt)
     private static let textLength = 10
     private static let noonHour = 12
 
     /// Noon on this day, a time every day has whatever the daylight-saving rules do.
     public func noon(in calendar: Calendar) -> Date? {
-        Self.gregorian(calendar.timeZone)
+        Self.counting(in: calendar.timeZone)
             .date(from: DateComponents(year: year, month: month, day: day, hour: Self.noonHour))
     }
 
     /// The day `days` after this one (before, when negative).
     public func adding(days: Int) -> DayKey? {
-        let utc = Self.gregorian(.gmt)
-        guard let date = noon(in: utc), let moved = utc.date(byAdding: .day, value: days, to: date) else { return nil }
-        return DayKey(moved, calendar: utc)
+        guard let date = noon(in: Self.utc), let moved = Self.utc.date(byAdding: .day, value: days, to: date) else {
+            return nil
+        }
+        return DayKey(moved, calendar: Self.utc)
     }
 
     /// The weekday this day falls on.
     public var weekday: Weekday? {
-        let utc = Self.gregorian(.gmt)
-        return noon(in: utc).flatMap { Weekday(of: $0, calendar: utc) }
+        noon(in: Self.utc).flatMap { Weekday(of: $0, calendar: Self.utc) }
     }
 
     public var description: String {
@@ -81,9 +82,28 @@ public struct DayKey: Hashable, Sendable, Comparable, Codable, CustomStringConve
         try container.encode(description)
     }
 
-    private static func gregorian(_ timeZone: TimeZone) -> Calendar {
+    /// `gregorian(timeZone)`, reusing the UTC one that day arithmetic asks for.
+    private static func counting(in timeZone: TimeZone) -> Calendar {
+        timeZone == utc.timeZone ? utc : gregorian(timeZone)
+    }
+
+    /// The Gregorian calendar in `timeZone`: what a `DayKey` counts in.
+    static func gregorian(_ timeZone: TimeZone) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         return calendar
+    }
+}
+
+extension ClosedRange<DayKey> {
+    /// Every day of the range, first to last.
+    public var days: [DayKey] {
+        var result: [DayKey] = []
+        var day: DayKey? = lowerBound
+        while let current = day, current <= upperBound {
+            result.append(current)
+            day = current.adding(days: 1)
+        }
+        return result
     }
 }

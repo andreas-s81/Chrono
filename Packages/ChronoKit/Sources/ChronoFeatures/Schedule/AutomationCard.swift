@@ -5,13 +5,9 @@ import SwiftUI
 /// "Automatic Breaks & Ergonomics" (spec schedule D6–D10, D14).
 struct AutomationCard: View {
     @Environment(\.chronoTheme) private var theme
-    @Environment(\.openURL) private var openURL
     @Environment(\.locale) private var locale
     @Bindable var model: ScheduleScreenViewModel
     @State private var isConfiguringLunch = false
-
-    /// System Settings › Notifications.
-    static let notificationSettings = "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
 
     var body: some View {
         ChronoCard {
@@ -25,7 +21,7 @@ struct AutomationCard: View {
                     rhythm
                 }
                 .disabled(!model.draft.automation.isEnabled)
-                if model.showsPermissionRow { permission }
+                if model.showsPermissionRow { NotificationsOffRow() }
             }
         }
     }
@@ -98,22 +94,6 @@ struct AutomationCard: View {
         .accessibilityLabel(ScheduleStrings.rhythm(option))
         .accessibilityValue(ScheduleStrings.cycle(option, locale: locale))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    private var permission: some View {
-        HStack(spacing: Spacing.md) {
-            Image(systemName: ScheduleSymbol.warning)
-                .foregroundStyle(theme.colors.statusWarning)
-                .accessibilityHidden(true)
-            Text(ScheduleStrings.notificationsOff)
-                .chronoFont(.caption)
-                .foregroundStyle(theme.colors.textPrimary)
-            Spacer(minLength: Spacing.md)
-            Button(ScheduleStrings.openSettings) {
-                if let url = URL(string: Self.notificationSettings) { openURL(url) }
-            }
-            .buttonStyle(ChronoButtonStyle(.secondary, shape: .rounded))
-        }
     }
 }
 

@@ -8,7 +8,7 @@ struct TimerServicePauseTests {
     func removeIdle() async throws {
         let harness = try await ServiceHarness()
         _ = try await harness.service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(150))
+        harness.clock.now = at(150)
         let session = try await harness.service.removeIdle(from: at(120))
         let stored = try #require(try await harness.stores.activeSession.load())
         #expect(stored == session)
@@ -21,7 +21,7 @@ struct TimerServicePauseTests {
     func split() async throws {
         let harness = try await ServiceHarness()
         _ = try await harness.service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(150))
+        harness.clock.now = at(150)
         let (committed, next) = try await harness.service.splitAtIdle(from: at(120))
         let entry = try #require(committed)
         #expect(try await harness.entries() == [entry])
@@ -35,7 +35,7 @@ struct TimerServicePauseTests {
     func lateAnswer() async throws {
         let harness = try await ServiceHarness()
         _ = try await harness.service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(160))
+        harness.clock.now = at(160)
         let session = try await harness.service.removeIdle(from: at(120), until: at(150))
         #expect(TimerRules.activeDuration(of: session, at: at(160)) == .hours(2) + .minutes(10))
         let (_, next) = try await harness.service.splitAtIdle(from: at(155), resumingAt: at(158))
@@ -46,7 +46,7 @@ struct TimerServicePauseTests {
     func splitTooShort() async throws {
         let harness = try await ServiceHarness()
         _ = try await harness.service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(150))
+        harness.clock.now = at(150)
         let (committed, next) = try await harness.service.splitAtIdle(from: at(0.5))
         #expect(committed == nil)
         #expect(try await harness.entries().isEmpty)
@@ -56,16 +56,22 @@ struct TimerServicePauseTests {
     @Test("Criterion 12: pauses added, moved and deleted on a running session are saved and change the clock")
     func editPauses() async throws {
         let harness = try await ServiceHarness()
-        _ = try await harness.service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(60))
-        let added = try await harness.service.addPause(DateInterval(start: at(10), end: at(20)))
+        let started = try await harness.service.start(SessionDraft(title: "Focus"))
+        harness.clock.now = at(60)
+        func edit(removed: [Pause.ID] = [], changed: [Pause] = [], added: [DateInterval] = []) -> SessionEdit {
+            SessionEdit(
+                session: started.firstStartedAt, draft: SessionDraft(title: "Focus"), removedPauses: removed,
+                changedPauses: changed, addedPauses: added)
+        }
+        let added = try await harness.service.apply(edit(added: [DateInterval(start: at(10), end: at(20))]))
         #expect(try await harness.stores.activeSession.load() == added)
         let pauseID = try #require(added.pauses.first?.id)
-        let moved = try await harness.service.updatePause(id: pauseID, to: DateInterval(start: at(10), end: at(30)))
+        let moved = try await harness.service.apply(
+            edit(changed: [Pause(id: pauseID, startedAt: at(10), endedAt: at(30), kind: .manual)]))
         let stored = try #require(try await harness.stores.activeSession.load())
         #expect(stored == moved)
         #expect(TimerRules.activeDuration(of: stored, at: at(90)) == .minutes(70))
-        _ = try await harness.service.removePause(id: pauseID)
+        _ = try await harness.service.apply(edit(removed: [pauseID]))
         let cleared = try #require(try await harness.stores.activeSession.load())
         #expect(TimerRules.activeDuration(of: cleared, at: at(90)) == .minutes(90))
     }
@@ -76,15 +82,22 @@ struct TimerServicePauseTests {
         let service = harness.service
         await #expect(throws: TimerError.noActiveSession) { try await service.removeIdle(from: at(0)) }
         await #expect(throws: TimerError.noActiveSession) { try await service.splitAtIdle(from: at(0)) }
-        await #expect(throws: TimerError.noActiveSession) { try await service.removePause(id: UUID()) }
-        _ = try await service.start(SessionDraft(title: "Focus"))
-        harness.clock.set(at(60))
-        await #expect(throws: TimerError.pauseNotFound) { try await service.removePause(id: UUID()) }
+        let draft = SessionDraft(title: "Focus")
+        await #expect(throws: TimerError.sessionChanged) {
+            try await service.apply(SessionEdit(session: at(0), draft: draft, removedPauses: [UUID()]))
+        }
+        let started = try await service.start(draft).firstStartedAt
+        harness.clock.now = at(60)
         await #expect(throws: TimerError.pauseNotFound) {
-            try await service.updatePause(id: UUID(), to: DateInterval(start: at(1), end: at(2)))
+            try await service.apply(SessionEdit(session: started, draft: draft, removedPauses: [UUID()]))
+        }
+        await #expect(throws: TimerError.pauseNotFound) {
+            let unknown = Pause(startedAt: at(1), endedAt: at(2))
+            return try await service.apply(SessionEdit(session: started, draft: draft, changedPauses: [unknown]))
         }
         await #expect(throws: TimerError.invalidPause(.pauseOutsideSpan)) {
-            try await service.addPause(DateInterval(start: at(50), end: at(70)))
+            try await service.apply(
+                SessionEdit(session: started, draft: draft, addedPauses: [DateInterval(start: at(50), end: at(70))]))
         }
         _ = try await service.pause()
         await #expect(throws: TimerError.notRunning) { try await service.removeIdle(from: at(30)) }

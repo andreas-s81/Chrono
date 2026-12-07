@@ -25,7 +25,7 @@ public actor HolidaySync {
     private var runningBatches = 0
     private var failed = false
     private var status = HolidaySyncStatus.idle
-    private var subscribers: [UUID: AsyncStream<HolidaySyncStatus>.Continuation] = [:]
+    private let subscribers = Broadcast<HolidaySyncStatus>(bufferingPolicy: .bufferingNewest(1))
 
     public init(source: any HolidaySource, stores: Stores, time: any TimeSource, calendar: Calendar) {
         self.source = source
@@ -36,14 +36,7 @@ public actor HolidaySync {
 
     /// The status now, then after every change.
     public func statusUpdates() -> AsyncStream<HolidaySyncStatus> {
-        let id = UUID()
-        let (stream, continuation) = AsyncStream<HolidaySyncStatus>.makeStream(bufferingPolicy: .bufferingNewest(1))
-        subscribers[id] = continuation
-        continuation.yield(status)
-        continuation.onTermination = { [weak self] _ in
-            Task { await self?.unsubscribe(id) }
-        }
-        return stream
+        subscribers.stream(startingWith: status)
     }
 
     /// D17 (a): the country list, when the picker opens and nothing is cached.
@@ -131,11 +124,7 @@ public actor HolidaySync {
 
     private func publish(_ new: HolidaySyncStatus) {
         status = new
-        for continuation in subscribers.values { continuation.yield(new) }
-    }
-
-    private func unsubscribe(_ id: UUID) {
-        subscribers[id] = nil
+        subscribers.yield(new)
     }
 }
 

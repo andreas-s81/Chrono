@@ -59,13 +59,13 @@ jobs:
       - run: make coverage
 
   build:
-    name: Build (Debug and Release)
+    # Only Release: the UI-test job already compiles the Debug build to run the tests.
+    name: Build (Release)
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - run: make bootstrap
-      - run: make build
       # The only configuration with the hardened runtime.
       - run: make release
 

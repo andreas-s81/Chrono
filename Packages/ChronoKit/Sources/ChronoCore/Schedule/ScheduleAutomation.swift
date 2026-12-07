@@ -42,7 +42,7 @@ public actor ScheduleAutomation {
     private var poller: Task<Void, Never>?
     private var planned: [PlannedReminder]?
     private var planning: Task<Void, Never>?
-    var subscribers: [UUID: AsyncStream<IdlePrompt?>.Continuation] = [:]
+    let subscribers = Broadcast<IdlePrompt?>(bufferingPolicy: .bufferingNewest(1))
 
     public init(
         stores: Stores, timer: TimerService, reminders: any ReminderCenter, idle: any IdleSource, sync: HolidaySync,
@@ -106,11 +106,10 @@ public actor ScheduleAutomation {
     }
 
     private func follow(_ sessions: AsyncThrowingStream<ActiveSession?, any Error>) async {
-        do {
-            for try await current in sessions { await apply(session: current) }
-        } catch {
-            logger.error("Watching the session failed: \(String(describing: error), privacy: .private)")
-        }
+        await Resubscription.follow(
+            { stores.activeSession.observe() }, first: sessions, sleep: sleep,
+            failed: { logger.error("Watching the session failed: \(String(describing: $0), privacy: .private)") },
+            apply: { await apply(session: $0) })
     }
 
     private func apply(session new: ActiveSession?) async {

@@ -3,8 +3,7 @@ import Foundation
 
 /// Typing the existing overtime (spec schedule D25): `37:20`, `-5:30`, or hours as a number (`37.5`, `-2,25`).
 enum OvertimeSeedText {
-    private static let minutesPerHour = 60
-    private static let secondsPerMinute = 60.0
+    private static let minutesPerHour = ClockUnits.minutesPerHour
     private static let minuteDigits = 2
 
     /// `nil` when the text is neither; blank is zero. Rounded to a whole minute.
@@ -14,12 +13,12 @@ enum OvertimeSeedText {
         if trimmed.contains(":") { return clock(trimmed) }
         guard let hours = try? Double(trimmed, format: .number.locale(locale)), hours.isFinite else { return nil }
         let minutes = (hours * Double(minutesPerHour)).rounded()
-        return .seconds(minutes * secondsPerMinute)
+        return .seconds(minutes * Double(ClockUnits.secondsPerMinute))
     }
 
     /// `37:20`, `-5:30`; nothing for zero.
     static func text(_ duration: Duration) -> String {
-        let minutes = Int(duration.wholeSeconds) / Int(secondsPerMinute)
+        let minutes = Int(duration.wholeMinutes)
         guard minutes != 0 else { return "" }
         let (hours, rest) = (abs(minutes) / minutesPerHour, abs(minutes) % minutesPerHour)
         let padded = String(rest).leftPadded(to: minuteDigits)
@@ -33,7 +32,7 @@ enum OvertimeSeedText {
             (0..<minutesPerHour).contains(minutes), hours >= 0
         else { return nil }
         let total = hours * minutesPerHour + minutes
-        return .seconds(Double(negative ? -total : total) * secondsPerMinute)
+        return .minutes(negative ? -total : total)
     }
 }
 

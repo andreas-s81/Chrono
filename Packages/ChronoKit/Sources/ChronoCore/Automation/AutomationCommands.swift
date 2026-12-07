@@ -43,12 +43,18 @@ public actor AutomationCommands {
     private let timer: TimerService
     private let time: any TimeSource
     private let askAboutLunch: AskAboutLunch
+    /// The default title's built-in text (schedule D24), for a start that names none.
+    private let builtInTitle: String
     private let logger = LogCategory.automation.logger
 
-    public init(stores: Stores, timer: TimerService, time: any TimeSource, askAboutLunch: @escaping AskAboutLunch) {
+    public init(
+        stores: Stores, timer: TimerService, time: any TimeSource, builtInTitle: String,
+        askAboutLunch: @escaping AskAboutLunch
+    ) {
         self.stores = stores
         self.timer = timer
         self.time = time
+        self.builtInTitle = builtInTitle
         self.askAboutLunch = askAboutLunch
     }
 
@@ -117,7 +123,9 @@ public actor AutomationCommands {
             await askAboutLunch(nil)
             return .askedAboutLunch(endingAt: nil)
         }
-        let draft = SessionDraft(title: title ?? "", tagIDs: tagIDs)
+        // Without a title, the default one (schedule D24), as for a start inside Chrono.
+        let resolved = await DefaultTitle.resolve(title ?? "", settings: stores.settings, builtIn: builtInTitle)
+        let draft = SessionDraft(title: resolved, tagIDs: tagIDs)
         let started = try await timerCall { () async throws(TimerError) in try await timer.start(draft) }
         logger.notice("Started a session from outside with \(tagIDs.count, privacy: .public) tags")
         return .done(started)

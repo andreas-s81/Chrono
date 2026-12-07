@@ -7,6 +7,11 @@ enum SharedStrings {
         String(localized: "\(main) (\(detail))", bundle: .module)
     }
 
+    /// `40.0`, for sentences that name the unit themselves.
+    static func hours(_ duration: Duration, locale: Locale) -> String {
+        (duration / .hours(1)).formatted(.number.precision(.fractionLength(1)).locale(locale))
+    }
+
     static var weeklyTarget: String { String(localized: "Weekly Target", bundle: .module) }
     static var weekly: String { String(localized: "Weekly", bundle: .module) }
     static var recording: String { String(localized: "Recording", bundle: .module) }

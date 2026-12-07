@@ -115,12 +115,10 @@ Pause and resume are **idempotent**: pausing a paused session or resuming a runn
 
 | Operation | Rule |
 |---|---|
-| `adding(pause interval, to:)` | New `manual` pause. It must lie within the span (session: `firstStartedAt` … `pausedSince`, or `now` while running) and must not overlap another pause. Touching is allowed |
-| `updating(pauseID, to: interval, in:)` | Same rules as adding, ignoring the pause being edited. Kind unchanged |
-| `removing(pauseID, from:)` | Deletes the pause; that time counts as active again |
+| `applying(removed:, changed:, added:, to:)` | Deletes, moves and adds pauses together, then checks the final list once, so a set of changes that is valid in the end is never refused for a state in between. Every pause must lie within the span (session: `firstStartedAt` … `pausedSince`, or `now` while running) and must not overlap another; touching is allowed. A moved pause keeps its id and kind, an added one is `manual`, and a deleted one's time counts as active again. The session's open pause can't be edited: Resume ends it |
 | `retiming(entry, startedAt:, endedAt:)` | Moves an entry's start or end (for the entry editor). Pauses wholly outside the new span are removed and pauses crossing it are clipped, so the editor never has to fix pauses itself |
 
-**Active time after an edit.** A session's active time is always computed, so it follows automatically. An entry's `activeDuration` changes by exactly the change in total paused time: new active = old active + old Σ pauses − new Σ pauses (for `retiming`, plus the change in span). That keeps a lunch deduction or a v1 entry's unplaced paused time as it was. An edit that would leave less than `minimumCommittable` (D9) is refused with `.tooShort`. An unknown `pauseID` throws `.pauseNotFound`. A pause outside the span or overlapping another throws `.invalidPause` with the validation reason.
+**Active time after an edit.** A session's active time is always computed, so it follows automatically. An entry's `activeDuration` changes by exactly the change in total paused time: new active = old active + old Σ pauses − new Σ pauses (for `retiming`, plus the change in span). That keeps a lunch deduction or a v1 entry's unplaced paused time as it was. An edit that would leave less than `minimumCommittable` (D9) is refused with `.tooShort`. A removed or moved pause whose id is unknown throws `.pauseNotFound`. A pause outside the span or overlapping another throws `.invalidPause` with the validation reason.
 
 ### `TimerService` (`ChronoCore/Timer`, `actor`)
 
@@ -150,10 +148,8 @@ public actor TimerService {
     public func splitAtIdle(from idleStart: Date, resumingAt returned: Date? = nil) async throws(TimerError)
         -> (committed: TimeEntry?, next: ActiveSession)
 
-    // D11: finished pauses of the current session, edited by hand
-    public func addPause(_ interval: DateInterval) async throws(TimerError) -> ActiveSession
-    public func updatePause(id: Pause.ID, to interval: DateInterval) async throws(TimerError) -> ActiveSession
-    public func removePause(id: Pause.ID) async throws(TimerError) -> ActiveSession
+    // D11: the editor's Save, finished pauses of the current session included
+    public func apply(_ edit: SessionEdit) async throws(TimerError) -> ActiveSession
 }
 
 public enum TimerError: Error, Equatable, Sendable {
@@ -309,12 +305,13 @@ public enum TimerRules {
    - Either operation on a paused session throws `.notRunning`.
 10. Resuming a past entry copies its title and tags, but not its notes or pauses, and starts at `now`. With a session already active it switches as in criterion 7.
 11. `TimeEntry`, `Tag` and `ActiveSession` have no billable property, and `grep -rni billable Packages/ChronoKit/Sources --exclude-dir=Migrations` finds nothing. (The migrations must keep the word: v1 created the columns and can't be edited, and v2 drops them.)
-12. Editing pauses by hand (D11), on the criterion-2 entry (10:00–12:00, pauses 10:30–10:45 and 11:00–11:20, 1h 25m):
+12. Editing pauses by hand (D11) through `applying`, on the criterion-2 entry (10:00–12:00, pauses 10:30–10:45 and 11:00–11:20, 1h 25m):
     - adding 11:40–11:50 gives three pauses and 1h 15m; adding 10:40–10:50 (overlaps) throws `.invalidPause(.pausesOverlap)`; adding 11:50–12:10 (past the end) throws `.invalidPause(.pauseOutsideSpan)`;
     - moving the first pause to 10:30–11:00 gives 1h 10m; deleting the second gives 1h 45m;
     - retiming the entry to 10:35–12:00 clips the first pause to 10:35–10:45 and gives 55 min (span 1h 25m − pauses 30 min);
     - an edit that would leave under 1 min throws `.tooShort`;
-    - on a running session, `addPause`, `updatePause` and `removePause` are saved at once and the clock follows. A pause ending after `now` is refused.
+    - changes that cross in between (two pauses moved past each other) are accepted when the final list is valid;
+    - on a running session, pauses added, moved and deleted through `apply` are saved at once and the clock follows. A pause ending after `now` is refused.
 13. `DurationFormat.clock` formats 0 s as `00:00:00`, 6,141.9 s as `01:42:21` and 90,187 s as `25:03:07`.
 14. Performance (Debug, this Mac):
     - each command finishes in under 50 ms on the GRDB store, including a session with 1,000 pauses;

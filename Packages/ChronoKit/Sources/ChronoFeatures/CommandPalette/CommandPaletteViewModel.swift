@@ -53,17 +53,12 @@ public final class CommandPaletteViewModel {
     private var destinationCandidates: [Candidate]
     private var pending: PaletteItem?
 
-    /// - Parameters:
-    ///   - destinations: the screens to offer, in order.
-    ///   - canPresent: asked before opening; `false` while something else holds the window (D1).
-    public init(
-        stores: Stores, destinations: [ShellRoute] = ShellRoute.allCases, canPresent: @escaping @MainActor () -> Bool,
-        actions: Actions
-    ) {
+    /// - Parameter canPresent: asked before opening; `false` while something else holds the window (D1).
+    public init(stores: Stores, canPresent: @escaping @MainActor () -> Bool, actions: Actions) {
         self.stores = stores
         self.canPresent = canPresent
         self.actions = actions
-        destinationCandidates = destinations.map {
+        destinationCandidates = ShellRoute.allCases.map {
             Candidate(
                 item: .destination($0), folded: [$0.sidebarTitle, $0.screenTitle].map(SearchTerms.fold))
         }
@@ -94,11 +89,12 @@ public final class CommandPaletteViewModel {
     /// Reads the tags and entries; the sheet calls it each time it appears.
     public func load() async {
         do {
-            let loadedTags = try await stores.tags.tags(includeArchived: true)
             let everything = DateInterval(start: .distantPast, end: .distantFuture)
-            let loadedEntries = try await stores.entries.entries(overlapping: everything)
+            async let loadedTags = stores.tags.tags(includeArchived: true)
+            async let loadedEntries = stores.entries.entries(overlapping: everything)
+            let (tags, entries) = try await (loadedTags, loadedEntries)
             failure = nil
-            index(tags: loadedTags, entries: loadedEntries)
+            index(tags: tags, entries: entries)
         } catch {
             failure = PaletteStrings.loadFailed(ErrorStrings.reason(error))
             index(tags: [], entries: [])

@@ -42,8 +42,7 @@ public struct TrackerScreen: View {
         }
         .alert(
             TrackerViewStrings.deleteTitle,
-            isPresented: Binding(
-                get: { model.pendingDeletion != nil }, set: { if !$0 { model.pendingDeletion = nil } }),
+            isPresented: Binding(isPresent: $model.pendingDeletion),
             presenting: model.pendingDeletion
         ) { entry in
             Button(TrackerViewStrings.deleteEntry, role: .destructive) { Task { await model.delete(entry) } }
@@ -55,7 +54,7 @@ public struct TrackerScreen: View {
         }
         .alert(
             ShellStrings.liveTracker,
-            isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
+            isPresented: Binding(isPresent: $model.failure),
             presenting: model.failure
         ) { _ in
         } message: { failure in

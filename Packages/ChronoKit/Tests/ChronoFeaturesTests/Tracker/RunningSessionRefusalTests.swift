@@ -58,6 +58,28 @@ struct RunningSessionRefusalTests {
         #expect(try await harness.timerHarness.entries.count == 1)
     }
 
+    @Test("A failed read of the session keeps the one the editor was given, so Save is still refused")
+    func failedRead() async throws {
+        let (stores, flaky) = InMemoryStores().withFlakySession()
+        let time = ManualTimeSource(december(7, 14, 40))
+        let session = ActiveSession(title: "", firstStartedAt: december(7, 14))
+        try await stores.activeSession.save(session)
+        flaky.failsLoads = true
+        let editor = EntryEditorViewModel(
+            mode: .newEntry,
+            context: .init(
+                stores: stores, timer: TimerService(activeSession: stores.activeSession, time: time), time: time,
+                calendar: scheduleCalendar, session: session))
+        await editor.load()
+        editor.startedAt = december(7, 13, 45)
+        editor.endedAt = december(7, 14, 15)
+
+        #expect(editor.problem == refusal)
+        #expect(!(await editor.save()))
+        let everything = DateInterval(start: .distantPast, end: .distantFuture)
+        #expect(try await stores.entries.entries(overlapping: everything).isEmpty)
+    }
+
     @Test("A session that starts while the sheet is open is found when saving")
     func startedLater() async throws {
         let harness = try await TrackerHarness()

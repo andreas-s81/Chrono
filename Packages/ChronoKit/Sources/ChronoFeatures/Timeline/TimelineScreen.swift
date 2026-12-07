@@ -106,8 +106,7 @@ private struct TimelineAlerts: ViewModifier {
         content
             .alert(
                 TrackerViewStrings.deleteTitle,
-                isPresented: Binding(
-                    get: { model.pendingDeletion != nil }, set: { if !$0 { model.pendingDeletion = nil } }),
+                isPresented: Binding(isPresent: $model.pendingDeletion),
                 presenting: model.pendingDeletion
             ) { entry in
                 Button(TrackerViewStrings.deleteEntry, role: .destructive) { Task { await model.delete(entry) } }
@@ -119,8 +118,7 @@ private struct TimelineAlerts: ViewModifier {
             }
             .alert(
                 TimelineStrings.markAnywayTitle,
-                isPresented: Binding(
-                    get: { model.pendingDayOff != nil }, set: { if !$0 { model.pendingDayOff = nil } }),
+                isPresented: Binding(isPresent: $model.pendingDayOff),
                 presenting: model.pendingDayOff
             ) { _ in
                 Button(TimelineStrings.markDay) { Task { await model.confirmDayOff() } }
@@ -131,7 +129,7 @@ private struct TimelineAlerts: ViewModifier {
             }
             .alert(
                 ShellStrings.weeklyTimeline,
-                isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
+                isPresented: Binding(isPresent: $model.failure),
                 presenting: model.failure
             ) { _ in
             } message: { failure in
@@ -157,6 +155,6 @@ private struct DaysOffPresentation: ViewModifier {
     }
 
     private var hasFailed: Binding<Bool> {
-        Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })
+        Binding(isPresent: $model.failure)
     }
 }

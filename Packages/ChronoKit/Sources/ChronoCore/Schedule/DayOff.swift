@@ -97,14 +97,12 @@ public enum DayOffRules {
     ) -> (markable: [DayKey], skipped: [(day: DayKey, reason: DaySkipReason)]) {
         var markable: [DayKey] = []
         var skipped: [(day: DayKey, reason: DaySkipReason)] = []
-        var current: DayKey? = range.lowerBound
-        while let day = current, day <= range.upperBound {
+        for day in range.days {
             if let reason = skipReason(day, settings: settings, adjustments: adjustments, firstWeekday: firstWeekday) {
                 skipped.append((day, reason))
             } else {
                 markable.append(day)
             }
-            current = day.adding(days: 1)
         }
         return (markable, skipped)
     }

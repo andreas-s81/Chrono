@@ -31,7 +31,6 @@ enum TrackerViewStrings {
     static func past(_ time: String, goal: String) -> String {
         String(localized: "\(time) past your \(goal) goal", bundle: .module)
     }
-    static var noTargetToday: String { String(localized: "No target today", bundle: .module) }
     static var noValue: String { SharedStrings.noValue }
     static var percent: String { String(localized: "%", bundle: .module) }
 

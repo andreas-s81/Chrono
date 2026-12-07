@@ -6,21 +6,6 @@ import Synchronization
 let serviceNineAM = Date(timeIntervalSince1970: 1_800_000_000)
 func at(_ minutes: Double) -> Date { serviceNineAM.addingTimeInterval(minutes * 60) }
 
-/// A clock the test moves by hand.
-final class MovableClock: TimeSource {
-    private let current: Mutex<Date>
-
-    init(_ start: Date) {
-        current = Mutex(start)
-    }
-
-    var now: Date { current.withLock { $0 } }
-
-    func set(_ date: Date) {
-        current.withLock { $0 = date }
-    }
-}
-
 /// An `ActiveSessionStore` that forwards to the fake and counts every write, so a test can prove a command wrote
 /// nothing.
 final class CountingSessionStore: ActiveSessionStore {
@@ -61,7 +46,7 @@ final class CountingSessionStore: ActiveSessionStore {
 /// A service over fresh in-memory stores with one tag, `deepwork`, and a clock starting at 09:00.
 struct ServiceHarness {
     let stores = InMemoryStores()
-    let clock = MovableClock(serviceNineAM)
+    let clock = ManualTimeSource(serviceNineAM)
     let sessions: CountingSessionStore
     let service: TimerService
     let tag = ChronoCore.Tag(name: "deepwork", colorHex: "#ff6b35", sortOrder: 0)

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Idle handling and hand-edited pauses on the current session (spec timer-core, D4, D7, D11).
+/// Idle handling and the editor's Save on the current session (spec timer-core, D4, D7, D11).
 extension TimerService {
     /// Drops the time from `idleStart` until now as an `idle` pause; the session keeps running. With `expecting`,
     /// only the session that started then (D11): an answer can't act on a session started after its question.
@@ -32,30 +32,6 @@ extension TimerService {
         try await persisting { try await store.commit(committed, thenStart: next) }
         log(committed: committed)
         return (committed, try await readBack(next))
-    }
-
-    /// Adds a finished `manual` pause covering `interval`.
-    public func addPause(_ interval: DateInterval) async throws(TimerError) -> ActiveSession {
-        await turn()
-        defer { endTurn() }
-        let session = try await current()
-        return try await save(try PauseEditing.adding(interval, to: session, at: time.now))
-    }
-
-    /// Moves one of the session's finished pauses.
-    public func updatePause(id: Pause.ID, to interval: DateInterval) async throws(TimerError) -> ActiveSession {
-        await turn()
-        defer { endTurn() }
-        let session = try await current()
-        return try await save(try PauseEditing.updating(id, to: interval, in: session, at: time.now))
-    }
-
-    /// Deletes one of the session's finished pauses.
-    public func removePause(id: Pause.ID) async throws(TimerError) -> ActiveSession {
-        await turn()
-        defer { endTurn() }
-        let session = try await current()
-        return try await save(try PauseEditing.removing(id, from: session))
     }
 
     /// The editor's Save for the current session: everything at once, or nothing (spec timer-core "Naming the

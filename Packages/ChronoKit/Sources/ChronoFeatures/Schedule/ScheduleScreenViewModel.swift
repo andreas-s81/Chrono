@@ -22,13 +22,13 @@ public final class ScheduleScreenViewModel {
     public private(set) var authorization = ReminderAuthorization.notDetermined
     /// The Statutory Holidays card.
     public let holidays: HolidaysViewModel
-    /// The overtime balance behind the Overtime card.
+    /// The app's overtime balance, behind the Overtime card.
     public let overtime: OvertimeViewModel
     /// What is typed in the existing-overtime field; `overtimeSeedIsInvalid` while it isn't a time.
     public var overtimeSeedText = "" {
         didSet { if !isSyncingSeedText { applySeedText() } }
     }
-    public private(set) var overtimeSeedIsInvalid = false
+    public var overtimeSeedIsInvalid: Bool { OvertimeSeedText.duration(overtimeSeedText, locale: locale) == nil }
     private var isSyncingSeedText = false
     private var isTypingSeed = false
 
@@ -37,17 +37,18 @@ public final class ScheduleScreenViewModel {
     private let time: any TimeSource
     let calendar: Calendar
 
-    /// `access` is the app's one notification permission, shared with the Nudges card and the automations.
+    /// `access` is the app's one notification permission, shared with the Nudges card and the automations;
+    /// `overtime` its one balance, followed by the app.
     public init(
-        stores: Stores, sync: HolidaySync, access: NotificationAccess, time: any TimeSource, calendar: Calendar
+        stores: Stores, sync: HolidaySync, access: NotificationAccess, overtime: OvertimeViewModel,
+        time: any TimeSource, calendar: Calendar
     ) {
         self.stores = stores
         self.access = access
         self.time = time
         self.calendar = calendar
         holidays = HolidaysViewModel(stores: stores, sync: sync, time: time, calendar: calendar)
-        let targets = DailyTargetService(stores: stores, calendar: calendar)
-        overtime = OvertimeViewModel(stores: stores, targets: targets, calendar: calendar)
+        self.overtime = overtime
     }
 
     // MARK: What is shown
@@ -106,14 +107,12 @@ public final class ScheduleScreenViewModel {
     /// Follows the stored schedule until cancelled; called from the view's `.task`.
     public func run() async {
         async let holidayStatus: Void = holidays.run()
-        async let balance: Void = overtime.follow(today: DayKey(time.now, calendar: calendar))
         async let permission: Void = followAccess()
         await refreshAuthorization()
         for await loaded in ScheduleRepository.observe(stores.settings) {
             apply(loaded)
         }
         await holidayStatus
-        await balance
         await permission
     }
 
@@ -162,12 +161,8 @@ public final class ScheduleScreenViewModel {
 
     /// The field's text became the draft's seed, if it reads as a time.
     private func applySeedText() {
-        guard let seed = OvertimeSeedText.duration(overtimeSeedText, locale: locale) else {
-            overtimeSeedIsInvalid = true
-            return
-        }
-        overtimeSeedIsInvalid = false
-        guard seed != draft.overtimeSeed else { return }
+        guard let seed = OvertimeSeedText.duration(overtimeSeedText, locale: locale), seed != draft.overtimeSeed
+        else { return }
         // The text stays as typed: only a change from elsewhere rewrites it.
         isTypingSeed = true
         defer { isTypingSeed = false }
@@ -179,7 +174,6 @@ public final class ScheduleScreenViewModel {
         isSyncingSeedText = true
         defer { isSyncingSeedText = false }
         overtimeSeedText = OvertimeSeedText.text(draft.overtimeSeed)
-        overtimeSeedIsInvalid = false
     }
 
     /// Fills the draft with the defaults; nothing is written until Save.

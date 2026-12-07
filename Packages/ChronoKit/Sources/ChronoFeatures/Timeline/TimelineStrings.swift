@@ -81,7 +81,6 @@ enum TimelineStrings {
         String(localized: "Public holiday: \(name)", bundle: .module)
     }
     static var showWeekend: String { String(localized: "Show Weekend", bundle: .module) }
-    static var hideWeekend: String { String(localized: "Hide Weekend", bundle: .module) }
     static var overlapsAnother: String { String(localized: "Overlaps another entry", bundle: .module) }
     static func overlapsWith(_ names: String) -> String {
         String(localized: "Overlaps with \(names)", bundle: .module)

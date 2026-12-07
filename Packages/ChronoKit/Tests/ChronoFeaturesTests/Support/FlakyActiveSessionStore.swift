@@ -2,13 +2,15 @@ import ChronoCore
 import Foundation
 import Synchronization
 
-/// An `ActiveSessionStore` whose first observation fails; everything else goes to the wrapped fake. For the
-/// models that follow the session for the app's lifetime and must start following again.
+/// An `ActiveSessionStore` whose first observation fails, and whose reads fail while `failsLoads` is set; everything
+/// else goes to the wrapped fake. For the models that follow the session for the app's lifetime and must start
+/// following again, and for those that must survive a failed read.
 final class FlakyActiveSessionStore: ActiveSessionStore {
     struct Failure: Error, Equatable {}
 
     private let base: any ActiveSessionStore
     private let observations = Mutex(0)
+    private let loadsFail = Mutex(false)
 
     init(base: any ActiveSessionStore) {
         self.base = base
@@ -17,7 +19,16 @@ final class FlakyActiveSessionStore: ActiveSessionStore {
     /// How many observations have been started.
     var observationCount: Int { observations.withLock { $0 } }
 
-    func load() async throws -> ActiveSession? { try await base.load() }
+    /// While set, `load()` throws.
+    var failsLoads: Bool {
+        get { loadsFail.withLock(\.self) }
+        set { loadsFail.withLock { $0 = newValue } }
+    }
+
+    func load() async throws -> ActiveSession? {
+        if failsLoads { throw Failure() }
+        return try await base.load()
+    }
     func save(_ session: ActiveSession) async throws { try await base.save(session) }
     func discard() async throws { try await base.discard() }
     func commit(_ entry: TimeEntry) async throws { try await base.commit(entry) }

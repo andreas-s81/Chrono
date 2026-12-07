@@ -1,8 +1,7 @@
-import ChronoCore
 import Foundation
 
 /// Following a store for the app's lifetime. A failed observation is reported, then started again after a pause,
-/// so one bad read doesn't freeze a model that lives until quit (revision 3).
+/// so one bad read doesn't freeze what lives until quit (spec foundation, Concurrency).
 public enum Resubscription {
     public typealias Sleep = @Sendable (Duration) async throws -> Void
 
@@ -12,16 +11,17 @@ public enum Resubscription {
     /// The real pause, for the app; tests pass one they control.
     public static let systemSleep: Sleep = { try await Task.sleep(for: $0) }
 
-    /// Follows `observe()` until cancelled or until a stream ends without failing. `failed` hears each failure,
-    /// `apply` each value.
-    @MainActor
-    static func follow<Value: Sendable>(
-        _ observe: () -> AsyncThrowingStream<Value, any Error>, sleep: Sleep, failed: (any Error) -> Void,
-        apply: (Value) -> Void
+    /// Follows `first` (or `observe()`), then `observe()` again after each failure, until cancelled or until a
+    /// stream ends without failing. `failed` hears each failure, `apply` each value; both run on the caller's actor.
+    public static func follow<Value: Sendable>(
+        _ observe: () -> AsyncThrowingStream<Value, any Error>, first: AsyncThrowingStream<Value, any Error>? = nil,
+        sleep: Sleep = systemSleep, isolation: isolated (any Actor)? = #isolation, failed: (any Error) -> Void,
+        apply: (Value) async -> Void
     ) async {
+        var stream = first ?? observe()
         while !Task.isCancelled {
             do {
-                for try await value in observe() { apply(value) }
+                for try await value in stream { await apply(value) }
                 return
             } catch {
                 failed(error)
@@ -31,6 +31,7 @@ public enum Resubscription {
             } catch {
                 return
             }
+            stream = observe()
         }
     }
 }

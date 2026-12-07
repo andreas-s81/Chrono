@@ -43,9 +43,9 @@ extension TrackerViewStrings {
 
     /// "17:36 – 20:00" in the calendar's time zone.
     static func entryTimes(_ entry: TimeEntry, locale: Locale, calendar: Calendar) -> String {
-        var time = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)
-        time.timeZone = calendar.timeZone
-        return range(entry.startedAt.formatted(time), entry.endedAt.formatted(time))
+        range(
+            entry.startedAt.shortTime(locale: locale, calendar: calendar),
+            entry.endedAt.shortTime(locale: locale, calendar: calendar))
     }
 
     /// Which entry a warning means, with its day.

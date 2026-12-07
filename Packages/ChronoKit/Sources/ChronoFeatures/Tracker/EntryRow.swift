@@ -79,9 +79,7 @@ struct EntryRow: View {
     }
 
     private func time(_ date: Date) -> String {
-        var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)
-        style.timeZone = model.calendar.timeZone
-        return date.formatted(style)
+        date.shortTime(locale: locale, calendar: model.calendar)
     }
 
     @ViewBuilder private var duration: some View {

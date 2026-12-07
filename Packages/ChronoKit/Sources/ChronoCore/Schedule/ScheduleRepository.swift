@@ -27,18 +27,22 @@ public enum ScheduleRepository {
         }
     }
 
-    /// The saved schedule now, then after every change.
-    public static func observe(_ store: any SettingsStore) -> AsyncStream<LoadedSchedule> {
-        let values = store.observeValue(StoredSchedule.self, for: .schedule)
+    /// The saved schedule now, then after every change. A failed read yields `.unreadable` and the observation
+    /// starts again after `Resubscription.retryDelay`, so a follower that lives until quit isn't left on old settings.
+    public static func observe(
+        _ store: any SettingsStore, sleep: @escaping Resubscription.Sleep = Resubscription.systemSleep
+    ) -> AsyncStream<LoadedSchedule> {
+        let first = store.observeValue(StoredSchedule.self, for: .schedule)
         return AsyncStream { continuation in
             let task = Task {
-                do {
-                    for try await stored in values { continuation.yield(loaded(stored)) }
-                } catch {
-                    LogCategory.schedule.logger.error(
-                        "Observing the schedule failed: \(String(describing: error), privacy: .private)")
-                    continuation.yield(.unreadable)
-                }
+                await Resubscription.follow(
+                    { store.observeValue(StoredSchedule.self, for: .schedule) }, first: first, sleep: sleep,
+                    failed: { error in
+                        LogCategory.schedule.logger.error(
+                            "Observing the schedule failed: \(String(describing: error), privacy: .private)")
+                        continuation.yield(.unreadable)
+                    },
+                    apply: { continuation.yield(loaded($0)) })
                 continuation.finish()
             }
             continuation.onTermination = { _ in task.cancel() }

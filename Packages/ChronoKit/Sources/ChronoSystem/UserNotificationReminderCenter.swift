@@ -62,7 +62,7 @@ public final class UserNotificationReminderCenter: NSObject, ReminderCenter {
     private let client: any NotificationClient
     private let wording: ReminderWording
     private let time: any TimeSource
-    private let listeners = Mutex<[UUID: AsyncStream<IdleAnswer>.Continuation]>([:])
+    private let listeners = Broadcast<IdleAnswer>()
     /// Other centers whose responses arrive through this one, the only delegate (spec automation D14).
     private let responders = Mutex<[any NotificationResponder]>([])
     private let logger = LogCategory.schedule.logger
@@ -125,13 +125,7 @@ public final class UserNotificationReminderCenter: NSObject, ReminderCenter {
     }
 
     public func idleAnswers() -> AsyncStream<IdleAnswer> {
-        let id = UUID()
-        let (stream, continuation) = AsyncStream<IdleAnswer>.makeStream()
-        listeners.withLock { $0[id] = continuation }
-        continuation.onTermination = { [weak self] _ in
-            _ = self?.listeners.withLock { $0.removeValue(forKey: id) }
-        }
-        return stream
+        listeners.stream()
     }
 
     /// Passes responses that aren't the idle question's to `responder`.
@@ -160,19 +154,14 @@ public final class UserNotificationReminderCenter: NSObject, ReminderCenter {
 
     /// Hands an answer to whoever listens.
     func deliver(_ answer: IdleAnswer) {
-        for listener in listeners.withLock({ Array($0.values) }) { listener.yield(answer) }
+        listeners.yield(answer)
     }
 
     private func add(
         _ identifier: String, text: ReminderText, trigger: UNNotificationTrigger?, category: String? = nil
     ) async {
-        let content = UNMutableNotificationContent()
-        content.title = text.title
-        content.body = text.body
-        content.sound = .default
-        if let category { content.categoryIdentifier = category }
         do {
-            try await client.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+            try await client.add(identifier, text: text, trigger: trigger, category: category)
         } catch {
             logger.error("Scheduling a notification failed: \(String(describing: error), privacy: .private)")
         }

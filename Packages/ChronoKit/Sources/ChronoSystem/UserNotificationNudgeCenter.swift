@@ -1,6 +1,5 @@
 import ChronoCore
 import Foundation
-import Synchronization
 import UserNotifications
 
 /// Nudge notification identifiers (spec automation D3, D5, D10; NFR MN4).
@@ -69,7 +68,7 @@ public final class UserNotificationNudgeCenter: NudgeCenter, NotificationRespond
     private let client: any NotificationClient
     private let wording: NudgeWording
     private let time: any TimeSource
-    private let listeners = Mutex<[UUID: AsyncStream<NudgeAnswer>.Continuation]>([:])
+    private let listeners = Broadcast<NudgeAnswer>()
     private let logger = LogCategory.automation.logger
 
     /// The app's nudge center. Call once, at launch, after the reminder center: it registers the nudge categories
@@ -115,19 +114,13 @@ public final class UserNotificationNudgeCenter: NudgeCenter, NotificationRespond
     }
 
     public func answers() -> AsyncStream<NudgeAnswer> {
-        let id = UUID()
-        let (stream, continuation) = AsyncStream<NudgeAnswer>.makeStream()
-        listeners.withLock { $0[id] = continuation }
-        continuation.onTermination = { [weak self] _ in
-            _ = self?.listeners.withLock { $0.removeValue(forKey: id) }
-        }
-        return stream
+        listeners.stream()
     }
 
     func respond(actionIdentifier: String, requestIdentifier: String) -> Bool {
         guard requestIdentifier.hasPrefix(NudgeID.prefix) else { return false }
         if let answer = NudgeID.answer(actionIdentifier: actionIdentifier, requestIdentifier: requestIdentifier) {
-            for listener in listeners.withLock({ Array($0.values) }) { listener.yield(answer) }
+            listeners.yield(answer)
         }
         return true
     }
@@ -135,13 +128,8 @@ public final class UserNotificationNudgeCenter: NudgeCenter, NotificationRespond
     private func add(_ identifier: String, text: NudgeText, trigger: UNNotificationTrigger?, category: String? = nil)
         async
     {
-        let content = UNMutableNotificationContent()
-        content.title = text.title
-        content.body = text.body
-        content.sound = .default
-        if let category { content.categoryIdentifier = category }
         do {
-            try await client.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+            try await client.add(identifier, text: text, trigger: trigger, category: category)
         } catch {
             logger.error("Showing a nudge failed: \(String(describing: error), privacy: .private)")
         }

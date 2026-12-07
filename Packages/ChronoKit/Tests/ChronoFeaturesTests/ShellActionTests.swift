@@ -42,6 +42,39 @@ struct ShellActionTests {
         #expect(!model.isEnabled(.commitTimer))
     }
 
+    @Test("While anything holds the window, actions that show something there do nothing; the timer toggle still runs")
+    func windowHold() {
+        let shown = Counter()
+        let toggled = Counter()
+        // Open while above zero.
+        let editor = Counter()
+        let palette = Counter()
+        for action in ShellAction.allCases {
+            model.register(
+                ShellActionHandler(isEnabled: true) {
+                    if action.showsWindow { shown.count += 1 } else { toggled.count += 1 }
+                }, for: action)
+        }
+        model.addWindowHold { editor.count > 0 }
+        model.addWindowHold { palette.count > 0 }
+
+        editor.count = 1
+        for action in ShellAction.allCases { model.perform(action) }
+        #expect(model.isWindowHeld)
+        #expect(shown.count == 0)
+        #expect(toggled.count == 1)
+
+        editor.count = 0
+        palette.count = 1
+        model.perform(.newTag)
+        #expect(shown.count == 0)
+
+        palette.count = 0
+        model.perform(.newTag)
+        #expect(!model.isWindowHeld)
+        #expect(shown.count == 1)
+    }
+
     @Test("A handler's title replaces the default menu title")
     func titleOverride() {
         model.register(ShellActionHandler(title: "Pause", isEnabled: true) {}, for: .toggleTimer)

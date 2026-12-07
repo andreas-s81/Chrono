@@ -40,8 +40,11 @@ struct ScheduleHarness {
         reminders = FakeReminderCenter(authorization: authorization)
         sync = HolidaySync(source: source, stores: stores, time: time, calendar: scheduleCalendar)
         access = NotificationAccess(center: reminders)
+        let overtime = OvertimeViewModel(
+            stores: stores, targets: DailyTargetService(stores: stores, calendar: scheduleCalendar),
+            calendar: scheduleCalendar)
         model = ScheduleScreenViewModel(
-            stores: stores, sync: sync, access: access, time: time, calendar: scheduleCalendar)
+            stores: stores, sync: sync, access: access, overtime: overtime, time: time, calendar: scheduleCalendar)
     }
 
     var storedSettings: ScheduleSettings? {

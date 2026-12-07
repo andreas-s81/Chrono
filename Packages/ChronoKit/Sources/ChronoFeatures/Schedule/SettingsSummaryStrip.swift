@@ -78,12 +78,9 @@ struct SettingsSummaryStrip: View {
 
     /// "25 Dec · Christmas Day", or "None".
     private var nextHoliday: String {
-        guard let next = summary.nextHoliday, let date = next.holiday.day.noon(in: model.calendar) else {
-            return ScheduleStrings.none
-        }
-        var style = Date.FormatStyle(locale: locale).month(.abbreviated).day()
-        style.timeZone = model.calendar.timeZone
-        return DayOffStrings.joined(date.formatted(style), next.holiday.name)
+        guard let next = summary.nextHoliday else { return ScheduleStrings.none }
+        let day = TimelineFormat(locale: locale, calendar: model.calendar).monthDay(next.holiday.day)
+        return DayOffStrings.joined(day, next.holiday.name)
     }
 
     /// "Week 52, −8h" or "No holidays chosen", as a tooltip.

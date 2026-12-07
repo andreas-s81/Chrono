@@ -90,7 +90,7 @@ struct TrackerCommandsTests {
             stores: rig.harness.stores, controls: controls,
             targets: DailyTargetService(stores: rig.harness.stores, calendar: scheduleCalendar),
             calendar: scheduleCalendar, defaults: rig.defaults.defaults)
-        screen.otherEditorIsOpen = { timeline.isEditorOpen }
+        rig.shell.addWindowHold { timeline.isEditorOpen }
         await controls.start()
         rig.harness.time.now = december(7, 9)
         rig.shell.select(.timeline)

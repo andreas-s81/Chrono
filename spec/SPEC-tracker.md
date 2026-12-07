@@ -110,7 +110,7 @@ Constants (NFR MN2) are named in `TrackerLimits` (`ChronoCore/Tracker`): block b
 - **`-ChronoSeedSessionMinutes`** writes the session straight to the in-memory `ActiveSessionStore`, since `TimerService` cannot start in the past. It is the one place a session is not changed through `TimerService`, and it is unreachable with the real database.
 - **Tiles:** all three have the ring's footer height; each is read by VoiceOver as one element including its footnote (`StatTile` alone reads only title and value).
 - **Measured:** the screen's data for a day with 63 rows in about 10,000 entries arrives in 5 ms (budget 100 ms).
-- **Added for `timeline`:** `EntryPrefill` and `EntryEditorViewModel(prefill:)` open a new entry with times, title, tags and notes; `TrackerViewModel.otherEditorIsOpen` lets another screen's sheet count as open. ⌘N, ⌥T and ⌘↩ then do nothing while *any* sheet is open. The tracker's sheet closes (like Cancel) when you leave the screen, so it can't stay open unseen and block them; the navigation guard asks only about another screen's sheet.
+- **Added for `timeline`:** `EntryPrefill` and `EntryEditorViewModel(prefill:)` open a new entry with times, title, tags and notes; another screen's sheet holds the window (app-shell "Window holds"), so ⌘N, ⌥T and ⌘↩ do nothing while *any* sheet is open. The tracker's sheet closes (like Cancel) when you leave the screen, so it can't stay open unseen and block them; it holds the window only while the tracker is shown.
 
 ## Open Questions
 

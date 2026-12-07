@@ -65,7 +65,7 @@ public struct ScheduleScreen<Breaks: View, Appearance: View, Shortcuts: View>: V
     }
 
     private var hasFailed: Binding<Bool> {
-        Binding(get: { model.saveFailure != nil }, set: { if !$0 { model.saveFailure = nil } })
+        Binding(isPresent: $model.saveFailure)
     }
 
     @ViewBuilder private var cards: some View {

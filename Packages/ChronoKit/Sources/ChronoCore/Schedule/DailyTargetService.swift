@@ -30,20 +30,20 @@ public actor DailyTargetService {
     /// D29).
     public func statuses(in range: ClosedRange<DayKey>) async throws -> [DayKey: DayStatus] {
         let settings = await ScheduleRepository.load(from: stores.settings).settings
-        let applicable = try await applicableHolidays(in: range, settings: settings)
-        let names = Dictionary(grouping: applicable, by: \.day).mapValues { $0.map(\.name).joined(separator: " · ") }
+        async let holidays = applicableHolidays(in: range, settings: settings)
+        async let overrides = stores.targetOverrides.overrides(in: range)
+        async let daysOff = stores.daysOff.daysOff(in: range)
+        let names = Dictionary(grouping: try await holidays, by: \.day).mapValues {
+            $0.map(\.name).joined(separator: " · ")
+        }
         let adjustments = TargetAdjustments(
-            holidays: Set(names.keys),
-            overrides: try await stores.targetOverrides.overrides(in: range),
-            daysOff: try await stores.daysOff.daysOff(in: range))
+            holidays: Set(names.keys), overrides: try await overrides, daysOff: try await daysOff)
         var result: [DayKey: DayStatus] = [:]
-        var day: DayKey? = range.lowerBound
-        while let current = day, current <= range.upperBound {
+        for current in range.days {
             var status = DailyTarget.status(
                 on: current, settings: settings, adjustments: adjustments, firstWeekday: calendar.firstWeekday)
             status.holidayName = names[current]
             result[current] = status
-            day = current.adding(days: 1)
         }
         return result
     }
@@ -115,15 +115,15 @@ public actor DailyTargetService {
                     if country != watched?.country {
                         watched?.task.cancel()
                         watched = country.map { code in
-                            (code, Self.signal(continuation, for: stores.holidays.observeHolidays(countryCode: code)))
+                            (code, Self.signal(continuation) { stores.holidays.observeHolidays(countryCode: code) })
                         }
                     }
                     continuation.yield()
                 }
                 watched?.task.cancel()
             }
-            let overrides = Self.signal(continuation, for: stores.targetOverrides.observeOverrides(in: range))
-            let daysOff = Self.signal(continuation, for: stores.daysOff.observeDaysOff(in: range))
+            let overrides = Self.signal(continuation) { stores.targetOverrides.observeOverrides(in: range) }
+            let daysOff = Self.signal(continuation) { stores.daysOff.observeDaysOff(in: range) }
             continuation.onTermination = { _ in
                 schedule.cancel()
                 overrides.cancel()
@@ -132,16 +132,20 @@ public actor DailyTargetService {
         }
     }
 
+    /// Signals on every value of `observe()`, which starts again after a failure.
     private static func signal<Value: Sendable>(
-        _ continuation: AsyncStream<Void>.Continuation, for values: AsyncThrowingStream<Value, any Error>
+        _ continuation: AsyncStream<Void>.Continuation,
+        observe: @escaping @Sendable () -> AsyncThrowingStream<Value, any Error>
     ) -> Task<Void, Never> {
-        Task {
-            do {
-                for try await _ in values { continuation.yield() }
-            } catch {
-                LogCategory.schedule.logger.error(
-                    "Watching targets failed: \(String(describing: error), privacy: .private)")
-            }
+        let first = observe()
+        return Task {
+            await Resubscription.follow(
+                observe, first: first,
+                failed: {
+                    LogCategory.schedule.logger.error(
+                        "Watching targets failed: \(String(describing: $0), privacy: .private)")
+                },
+                apply: { _ in continuation.yield() })
         }
     }
 }

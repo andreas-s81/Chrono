@@ -79,16 +79,12 @@ enum ScheduleStrings {
     /// "39.0 of 40.0 h · 1.0 h left", or "… over".
     static func flexibleSum(_ sum: Duration, of weekly: Duration, difference: Duration, locale: Locale) -> String {
         let isShort = difference > .zero
-        let logged = hours(sum, locale: locale)
-        let total = hours(weekly, locale: locale)
-        let amount = hours(isShort ? difference : .zero - difference, locale: locale)
+        let logged = SharedStrings.hours(sum, locale: locale)
+        let total = SharedStrings.hours(weekly, locale: locale)
+        let amount = SharedStrings.hours(isShort ? difference : .zero - difference, locale: locale)
         return isShort
             ? String(localized: "\(logged) of \(total) h · \(amount) h left", bundle: .module)
             : String(localized: "\(logged) of \(total) h · \(amount) h over", bundle: .module)
-    }
-    /// `40.0`, for sentences that name the unit themselves.
-    static func hours(_ duration: Duration, locale: Locale) -> String {
-        (duration / .hours(1)).formatted(.number.precision(.fractionLength(1)).locale(locale))
     }
 
     static func issue(_ error: ScheduleValidationError, calendar: Calendar) -> String {
@@ -156,7 +152,7 @@ enum ScheduleStrings {
     static var lunchTitle: String { String(localized: "Lunch Deduction", bundle: .module) }
     static func lunchSummary(_ rule: LunchRule, locale: Locale) -> String {
         let amount = compact(rule.deduction, locale: locale)
-        let threshold = hours(rule.threshold, locale: locale)
+        let threshold = SharedStrings.hours(rule.threshold, locale: locale)
         return String(
             localized: "Suggest deducting \(amount) after \(threshold) hours without a break", bundle: .module)
     }
@@ -166,7 +162,7 @@ enum ScheduleStrings {
         SharedStrings.deduct(compact(amount, locale: locale))
     }
     static func after(_ threshold: Duration, locale: Locale) -> String {
-        String(localized: "After \(hours(threshold, locale: locale)) hours", bundle: .module)
+        String(localized: "After \(SharedStrings.hours(threshold, locale: locale)) hours", bundle: .module)
     }
     static var idleTitle: String { String(localized: "System Idle Threshold", bundle: .module) }
     static var idleSubtitle: String {
@@ -216,7 +212,7 @@ enum ScheduleStrings {
         String(localized: "\(count) active days", bundle: .module)
     }
     static func pace(_ amount: Duration, locale: Locale) -> String {
-        String(localized: "\(hours(amount, locale: locale)) h/day", bundle: .module)
+        String(localized: "\(SharedStrings.hours(amount, locale: locale)) h/day", bundle: .module)
     }
     static var none: String { SharedStrings.none }
     static var noHolidayRegion: String { String(localized: "No holidays chosen", bundle: .module) }

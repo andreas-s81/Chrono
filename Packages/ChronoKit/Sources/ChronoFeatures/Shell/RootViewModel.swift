@@ -23,6 +23,8 @@ public final class RootViewModel {
     public private(set) var selectedRoute: ShellRoute
     /// One handler per action, from the module that owns it. Observed, so menus update as soon as it changes.
     private var handlers: [ShellAction: ShellActionHandler] = [:]
+    /// What can hold the main window: a module's sheet or palette, any sheet or alert on a window.
+    @ObservationIgnored private var holds: [@MainActor () -> Bool] = []
 
     @ObservationIgnored private let settings: any SettingsStore
     /// Window and UI state only (persistence boundary). Scene storage isn't used: macOS turns scene restoration
@@ -103,9 +105,21 @@ public final class RootViewModel {
         handlers[action]?.title ?? action.title
     }
 
-    /// Runs `action` if it is enabled; otherwise does nothing.
+    /// Adds something that, while it returns `true`, holds the main window: an action that would show something
+    /// there (`ShellAction.showsWindow`) then does nothing, so it can't interrupt a sheet or throw away what was
+    /// typed in it (spec timeline D21, command-palette D1).
+    public func addWindowHold(_ isHolding: @escaping @MainActor () -> Bool) {
+        holds.append(isHolding)
+    }
+
+    /// Whether anything holds the main window now.
+    public var isWindowHeld: Bool { holds.contains { $0() } }
+
+    /// Runs `action` if it is enabled and, when it would show something in the window, nothing holds the window;
+    /// otherwise does nothing.
     public func perform(_ action: ShellAction) {
         guard let handler = handlers[action], handler.isEnabled else { return }
+        guard !(action.showsWindow && isWindowHeld) else { return }
         handler.perform()
     }
 }

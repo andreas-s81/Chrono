@@ -24,7 +24,8 @@ private struct CommandsHarness {
         base = try await ServiceHarness()
         let lunch = self.lunch
         commands = AutomationCommands(
-            stores: base.stores.stores, timer: base.service, time: base.clock, askAboutLunch: { lunch.ask($0) })
+            stores: base.stores.stores, timer: base.service, time: base.clock, builtInTitle: "Work",
+            askAboutLunch: { lunch.ask($0) })
     }
 
     var session: ActiveSession? {
@@ -48,13 +49,17 @@ struct AutomationCommandsTests {
         #expect(session.tagIDs == [harness.base.tag.id])
     }
 
-    @Test("Start without a title starts an untitled session now")
+    @Test("Start without a title starts now with the default title: the one set, else the built-in one (D24)")
     func startUntitled() async throws {
         let harness = try await CommandsHarness()
         _ = try await harness.commands.run(.start(title: nil, tags: []))
         let session = try #require(try await harness.session)
-        #expect(session.title.isEmpty)
+        #expect(session.title == "Work")
         #expect(session.firstStartedAt == at(0))
+
+        try await ScheduleRepository.save(settings { $0.defaultTitle = "Admin" }, to: harness.base.stores.settings)
+        _ = try await harness.commands.run(.start(title: "  ", tags: []))
+        #expect(try await harness.session?.title == "Admin")
     }
 
     @Test("An unknown or archived tag changes nothing")
@@ -76,7 +81,7 @@ struct AutomationCommandsTests {
     func switches() async throws {
         let harness = try await CommandsHarness()
         _ = try await harness.commands.run(.start(title: "First", tags: []))
-        harness.base.clock.set(at(45))
+        harness.base.clock.now = at(45)
         _ = try await harness.commands.run(.start(title: "Second", tags: []))
         #expect(try await harness.base.entries().map(\.title) == ["First"])
         #expect(try await harness.session?.title == "Second")
@@ -86,7 +91,7 @@ struct AutomationCommandsTests {
     func switchAsksAboutLunch() async throws {
         let harness = try await CommandsHarness()
         _ = try await harness.commands.run(.start(title: "Long", tags: []))
-        harness.base.clock.set(at(6 * 60))
+        harness.base.clock.now = at(6 * 60)
         let outcome = try await harness.commands.run(.start(title: "Next", tags: []))
         #expect(outcome == .askedAboutLunch(endingAt: nil))
         #expect(harness.lunch.questions == [nil])
@@ -98,12 +103,12 @@ struct AutomationCommandsTests {
     func stop() async throws {
         let harness = try await CommandsHarness()
         _ = try await harness.commands.run(.start(title: "Work", tags: []))
-        harness.base.clock.set(at(30))
+        harness.base.clock.now = at(30)
         #expect(try await harness.commands.run(.stop) == .done(nil))
         #expect(try await harness.base.entries().map(\.activeDuration) == [.minutes(30)])
 
         _ = try await harness.commands.run(.start(title: "Blip", tags: []))
-        harness.base.clock.set(at(30.5))
+        harness.base.clock.now = at(30.5)
         #expect(try await harness.commands.run(.stop) == .done(nil))
         #expect(try await harness.session == nil)
         #expect(try await harness.base.entries().count == 1)
@@ -113,7 +118,7 @@ struct AutomationCommandsTests {
     func stopAsksAboutLunch() async throws {
         let harness = try await CommandsHarness()
         _ = try await harness.commands.run(.start(title: "Long", tags: []))
-        harness.base.clock.set(at(6 * 60))
+        harness.base.clock.now = at(6 * 60)
         #expect(try await harness.commands.run(.stop) == .askedAboutLunch(endingAt: nil))
         #expect(try await harness.session != nil)
     }
@@ -122,13 +127,13 @@ struct AutomationCommandsTests {
     func stopEndingEarlier() async throws {
         let harness = try await CommandsHarness()
         let started = try await harness.base.service.start(SessionDraft(title: "Work"))
-        harness.base.clock.set(at(20 * 60))
+        harness.base.clock.now = at(20 * 60)
         let short = try await harness.commands.stop(endingAt: at(4 * 60), expecting: started.firstStartedAt)
         #expect(short == .done(nil))
         #expect(try await harness.base.entries().map(\.endedAt) == [at(4 * 60)])
 
         let next = try await harness.base.service.start(SessionDraft(title: "Long"))
-        harness.base.clock.set(at(40 * 60))
+        harness.base.clock.now = at(40 * 60)
         let end = at(20 * 60 + 6 * 60)
         let long = try await harness.commands.stop(endingAt: end, expecting: next.firstStartedAt)
         #expect(long == .askedAboutLunch(endingAt: end))
@@ -150,10 +155,10 @@ struct AutomationCommandsTests {
         let harness = try await CommandsHarness()
         await #expect(throws: AutomationError.timer(.noActiveSession)) { try await harness.commands.run(.pause) }
         _ = try await harness.commands.run(.start(title: "Work", tags: []))
-        harness.base.clock.set(at(10))
+        harness.base.clock.now = at(10)
         #expect(try await harness.commands.run(.pause) == .done(try await harness.session))
         #expect(try await harness.session?.isRunning == false)
-        harness.base.clock.set(at(20))
+        harness.base.clock.now = at(20)
         _ = try await harness.commands.run(.resume)
         #expect(try await harness.session?.isRunning == true)
         _ = try await harness.commands.run(.toggle)
@@ -165,9 +170,9 @@ struct AutomationCommandsTests {
         let harness = try await CommandsHarness()
         #expect(try await harness.commands.summary() == nil)
         _ = try await harness.commands.run(.start(title: "Review", tags: [TagReference("deepwork")]))
-        harness.base.clock.set(at(30))
+        harness.base.clock.now = at(30)
         _ = try await harness.commands.run(.pause)
-        harness.base.clock.set(at(50))
+        harness.base.clock.now = at(50)
         let summary = try await harness.commands.summary()
         #expect(
             summary == SessionSummary(title: "Review", tagNames: ["deepwork"], active: .minutes(30), isRunning: false))
@@ -188,7 +193,7 @@ struct AutomationCommandsTests {
     func idleStop() async throws {
         let harness = try await CommandsHarness()
         let started = try await harness.base.service.start(SessionDraft(title: "Work"))
-        harness.base.clock.set(at(22 * 60))
+        harness.base.clock.now = at(22 * 60)
         await harness.commands.stopAtIdle(at(4 * 60), expecting: started.firstStartedAt)
         #expect(try await harness.base.entries().map(\.endedAt) == [at(4 * 60)])
         #expect(try await harness.session == nil)
