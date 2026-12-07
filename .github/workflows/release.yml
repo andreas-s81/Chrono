@@ -33,7 +33,9 @@ jobs:
           echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
 
       - run: make bootstrap
-      - run: make test-unit
+      # As in CI: one test at a time, and a hung run stops after 8 minutes and prints where it hangs. A plain
+      # `make test-unit` hung on the hosted runner until the job's 45 minutes ran out (v0.3.0).
+      - run: scripts/test-unit-ci.sh
 
       - name: Build the Release app with the tag's version
         env:
