@@ -54,9 +54,8 @@ struct ScheduleScreenViewModelTests {
         #expect(!model.canSave)
         #expect(harness.reminders.requestCount == 1)
         #expect(model.authorization == .authorized)
-        #expect(harness.allowed.count == 1)
         await model.refreshAuthorization()
-        #expect(harness.allowed.count == 1)
+        #expect(harness.reminders.requestCount == 1)
         #expect(harness.source.requests.isEmpty)
 
         model.resetDefaults()

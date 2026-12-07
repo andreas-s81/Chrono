@@ -1,5 +1,6 @@
 import ChronoCore
 import Foundation
+import Synchronization
 import Testing
 
 private struct Rig {
@@ -12,13 +13,16 @@ private struct Rig {
     /// The idle loop takes a turn only when the test steps it, so the clock and the idle time it reads always agree.
     let pace = ManualSleep()
     let timer: TimerService
+    let access: NotificationAccess
     let automation: ScheduleAutomation
 
-    init() {
+    init(stopHandler: (any IdleStopHandler)? = nil) {
         timer = TimerService(activeSession: stores.activeSession, time: time)
+        access = NotificationAccess(center: reminders)
         automation = ScheduleAutomation(
             stores: stores, timer: timer, reminders: reminders, idle: idle,
             sync: HolidaySync(source: source, stores: stores, time: time, calendar: berlin), days: days, time: time,
+            calendar: berlin, access: access, stopHandler: stopHandler,
             sleep: { [pace] in try await pace.sleep(for: $0) })
     }
 
@@ -102,17 +106,20 @@ struct ScheduleAutomationReminderTests {
         await eventually { await !rig.automation.isPolling }
     }
 
-    @Test("Replanning sends the plan again, for a permission that just arrived")
+    @Test("Permission given anywhere, in a card or in System Settings, sends the plan again (automation D4)")
     func replan() async throws {
         let rig = Rig()
+        rig.reminders.setAuthorization(.denied)
+        await rig.access.refresh()
         let running = try await rig.started()
         defer { running.cancel() }
         await eventually { !rig.reminders.planned.isEmpty }
         let count = rig.reminders.replaceCount
 
-        await rig.automation.replan()
+        rig.reminders.setAuthorization(.authorized)
+        await rig.access.refresh()
 
-        #expect(rig.reminders.replaceCount == count + 1)
+        await eventually { rig.reminders.replaceCount == count + 1 }
     }
 
     @Test("Nothing polls without a running session (criterion 12)")
@@ -351,6 +358,82 @@ struct ScheduleAutomationIdleTests {
         await rig.polled()
 
         #expect(rig.reminders.shownPrompts.isEmpty)
+    }
+}
+
+/// Records the overnight Stops it is asked for.
+private final class StopRecorder: IdleStopHandler {
+    private let stops = Mutex<[(end: Date, session: Date)]>([])
+    var calls: [(end: Date, session: Date)] { stops.withLock { $0 } }
+
+    func stopAtIdle(_ end: Date, expecting: Date) async {
+        stops.withLock { $0.append((end, expecting)) }
+    }
+}
+
+@Suite("ScheduleAutomation: the overnight Stop (spec automation D6)", .timeLimit(.minutes(1)))
+struct ScheduleAutomationOvernightTests {
+    @Test("Away from 18:30 offers Stop, and Stop ends the session when you left")
+    func evening() async throws {
+        let stops = StopRecorder()
+        let rig = Rig(stopHandler: stops)
+        let running = try await rig.started()
+        defer { running.cancel() }
+        await rig.away(from: monday(18, 30), now: monday(19))
+        await rig.back(at: monday(19, 30))
+        let question = try #require(await rig.question())
+        #expect(question.offersStop)
+        #expect(question.choices.first == .stop)
+        await rig.automation.answer(IdleAnswer(promptID: question.id, choice: .stop))
+        #expect(stops.calls.map(\.end) == [monday(18, 30)])
+        #expect(stops.calls.map(\.session) == [monday(9)])
+    }
+
+    @Test("A sleep across midnight offers Stop")
+    func overnight() async throws {
+        let rig = Rig(stopHandler: StopRecorder())
+        let running = try await rig.started()
+        defer { running.cancel() }
+        rig.time.now = monday(16)
+        rig.idle.send(.willSleep(monday(16)))
+        let morning = try #require(berlin.date(byAdding: .day, value: 1, to: monday(7)))
+        rig.time.now = morning
+        await rig.woke(at: morning)
+        #expect(try #require(await rig.question()).offersStop)
+    }
+
+    @Test("Away during the day, or without a handler, Stop isn't offered and a Stop answer does nothing")
+    func daytime() async throws {
+        let stops = StopRecorder()
+        let rig = Rig(stopHandler: stops)
+        let running = try await rig.started()
+        defer { running.cancel() }
+        await rig.awayAndBack()
+        let question = try #require(await rig.question())
+        #expect(!question.offersStop)
+        #expect(question.choices == [.keep, .removeIdle, .split])
+        await rig.automation.answer(IdleAnswer(promptID: question.id, choice: .stop))
+        #expect(stops.calls.isEmpty)
+
+        let bare = Rig()
+        let bareRunning = try await bare.started()
+        defer { bareRunning.cancel() }
+        await bare.away(from: monday(18, 30), now: monday(19))
+        await bare.back(at: monday(19, 30))
+        #expect(try #require(await bare.question()).offersStop == false)
+    }
+
+    @Test(
+        "The rule: after the window's end plus 30 min, or across midnight",
+        arguments: [
+            (17, 59, 19, false), (18, 0, 19, true), (11, 0, 12, false),
+        ])
+    func rule(hour: Int, minute: Int, endHour: Int, offers: Bool) {
+        let period = IdlePeriod(start: monday(hour, minute), end: monday(endHour))
+        let window = ScheduleDefaults.settings.coreWindow
+        #expect(IdleRules.offersStop(period, window: window, calendar: berlin) == offers)
+        let tuesday = berlin.date(byAdding: .day, value: 1, to: monday(1)) ?? .distantFuture
+        #expect(IdleRules.offersStop(IdlePeriod(start: monday(11), end: tuesday), window: window, calendar: berlin))
     }
 }
 

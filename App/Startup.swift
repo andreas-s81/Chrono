@@ -64,8 +64,14 @@ enum Startup {
         let tags = TagsDependencies(
             context: .init(stores: stores, timer: timer, days: days, time: time, calendar: calendar), defaults: defaults
         )
+        let menuBar = MenuBarModule(
+            dependencies: MenuBarSources(
+                stores: stores, timer: timer, time: time, days: days, calendar: calendar, shell: shell),
+            usesFakes: configuration.usesInMemoryStore, opensPanelAtLaunch: configuration.opensMenuBarPanel)
+        // Before the schedule module, whose idle question can stop a session through it (spec automation D6).
+        let commands = AutomationWiring.commands(stores: stores, timer: timer, time: time, menuBar: menuBar)
         let schedule = ScheduleWiring(
-            stores: stores, timer: timer, time: time, days: days, calendar: calendar,
+            stores: stores, timer: timer, time: time, days: days, calendar: calendar, stopHandler: commands,
             usesFakes: configuration.usesInMemoryStore
         ).make()
         let tracker = TrackerWiring(stores: stores, timer: timer, time: time, days: days, calendar: calendar)
@@ -80,14 +86,13 @@ enum Startup {
         let analytics = AnalyticsWiring.make(stores: stores, days: days, time: time, calendar: calendar)
         let portability = PortabilityWiring.make(
             database: database, stores: stores, time: time, calendar: calendar, folders: folders, notice: notice)
-        let menuBar = MenuBarModule(
-            dependencies: MenuBarSources(
-                stores: stores, timer: timer, time: time, days: days, calendar: calendar, shell: shell),
-            usesFakes: configuration.usesInMemoryStore, opensPanelAtLaunch: configuration.opensMenuBarPanel)
+        let automation = AutomationWiring(
+            stores: stores, time: time, days: days, calendar: calendar, schedule: schedule
+        ).make(commands: commands)
         return AppDependencies(
             database: database, stores: stores, time: time, shell: shell, timer: timer, tags: tags,
             schedule: schedule, tracker: tracker, timeline: timeline, analytics: analytics,
-            menuBar: menuBar, portability: portability, palette: palette)
+            menuBar: menuBar, portability: portability, palette: palette, automation: automation)
     }
 
     /// The window and menu state, shared by `RootView` and `ShellCommands`. `nil` when startup failed, which
@@ -139,6 +144,7 @@ struct AppDependencies {
     let menuBar: MenuBarModule
     let portability: PortabilityDependencies
     let palette: CommandPaletteViewModel
+    let automation: AutomationDependencies
 }
 
 /// The tags module's view models. One instance each, so their state survives the views being redrawn.

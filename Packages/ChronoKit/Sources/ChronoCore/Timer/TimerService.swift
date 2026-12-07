@@ -79,15 +79,24 @@ public actor TimerService {
         return try await save(moved)
     }
 
-    /// Turns the session into an entry with `deduction` taken off (the lunch rule) and clears it.
-    public func commit(deducting deduction: Duration = .zero, expecting: Date? = nil) async throws(TimerError)
-        -> TimeEntry
-    {
+    /// Turns the session into an entry with `deduction` taken off (the lunch rule) and clears it. With `end`, the entry
+    /// ends then instead of now (`TimerRules.ended`; spec automation D6).
+    public func commit(
+        endingAt end: Date? = nil, deducting deduction: Duration = .zero, expecting: Date? = nil
+    ) async throws(TimerError) -> TimeEntry {
         await turn()
         defer { endTurn() }
         let session = try await current(expecting: expecting)
-        let entry = try validated(try TimerRules.entry(of: session, at: time.now, deducting: deduction))
+        let now = time.now
+        let made =
+            if let end {
+                try TimerRules.entry(of: session, endingAt: end, at: now, deducting: deduction)
+            } else {
+                try TimerRules.entry(of: session, at: now, deducting: deduction)
+            }
+        let entry = try validated(made)
         try await persisting { try await store.commit(entry) }
+        if let end { logger.notice("Ended the session at \(end, privacy: .public)") }
         log(committed: entry)
         return entry
     }

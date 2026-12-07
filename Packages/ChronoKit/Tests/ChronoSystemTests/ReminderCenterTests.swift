@@ -8,7 +8,7 @@ import UserNotifications
 @testable import ChronoSystem
 
 /// What a request carried; the request itself isn't `Sendable`.
-private struct Recorded: Sendable {
+struct Recorded: Sendable {
     let identifier: String
     let title: String
     let body: String
@@ -17,7 +17,7 @@ private struct Recorded: Sendable {
 }
 
 /// A notification system in memory.
-private final class RecordingClient: NotificationClient {
+final class RecordingClient: NotificationClient {
     struct State {
         var authorization = ReminderAuthorization.authorized
         var requests: [Recorded] = []
@@ -141,9 +141,13 @@ struct ReminderCenterTests {
         #expect(choice(UNNotificationDismissActionIdentifier) == .keep)
         #expect(choice(UNNotificationDefaultActionIdentifier) == nil)
         #expect(ReminderID.answer(actionIdentifier: ReminderID.keep, requestIdentifier: "chrono.break.1") == nil)
-        let category = ReminderID.category(wording: wording)
-        #expect(category.actions.map(\.title) == ["keep", "removeIdle", "split"])
-        #expect(category.options.contains(.customDismissAction))
+        let categories = ReminderID.categories(wording: wording)
+        #expect(categories.map(\.identifier) == [ReminderID.idleCategory, ReminderID.overnightCategory])
+        #expect(
+            categories.map { $0.actions.map(\.title) } == [
+                ["keep", "removeIdle", "split"], ["stop", "keep", "removeIdle", "split"],
+            ])
+        #expect(categories.allSatisfy { $0.options.contains(.customDismissAction) })
     }
 
     @Test("Answers reach every listener until it stops")

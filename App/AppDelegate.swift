@@ -7,7 +7,14 @@ import os
 /// The menu-bar status item is created here, once the app has finished launching.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let startup = Startup.open(AppConfiguration(arguments: AppDelegate.launchArguments))
+    private let configuration: AppConfiguration
+    let startup: Startup
+
+    override init() {
+        configuration = AppConfiguration(arguments: Self.launchArguments)
+        startup = Startup.open(configuration)
+        super.init()
+    }
 
     /// The test options (`-ChronoInMemoryStore` and the ones that need it) only count in a Debug build, which is what
     /// the UI tests run. A Release build ignores them, so a stray argument can never start a session whose writes
@@ -28,6 +35,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         dependencies.menuBar.install()
         let scheduler = dependencies.portability.scheduler
         backups = Task { await scheduler.run() }
+        // For UI tests, which cannot open a custom scheme (the configuration only allows it in memory).
+        if let url = configuration.openURL { open([url], with: dependencies) }
+    }
+
+    /// Notifications may have been allowed or turned off in System Settings meanwhile: read the permission again, so
+    /// the reminders, the nudges and both cards follow (spec automation D4).
+    func applicationDidBecomeActive(_ notification: Notification) {
+        guard case .ready(let dependencies) = startup else { return }
+        let access = dependencies.schedule.access
+        Task { await access.refresh() }
+    }
+
+    /// `chrono://` links (spec automation D10), one after the other in the order given.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard case .ready(let dependencies) = startup else { return }
+        open(urls, with: dependencies)
+    }
+
+    private func open(_ urls: [URL], with dependencies: AppDependencies) {
+        let links = dependencies.automation.links
+        Task {
+            for url in urls { await links.open(url) }
+        }
     }
 
     /// With "On Quit" chosen, the snapshot is made before Chrono quits (spec data-portability D12). It never

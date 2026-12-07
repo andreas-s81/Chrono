@@ -32,18 +32,16 @@ struct ScheduleHarness {
     let reminders: FakeReminderCenter
     let time = ManualTimeSource(december(7))
     let sync: HolidaySync
+    let access: NotificationAccess
     let model: ScheduleScreenViewModel
-    /// How often the screen reported that notifications were just allowed.
-    let allowed = Counter()
 
     init(stores: Stores = InMemoryStores().stores, authorization: ReminderAuthorization = .notDetermined) {
         self.stores = stores
         reminders = FakeReminderCenter(authorization: authorization)
         sync = HolidaySync(source: source, stores: stores, time: time, calendar: scheduleCalendar)
-        let allowed = allowed
+        access = NotificationAccess(center: reminders)
         model = ScheduleScreenViewModel(
-            stores: stores, sync: sync, reminders: reminders, time: time, calendar: scheduleCalendar,
-            notificationsAllowed: { allowed.count += 1 })
+            stores: stores, sync: sync, access: access, time: time, calendar: scheduleCalendar)
     }
 
     var storedSettings: ScheduleSettings? {

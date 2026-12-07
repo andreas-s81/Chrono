@@ -10,7 +10,7 @@ extension ScheduleScreenViewModel {
         return ScheduleScreenViewModel(
             stores: stores,
             sync: HolidaySync(source: FakeHolidaySource(), stores: stores, time: time, calendar: calendar),
-            reminders: FakeReminderCenter(), time: time, calendar: calendar)
+            access: NotificationAccess(center: FakeReminderCenter()), time: time, calendar: calendar)
     }
 }
 

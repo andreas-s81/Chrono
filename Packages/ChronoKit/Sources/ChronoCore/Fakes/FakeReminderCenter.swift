@@ -64,6 +64,11 @@ public final class FakeReminderCenter: ReminderCenter {
     /// How many answer streams were opened.
     public var listenerCount: Int { state.withLock(\.listeners.count) }
 
+    /// Acts as if the user changed the permission in System Settings.
+    public func setAuthorization(_ authorization: ReminderAuthorization) {
+        state.withLock { $0.authorization = authorization }
+    }
+
     /// Acts as if the user chose on the notification.
     public func send(_ answer: IdleAnswer) {
         for listener in state.withLock(\.listeners) { listener.yield(answer) }

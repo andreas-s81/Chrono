@@ -15,6 +15,7 @@ public enum LogCategory: String, CaseIterable, Sendable {
     case timeline
     case analytics
     case portability = "data-portability"
+    case automation
 
     /// The bundle identifier, which `/usr/bin/log show --predicate 'subsystem == "local.chrono.Chrono"'` filters on.
     public static let subsystem = "local.chrono.Chrono"

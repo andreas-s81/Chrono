@@ -1,6 +1,6 @@
 # Spec: automation
 
-Status: approved; not planned or built.
+Status: implemented; the UI flows pass. See "Unverified" for what they cannot reach.
 
 Module id: `automation` (capability map row 14). Depends on: `timer-core`, `schedule`, `tags`, `menu-bar`. Inherits `SPEC-foundation.md`; only differences and additions are written here.
 
@@ -29,9 +29,9 @@ You decided D1 (a new module), D3 (the morning Start begins an untitled session 
 | D1 | Where it lives | A new module, `automation`. `schedule` keeps its reminders and idle prompt; this module adds its nudges beside them and changes the idle prompt only as D6 says. |
 | D2 | Morning nudge: when | When the screen is unlocked or the Mac or display wakes (`com.apple.screenIsUnlocked`, `NSWorkspace.didWakeNotification`, `screensDidWakeNotification`), or when Chrono launches, and **all** of these hold: today is a workday (`DailyTargetService.status(on:)` has a target above zero: not a holiday, not a day off); no session exists; nothing is logged today; the time is between core-window start − `MorningNudge.earlyLead` (1 h) and core-window end; no morning nudge was shown today. "Shown today" is stored as a day key so it survives a relaunch. |
 | D3 | Morning nudge: content | "Good morning. Start tracking?" with **Start** and **Not Today**. **Start** starts an untitled session at the moment you press it (`TimerService.start(SessionDraft())`); you name and tag it later in the tracker or the panel. **Not Today** marks the day as nudged. Dismissing does nothing more: it stays marked as shown. A session started any other way withdraws the notification. |
-| D4 | Notification permission | The same as schedule D14: asked when you turn a nudge on in the card (D13), never at launch. Denied: the card shows schedule's "Notifications are off" row. Nothing falls back to an in-app alert: a nudge seen only when Chrono is already in front has no point. |
+| D4 | Notification permission | One permission for the whole app, schedule D14's `NotificationAccess`: asked when you turn a nudge on in the card (D13), never at launch. Given here, on the schedule card or in System Settings, it reaches both cards, the break reminders and the nudges. Denied: the card shows schedule's "Notifications are off" row. Nothing falls back to an in-app alert: a nudge seen only when Chrono is already in front has no point. |
 | D5 | Evening nudge | While a session **runs** (not paused), a notification is scheduled ahead (`UNNotificationRequest` with a time-interval trigger, as schedule D13 does) for today's core-window end + `EveningNudge.grace` (30 min): "Still tracking 'Title' (8h 12m). Stop now?" with **Stop** and **Keep Running**. It is planned again on every session change and settings save, removed when no session runs, and shown at most once per session per day: **Keep Running** or a dismissal stops further evening nudges for that session today. It fires on every day, workday or not: a timer running into the evening is the case either way. A session started after that point gets no evening nudge that day. |
-| D6 **!** | Overnight stop (changes schedule D11) | When the idle prompt's away time **starts after today's core-window end + grace (D5) or crosses midnight**, the prompt offers a fourth answer, **Stop at 18:30**: the session is logged as ending when you left (`TimerService.commit(endingAt:)`, below), and nothing runs afterwards; a lunch proposal asks first, as D7 says. In that case it is the notification's default action and the main-window alert's default button. The other three answers stay. All other idle prompts are as they are. Governed by schedule's master switch (D6), not by the card, because it is part of the idle prompt. |
+| D6 **!** | Overnight stop (changes schedule D11) | When the idle prompt's away time **starts after today's core-window end + grace (D5) or crosses midnight**, the prompt offers a fourth answer, **Stop at 18:30**: the session is logged as ending when you left (`TimerService.commit(endingAt:)`, below), and nothing runs afterwards; a lunch proposal asks first, as D7 says. In that case it comes first: on the notification as **Stop When I Left** (a notification's action titles are registered once, so they can't name the time) and as the main-window alert's default button, **Stop at 18:30**. The other three answers stay. All other idle prompts are as they are. Governed by schedule's master switch (D6), not by the card, because it is part of the idle prompt. |
 | D7 **!** | Stopping from outside (lunch and too short) | **Stop** from a nudge, an intent or a URL logs the session. If it is shorter than `minimumCommittable` it is discarded, as timer-core D2's switch already does. If schedule's lunch rule proposes a deduction, nothing is logged from outside: Chrono opens the menu-bar panel with tracker D8's question, because map interpretation 14 says the deduction never applies silently. An intent then returns "Chrono is asking about the lunch deduction". |
 | D8 | App Intents | `StartTimerIntent` (optional title, optional tag as a `TagEntity`), `StopTimerIntent`, `PauseTimerIntent`, `ResumeTimerIntent`, `ToggleTimerIntent` and `CurrentSessionIntent` (returns title, tag names, active time and state, so a shortcut can branch on it). None opens a window (`openAppWhenRun = false`). `TagEntity` lists tags that are not archived, found by name or short code. An `AppShortcutsProvider` adds the phrases "Start tracking in Chrono", "Stop tracking in Chrono" and "Pause Chrono". Errors are `TimerError` and the intent errors of D10, as localized messages. |
 | D9 **!** | Where the intent types live | The `AppIntent` structs are in `App/Intents/`: they declare parameters and call `AutomationCommands` (ChronoCore), with no logic of their own, so `App/` stays wiring (foundation). Metadata extraction is reliable for the app target; a package target would need `AppIntentsPackage`. The intents get `AutomationCommands` through `AppDependencyManager`, which the composition root fills once at launch. This is Apple's injection point for intents, not a singleton of Chrono's own: the rule against singletons holds for Chrono's code. |
@@ -45,23 +45,24 @@ You decided D1 (a new module), D3 (the morning Start begins an untitled session 
 ## Design
 
 **`ChronoCore/Automation`** (pure, plus two actors):
-- `AutomationCommand`: `.start(title: String?, tags: [TagReference])`, `.stop`, `.pause`, `.resume`, `.toggle`.
-- `AutomationURL.parse(_ url: URL) -> Result<AutomationCommand, AutomationURLError>` (D10).
-- `AutomationCommands` (`actor`): runs a command against `TimerService`, `TagStore` and the lunch rule; returns `.done(ActiveSession?)`, `.askedAboutLunch` or throws (D7, D11). It is the only way intents, URLs and nudge actions touch the timer.
-- `MorningNudgeRules.shouldNudge(at:, status:, session:, loggedToday:, lastNudged:, window:)` (D2).
-- `EveningNudgePlanner.plan(session:, settings:, dismissedFor:, now:) -> PlannedNudge?` (D5).
-- `NudgeSettings`, `NudgeID`, `MorningNudge`, `EveningNudge` (constants, NFR MN2/MN4).
-- `NudgeAutomation` (`actor`): started once by the composition root. It observes the session, the settings, `NudgeSettings` and `SessionEventSource`, decides and plans the nudges, and turns their answers into `AutomationCommands` calls.
-- Protocols with fakes: `SessionEventSource` (`unlocks() -> AsyncStream<Date>`, covering unlock, wake and launch) and `NudgeCenter` (show or withdraw the morning nudge, replace the planned evening nudge, post a URL error, `answers() -> AsyncStream<NudgeAnswer>`).
+- `AutomationCommand`: `.start(title: String?, tags: [TagReference])`, `.stop`, `.pause`, `.resume`, `.toggle`. `TagReference` matches a name or short code, ignoring case.
+- `AutomationURL.parse(_ url: URL) -> Result<AutomationCommand, AutomationURLError>` and `url(for:)`, its inverse (D10).
+- `AutomationCommands` (`actor`): runs a command against `TimerService`, `TagStore` and the lunch rule; returns `.done(ActiveSession?)`, `.askedAboutLunch(endingAt:)` or throws `AutomationError` (D7, D11). `stop(endingAt:expecting:)` for nudges and the overnight Stop; `summary()` and `startableTags()` for the intents. It is the only way intents, URLs and nudge actions touch the timer, and it implements `IdleStopHandler`.
+- `AutomationLinks`: opens a URL, or reports why not through `NudgeCenter.reportRefused` (D10).
+- `MorningNudgeRules.shouldNudge(_ state: MorningNudgeState, calendar:)` (D2).
+- `EveningNudgePlanner.plan(session:, window:, isEnabled:, dismissed:, now:, calendar:) -> PlannedNudge?` (D5).
+- `NudgeSettings` (with `load(from:)`), `MorningNudge.earlyLead`, `EveningNudge.grace`, the setting keys `automation.nudges` and `automation.morningNudgeShown` (NFR MN2/MN4).
+- `NudgeAutomation` (`actor`): started once by the composition root. It observes the session, the schedule, `NudgeSettings`, `SessionEventSource`, day changes and `NotificationAccess` (D4); checks the morning nudge once at start (a launch counts as a return) and on every return; plans the evening nudge; and turns answers into `AutomationCommands` calls.
+- Protocols with fakes: `SessionEventSource` (`returns() -> AsyncStream<Date>`: unlock, wake and display wake; `ManualSessionEventSource`) and `NudgeCenter` (show or withdraw the morning nudge, replace the planned evening nudge, report a refused command, `answers() -> AsyncStream<NudgeAnswer>`; `FakeNudgeCenter`). `NudgeWording` carries the words from ChronoFeatures.
 
-**`ChronoSystem`**: `WorkspaceSessionEventSource` (distributed and workspace notifications); `UserNotificationNudgeCenter` (categories and actions; responses are routed to it as D14 says).
+**`ChronoSystem`**: `WorkspaceSessionEventSource` (distributed and workspace notifications); `UserNotificationNudgeCenter` and `NudgeID` (categories, actions, identifiers; responses are routed to it as D14 says, through `UserNotificationReminderCenter.route(to:)`).
 
-**`ChronoFeatures/Automation`**: `NudgesCardViewModel` (loads and saves `NudgeSettings`, asks for permission, shows its state) and `NudgesCard`.
+**`ChronoFeatures/Automation`**: `NudgesCardViewModel` (loads and saves `NudgeSettings`, asks for permission through `NotificationAccess` and follows it), `NudgesCard`, and `AutomationNotifications` (the wording, and what intents say).
 
-**`App/`**: `Intents/` (D8, D9), `AutomationWiring` (builds the actors, fills `AppDependencyManager`, starts `NudgeAutomation`), URL handling in `AppDelegate` (D10, D15), and `CFBundleURLTypes` for `chrono` through an `info:` section in `project.yml`, merged with the generated Info.plist.
+**`App/`**: `Intents/` (`IntentContext`, `TagEntity`, the six intents, `SessionEntity`, `ChronoShortcuts`; D8, D9), `AutomationWiring` (builds the commands before the schedule module, fills `AppDependencyManager`, starts `NudgeAutomation`), URL handling and the permission refresh on activation in `AppDelegate` (D4, D10, D15), and `App/Info.plist` with `CFBundleURLTypes` for `chrono`, set as `INFOPLIST_FILE` in `project.yml` and merged with the generated keys.
 
 **Changes to other modules:**
-- `timer-core`: `TimerService.commit(endingAt:expecting:)` with `TimerRules`' matching rule: the entry ends at the given time, which must lie between the session's start and now. A pause wholly after it is dropped and one crossing it is clipped. Shorter than `minimumCommittable`: `.tooShort` (D6).
+- `timer-core`: `TimerService.commit(endingAt:deducting:expecting:)` with `TimerRules.ended`: the entry ends at the given time, which must lie between the session's start and now. A pause wholly after it is dropped and one crossing it is clipped. Shorter than `minimumCommittable`: `.tooShort` (D6).
 - `schedule`: D11 gains D6's fourth answer (`IdleChoice.stop`, `IdlePrompt.offersStop`, a second notification category with four actions). `ScheduleAutomation` hands a Stop answer to an injected `IdleStopHandler` (a protocol in `ChronoCore/Schedule`, implemented by `AutomationCommands`), so `schedule` does not depend on `automation`; D5's "nothing in V1 enforces it" becomes "`automation` uses it for its nudges".
 - `menu-bar` and `tracker`: `TimerControlsViewModel.requestLog(endingAt:)`, and a call on the menu-bar module that opens the panel with that question, for D7.
 
@@ -74,14 +75,15 @@ You decided D1 (a new module), D3 (the morning Start begins an untitled session 
 | Store contract | none (only a setting) |
 | View models | card load, toggle, save, permission denied, unreadable setting |
 | Rendering | the card in both themes; with notifications off |
-| UI flow | `AutomationFlowTests`: `-ChronoOpenURL chrono://start?title=Review` → the tracker shows "Review" running; `chrono://stop` → it is in today's log; the card toggles; `performAccessibilityAudit()` |
+| UI flow | `AutomationFlowTests`: `-ChronoOpenURL chrono://start?title=Review` → the tracker shows "Review" running; with a seeded session, `chrono://stop` → it is in today's log; a Nudges switch applies without Save; accessibility audits |
 | By hand | see "Unverified" |
 
-**Unverified** (to check by hand):
-1. The intents appear in Shortcuts and Spotlight for an ad-hoc-signed build in `/Applications`, and a Focus automation runs them without opening a window.
-2. The sandboxed app receives `com.apple.screenIsUnlocked`.
+**Unverified** (to check by hand), most important first:
+1. The intents appear in Shortcuts and Spotlight for an ad-hoc-signed build in `/Applications`, and a Focus automation runs them without opening a window. Checked so far: the build's `Metadata.appintents` lists all six intents and the three App Shortcuts.
+2. The sandboxed app receives `com.apple.screenIsUnlocked`; without it, wake and display wake still trigger D2.
 3. The notification actions arrive while Chrono is in the background, including after a relaunch.
 4. The evening nudge arrives on time after the Mac slept through its trigger (it should be delivered on wake).
+5. `open chrono://start` while Chrono isn't running launches it and starts the session; a lunch question from a URL or intent opens the panel without bringing the main window forward.
 
 ## Success Criteria
 

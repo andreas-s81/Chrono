@@ -17,10 +17,18 @@ public struct IdlePeriod: Sendable, Equatable {
 public struct IdlePrompt: Sendable, Equatable, Identifiable {
     public let id: UUID
     public let period: IdlePeriod
+    /// The away time began after the evening or crossed midnight, so Stop is offered first (spec automation D6).
+    public let offersStop: Bool
 
-    public init(id: UUID = UUID(), period: IdlePeriod) {
+    public init(id: UUID = UUID(), period: IdlePeriod, offersStop: Bool = false) {
         self.id = id
         self.period = period
+        self.offersStop = offersStop
+    }
+
+    /// The answers offered, the first being the default.
+    public var choices: [IdleChoice] {
+        offersStop ? [.stop, .keep, .removeIdle, .split] : [.keep, .removeIdle, .split]
     }
 }
 
@@ -29,6 +37,8 @@ public enum IdleChoice: Sendable, Equatable, CaseIterable {
     case keep
     case removeIdle
     case split
+    /// Log the session ending when you left; only after a night away (spec automation D6).
+    case stop
 }
 
 /// A choice, and the prompt it answers.
@@ -51,6 +61,15 @@ public enum IdleRules {
 
     public static func shouldPrompt(idle: Duration, threshold: IdleThreshold) -> Bool {
         idle >= threshold.duration
+    }
+
+    /// Whether the prompt for `period` offers Stop (spec automation D6): the away time starts after the core
+    /// window's end plus the evening nudge's grace on that day, or crosses midnight.
+    public static func offersStop(_ period: IdlePeriod, window: CoreWindow, calendar: Calendar) -> Bool {
+        let day = DayKey(period.start, calendar: calendar)
+        if DayKey(period.end, calendar: calendar) != day { return true }
+        guard let end = window.end.date(on: day, calendar: calendar) else { return false }
+        return period.start >= end.addingTimeInterval(Double(EveningNudge.grace.wholeSeconds))
     }
 
     /// A second idle period before an answer covers both: from the first one's start.

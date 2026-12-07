@@ -7,25 +7,37 @@ import UserNotifications
 enum ReminderID {
     static let idlePrefix = "chrono.idle."
     static let idleCategory = "chrono.idle"
+    /// The question after a night away, with Stop first (spec automation D6).
+    static let overnightCategory = "chrono.idle.overnight"
     static let keep = "chrono.idle.keep"
     static let remove = "chrono.idle.remove"
     static let split = "chrono.idle.split"
+    static let stop = "chrono.idle.stop"
 
     static func action(for choice: IdleChoice) -> String {
         switch choice {
         case .keep: keep
         case .removeIdle: remove
         case .split: split
+        case .stop: stop
         }
     }
 
-    /// The idle question's actions. Dismissing it is reported too, and counts as Keep (D11).
-    static func category(wording: ReminderWording) -> UNNotificationCategory {
-        let actions = IdleChoice.allCases.map { choice in
-            UNNotificationAction(identifier: action(for: choice), title: wording.actionTitle(choice), options: [])
+    static func category(for prompt: IdlePrompt) -> String {
+        prompt.offersStop ? overnightCategory : idleCategory
+    }
+
+    /// The idle question's two sets of actions. Dismissing it is reported too, and counts as Keep (D11).
+    static func categories(wording: ReminderWording) -> [UNNotificationCategory] {
+        [(idleCategory, false), (overnightCategory, true)].map { identifier, offersStop in
+            let choices = IdlePrompt(period: IdlePeriod(start: .distantPast, end: .distantPast), offersStop: offersStop)
+                .choices
+            let actions = choices.map { choice in
+                UNNotificationAction(identifier: action(for: choice), title: wording.actionTitle(choice), options: [])
+            }
+            return UNNotificationCategory(
+                identifier: identifier, actions: actions, intentIdentifiers: [], options: [.customDismissAction])
         }
-        return UNNotificationCategory(
-            identifier: idleCategory, actions: actions, intentIdentifiers: [], options: [.customDismissAction])
     }
 
     /// What a response to a notification means; `nil` for anything but an answer to the idle question.
@@ -37,6 +49,7 @@ enum ReminderID {
             switch actionIdentifier {
             case remove: .removeIdle
             case split: .split
+            case stop: .stop
             case keep, UNNotificationDismissActionIdentifier: .keep
             default: nil  // a click on the notification itself: the window's alert asks
             }
@@ -50,6 +63,8 @@ public final class UserNotificationReminderCenter: NSObject, ReminderCenter {
     private let wording: ReminderWording
     private let time: any TimeSource
     private let listeners = Mutex<[UUID: AsyncStream<IdleAnswer>.Continuation]>([:])
+    /// Other centers whose responses arrive through this one, the only delegate (spec automation D14).
+    private let responders = Mutex<[any NotificationResponder]>([])
     private let logger = LogCategory.schedule.logger
 
     /// The app's reminder center. Call once, at launch: it takes over the notification delegate so answers given
@@ -59,7 +74,7 @@ public final class UserNotificationReminderCenter: NSObject, ReminderCenter {
             client: SystemNotificationClient(), wording: wording, time: time)
         let center = UNUserNotificationCenter.current()
         center.delegate = reminders
-        center.setNotificationCategories([ReminderID.category(wording: wording)])
+        center.setNotificationCategories(Set(ReminderID.categories(wording: wording)))
         return reminders
     }
 
@@ -100,7 +115,7 @@ public final class UserNotificationReminderCenter: NSObject, ReminderCenter {
         await client.removeDelivered(prefix: ReminderID.idlePrefix)
         await add(
             ReminderID.idlePrefix + prompt.id.uuidString, text: wording.idlePrompt(prompt), trigger: nil,
-            category: ReminderID.idleCategory)
+            category: ReminderID.category(for: prompt))
     }
 
     public func withdrawIdlePrompt() async {
@@ -117,6 +132,30 @@ public final class UserNotificationReminderCenter: NSObject, ReminderCenter {
             _ = self?.listeners.withLock { $0.removeValue(forKey: id) }
         }
         return stream
+    }
+
+    /// Passes responses that aren't the idle question's to `responder`.
+    func route(to responder: any NotificationResponder) {
+        responders.withLock { $0.append(responder) }
+    }
+
+    /// Registers `categories` beside the idle question's: `setNotificationCategories` replaces the whole set. Only
+    /// works inside the app bundle.
+    func registerCategories(adding categories: [UNNotificationCategory]) {
+        UNUserNotificationCenter.current().setNotificationCategories(
+            Set(ReminderID.categories(wording: wording) + categories))
+    }
+
+    /// Hands a response to the idle listeners, or else to the first responder that owns it.
+    func handle(actionIdentifier: String, requestIdentifier: String) {
+        if let answer = ReminderID.answer(actionIdentifier: actionIdentifier, requestIdentifier: requestIdentifier) {
+            deliver(answer)
+            return
+        }
+        for responder in responders.withLock({ $0 })
+        where responder.respond(actionIdentifier: actionIdentifier, requestIdentifier: requestIdentifier) {
+            return
+        }
     }
 
     /// Hands an answer to whoever listens.
@@ -144,10 +183,8 @@ extension UserNotificationReminderCenter: UNUserNotificationCenterDelegate {
     public nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
     ) async {
-        let answer = ReminderID.answer(
-            actionIdentifier: response.actionIdentifier,
-            requestIdentifier: response.notification.request.identifier)
-        if let answer { deliver(answer) }
+        handle(
+            actionIdentifier: response.actionIdentifier, requestIdentifier: response.notification.request.identifier)
     }
 
     /// Show reminders while Chrono is frontmost too; the idle question has the window's alert as well.

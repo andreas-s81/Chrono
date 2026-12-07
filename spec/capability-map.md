@@ -1,6 +1,6 @@
 # Capability Map: Chrono — V1
 
-Status: approved; modules 1–13 are built, module 14 (`automation`) is specified. Module ids are fixed for V1.
+Status: approved; all 14 modules are built. Module ids are fixed for V1.
 
 ## Design sources
 
@@ -63,7 +63,7 @@ foundation
   → automation
 ```
 
-Modules 1–13 are built.
+All 14 are built.
 
 Module specs are saved as `spec/SPEC-<module-id>.md`. Each one goes through specify → plan → tasks → implement, in the order above.
 

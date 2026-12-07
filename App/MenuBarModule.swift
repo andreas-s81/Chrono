@@ -62,6 +62,13 @@ final class MenuBarModule {
         if opensPanelAtLaunch { toggle.perform() }
     }
 
+    /// Opens the panel on the question about logging the session, ending at `end` or now: how a Stop from outside
+    /// asks about lunch (spec automation D7). The panel does not activate Chrono (D17).
+    func askToLog(endingAt end: Date?) async {
+        if item?.isOpen != true { item?.open() }
+        await controls.requestLog(endingAt: end)
+    }
+
     private func makeContent() -> NSViewController {
         let panel = MenuBarPanel(controls: controls, workTarget: workTarget, shortcut: shortcut, shell: shell) {
             [weak self] in

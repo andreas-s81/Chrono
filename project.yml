@@ -51,6 +51,8 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_ENTITLEMENTS: App/Chrono.entitlements
         GENERATE_INFOPLIST_FILE: YES
+        # The `chrono://` URL scheme (spec automation D10); Xcode merges the generated keys into it.
+        INFOPLIST_FILE: App/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: Chrono
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         INFOPLIST_KEY_NSHumanReadableCopyright: ""

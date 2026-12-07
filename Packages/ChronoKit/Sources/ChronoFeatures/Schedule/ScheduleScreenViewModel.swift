@@ -31,19 +31,16 @@ public final class ScheduleScreenViewModel {
     private var isTypingSeed = false
 
     private let stores: Stores
-    private let reminders: any ReminderCenter
+    private let access: NotificationAccess
     private let time: any TimeSource
-    private let notificationsAllowed: @MainActor () async -> Void
     let calendar: Calendar
 
-    /// `notificationsAllowed` runs when permission arrives, so the reminders planned without it are planned again.
+    /// `access` is the app's one notification permission, shared with the Nudges card and the automations.
     public init(
-        stores: Stores, sync: HolidaySync, reminders: any ReminderCenter, time: any TimeSource, calendar: Calendar,
-        notificationsAllowed: @escaping @MainActor () async -> Void = {}
+        stores: Stores, sync: HolidaySync, access: NotificationAccess, time: any TimeSource, calendar: Calendar
     ) {
-        self.notificationsAllowed = notificationsAllowed
         self.stores = stores
-        self.reminders = reminders
+        self.access = access
         self.time = time
         self.calendar = calendar
         holidays = HolidaysViewModel(stores: stores, sync: sync, time: time, calendar: calendar)
@@ -108,22 +105,23 @@ public final class ScheduleScreenViewModel {
     public func run() async {
         async let holidayStatus: Void = holidays.run()
         async let balance: Void = overtime.follow(today: DayKey(time.now, calendar: calendar))
+        async let permission: Void = followAccess()
         await refreshAuthorization()
         for await loaded in ScheduleRepository.observe(stores.settings) {
             apply(loaded)
         }
         await holidayStatus
         await balance
+        await permission
     }
 
     public func refreshAuthorization() async {
-        await setAuthorization(await reminders.authorization())
+        authorization = await access.refresh()
     }
 
-    private func setAuthorization(_ new: ReminderAuthorization) async {
-        let arrived = new == .authorized && authorization != .authorized
-        authorization = new
-        if arrived { await notificationsAllowed() }
+    /// Permission given or taken elsewhere: the Nudges card, or System Settings.
+    private func followAccess() async {
+        for await new in await access.updates() { authorization = new }
     }
 
     private func apply(_ loaded: LoadedSchedule) {
@@ -149,11 +147,7 @@ public final class ScheduleScreenViewModel {
         saved = settings
         isStoredUnreadable = false
         async let fetched: Void = fetchHolidays(of: settings.holidays.region?.countryCode)
-        if settings.automation.isEnabled {
-            await setAuthorization(await reminders.requestAuthorization())
-            let result = String(describing: authorization)
-            LogCategory.schedule.logger.notice("Notification permission: \(result, privacy: .public)")
-        }
+        if settings.automation.isEnabled { authorization = await access.request() }
         await fetched
     }
 

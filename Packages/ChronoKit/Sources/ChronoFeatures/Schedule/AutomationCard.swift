@@ -11,7 +11,7 @@ struct AutomationCard: View {
     @State private var isConfiguringLunch = false
 
     /// System Settings › Notifications.
-    private static let notificationSettings = "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
+    static let notificationSettings = "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
 
     var body: some View {
         ChronoCard {
