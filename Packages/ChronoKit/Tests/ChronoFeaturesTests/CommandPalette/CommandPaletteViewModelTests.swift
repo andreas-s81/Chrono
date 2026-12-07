@@ -115,8 +115,8 @@ struct CommandPaletteViewModelTests {
         #expect(ids(harness.model, .destinations) == ["route.tracker"], "the full name")
         harness.model.query = "settings"
         #expect(ids(harness.model, .destinations) == ["route.schedule"])
-        harness.model.query = "workweek"
-        #expect(ids(harness.model, .destinations) == ["route.schedule"])
+        harness.model.query = "SETTINGS"
+        #expect(ids(harness.model, .destinations) == ["route.schedule"], "in any case")
     }
 
     @Test("Tags are found by name, short code, description and type; archived ones come last")

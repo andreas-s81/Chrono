@@ -92,12 +92,20 @@ struct ScheduleTargetRulesTests {
         #expect(summary.dailyRest == .minutes(80))
     }
 
-    @Test("Daily rest counts whole work-and-rest cycles (D8)", arguments: BreakRhythm.allCases)
+    @Test(
+        "Daily rest counts whole work-and-rest cycles (D8)", arguments: BreakRhythm.allCases.filter { $0 != .off })
     func dailyRest(rhythm: BreakRhythm) {
         let value = settings { $0.automation.rhythm = rhythm }
         let summary = CapacitySummary.make(settings: value, holidays: [], today: day(12, 5), calendar: berlin)
         // 8 h hold 8 cycles of 60 min, 16 of 30 min or 4 of 110 min: 80 min of rest each way.
         #expect(summary.dailyRest == .minutes(80))
+    }
+
+    @Test("With break reminders off there is no daily rest (D7, D8)")
+    func dailyRestOff() {
+        let value = settings { $0.automation.rhythm = .off }
+        let summary = CapacitySummary.make(settings: value, holidays: [], today: day(12, 5), calendar: berlin)
+        #expect(summary.dailyRest == .zero)
     }
 
     @Test("Upcoming days are the next holidays on working days, with the hours they remove")
@@ -187,7 +195,7 @@ struct ScheduleAutomationRulesTests {
         #expect(later.first?.fireAt == monday(10, 40))
     }
 
-    @Test("No reminders while paused, without a session or with automation off")
+    @Test("No reminders while paused, without a session, with automation off or with the rhythm Off (D7)")
     func noReminders() {
         #expect(
             ReminderPlanner.plan(session: session(pausedSince: monday(10)), settings: settings(), now: monday(10))
@@ -195,6 +203,8 @@ struct ScheduleAutomationRulesTests {
         #expect(ReminderPlanner.plan(session: nil, settings: settings(), now: monday(10)).isEmpty)
         let off = settings { $0.automation.isEnabled = false }
         #expect(ReminderPlanner.plan(session: session(), settings: off, now: monday(10)).isEmpty)
+        let noBreaks = settings { $0.automation.rhythm = .off }
+        #expect(ReminderPlanner.plan(session: session(), settings: noBreaks, now: monday(10)).isEmpty)
     }
 
     @Test("Idle starts at the last input or when sleep began, and two periods merge (D10, D11)")

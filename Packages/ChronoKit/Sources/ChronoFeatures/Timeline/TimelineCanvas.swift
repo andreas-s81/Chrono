@@ -43,6 +43,9 @@ struct TimelineCanvas: View {
     private func grid(_ columns: [TimelineColumn]) -> some View {
         VStack(spacing: 0) {
             TimelineColumnHeaders(model: model, columns: columns)
+            if model.hasAllDayItems {
+                TimelineAllDayRow(model: model, columns: columns)
+            }
             Divider()
             TimelineScroller(model: model, columns: columns)
         }
@@ -125,6 +128,7 @@ private struct TimelineColumnHeaders: View {
         let isToday = day == model.today
         let logged = format.hours(model.logged(on: day))
         let kind = model.dayOff(on: day)
+        let holiday = model.holidayName(on: day)
         return Button {
             model.headerClicked(day)
         } label: {
@@ -132,14 +136,9 @@ private struct TimelineColumnHeaders: View {
                 Text(format.weekday(day)).chronoFont(.label)
                 Text(format.monthDay(day)).chronoFont(.caption)
                 Text(logged).chronoFont(.monoCaption)
-                if let kind {
-                    Label(DayOffStrings.chip(kind), systemImage: DayOffStrings.symbol(kind))
-                        .chronoFont(.micro)
-                        .foregroundStyle(theme.colors.textSecondary)
-                }
             }
             .foregroundStyle(isToday ? theme.colors.accentPrimary : theme.colors.textPrimary)
-            .opacity(kind == nil ? 1 : Layout.dayOffOpacity)
+            .opacity(kind == nil && holiday == nil ? 1 : Layout.dayOffOpacity)
             .frame(maxWidth: .infinity)
             .padding(.vertical, Spacing.xs)
             .background(
@@ -148,7 +147,8 @@ private struct TimelineColumnHeaders: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            ([format.spokenDay(day), logged] + (kind.map { [DayOffStrings.name($0)] } ?? [])).joined(separator: ", ")
+            ([format.spokenDay(day), logged] + (kind.map { [DayOffStrings.name($0)] } ?? [])
+                + (holiday.map { [TimelineStrings.publicHoliday($0)] } ?? [])).joined(separator: ", ")
         )
         .accessibilityAddTraits(day == model.selectedDay ? .isSelected : [])
     }

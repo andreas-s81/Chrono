@@ -36,6 +36,7 @@ struct AnalyticsTrendCard: View {
                         }
                     }
             }
+            .frame(maxHeight: .infinity, alignment: .top)
         }
         .accessibilityIdentifier(AnalyticsAccessibilityID.trend)
     }

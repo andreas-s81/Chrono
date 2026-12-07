@@ -51,9 +51,9 @@ enum ReminderStrings {
 public enum ScheduleNotifications {
     public static func wording(calendar: Calendar) -> ReminderWording {
         ReminderWording(
-            breakReminder: { rhythm in
-                let work = rhythm.work.formatted(DurationFormat.compactMinutes)
-                let rest = rhythm.rest.formatted(DurationFormat.compactMinutes)
+            breakReminder: { cycle in
+                let work = cycle.work.formatted(DurationFormat.compactMinutes)
+                let rest = cycle.rest.formatted(DurationFormat.compactMinutes)
                 return ReminderText(
                     title: ReminderStrings.breakTitle, body: ReminderStrings.breakBody(work: work, rest: rest))
             },

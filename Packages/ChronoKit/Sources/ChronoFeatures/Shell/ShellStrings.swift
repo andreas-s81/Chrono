@@ -13,7 +13,6 @@ enum ShellStrings {
     static var analytics: String { String(localized: "Analytics", bundle: .module) }
     static var projectsAndTags: String { String(localized: "Projects & Tags", bundle: .module) }
     static var settings: String { String(localized: "Settings", bundle: .module) }
-    static var scheduleAndWorkweek: String { String(localized: "Schedule & Workweek", bundle: .module) }
     static var appearance: String { String(localized: "Appearance", bundle: .module) }
     static var backupAndExport: String { String(localized: "Backup & Export", bundle: .module) }
 

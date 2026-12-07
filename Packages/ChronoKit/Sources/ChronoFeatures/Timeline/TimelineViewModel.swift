@@ -38,6 +38,14 @@ public struct BarSegment: Equatable, Identifiable {
 
 /// The Timeline screen: what is shown and selected, and the data behind it. Editing is in
 /// `TimelineEditingViewModel.swift`. One instance for the app's lifetime (spec timeline).
+/// A day-long item on the timeline's all-day row (D23): a day off or a public holiday.
+public enum AllDayItem: Hashable, Sendable, Identifiable {
+    case dayOff(DayOffKind, DayKey)
+    case holiday(String, DayKey)
+
+    public var id: Self { self }
+}
+
 @MainActor
 @Observable
 public final class TimelineViewModel {
@@ -251,6 +259,21 @@ public final class TimelineViewModel {
 
     /// The marker on `day`, if any (spec schedule D30).
     public func dayOff(on day: DayKey) -> DayOffKind? { statuses[day]?.kind }
+
+    /// The public holiday on `day` in the chosen region, by name (spec schedule D29).
+    public func holidayName(on day: DayKey) -> String? { statuses[day]?.holidayName }
+
+    /// What the all-day row shows for `day`: its marker, then its holiday (D23).
+    public func allDayItems(on day: DayKey) -> [AllDayItem] {
+        var items = dayOff(on: day).map { [AllDayItem.dayOff($0, day)] } ?? []
+        if let name = holidayName(on: day) { items.append(.holiday(name, day)) }
+        return items
+    }
+
+    /// Whether any day shown has an all-day item, so the row is worth its height.
+    public var hasAllDayItems: Bool {
+        days.contains { !allDayItems(on: $0).isEmpty }
+    }
 
     /// Every marked day shown.
     var markedDays: Set<DayKey> { Set(statuses.filter { $0.value.kind != nil }.keys) }

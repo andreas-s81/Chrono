@@ -36,8 +36,11 @@ final class AutomationFlowTests: XCTestCase {
         let app = AppLaunch.launch(["-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
         XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: Wait.long))
         app.typeKey(",", modifierFlags: .command)
+        let breaks = app.element("schedule.tab.breaks")
+        XCTAssertTrue(breaks.waitForExistence(timeout: Wait.short))
+        breaks.click()
         let morning = app.element("automation.nudges.morning")
-        XCTAssertTrue(morning.waitForExistence(timeout: Wait.short), "⌘, shows the Nudges card")
+        XCTAssertTrue(morning.waitForExistence(timeout: Wait.short), "the Breaks & Nudges tab shows the Nudges card")
         let before = morning.value as? Int
         morning.click()
         let changed = NSPredicate(format: "value != %@", NSNumber(value: before ?? 1))

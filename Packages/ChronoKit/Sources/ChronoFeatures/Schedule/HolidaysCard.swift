@@ -2,8 +2,7 @@ import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-/// "Statutory Holidays" (spec schedule D15–D19): country and region of the draft, the quota switch, the next
-/// observed days and how fresh the data is.
+/// "Statutory Holidays" (spec schedule D15–D19): country and region of the draft and the quota switch.
 struct HolidaysCard: View {
     @Environment(\.chronoTheme) private var theme
     @Environment(\.locale) private var locale
@@ -20,14 +19,6 @@ struct HolidaysCard: View {
                 CountryPicker(model: model)
                 if region != nil { regionRows }
                 quota
-                if region != nil {
-                    CardDivider()
-                    upcoming
-                    status
-                }
-                Text(HolidayStrings.credit)
-                    .chronoFont(.micro)
-                    .foregroundStyle(theme.colors.textSecondary)
             }
         }
     }
@@ -70,28 +61,39 @@ struct HolidaysCard: View {
                 .foregroundStyle(theme.colors.textSecondary)
         }
     }
+}
 
-    private var upcoming: some View {
+/// "Upcoming Observed Days" (spec schedule D18): the next holidays of the drafted region, how fresh the data is, and
+/// the credit. Shown once a region is chosen.
+struct UpcomingHolidaysCard: View {
+    @Environment(\.chronoTheme) private var theme
+    @Environment(\.locale) private var locale
+    let model: ScheduleScreenViewModel
+
+    private var holidays: HolidaysViewModel { model.holidays }
+
+    var body: some View {
         let days = holidays.upcoming(for: model.draft)
-        return VStack(alignment: .leading, spacing: Spacing.md) {
-            HStack {
-                Text(HolidayStrings.upcoming)
-                    .chronoFont(.bodyEmphasis)
-                    .foregroundStyle(theme.colors.textPrimary)
-                Spacer(minLength: Spacing.md)
-                if let range = yearRange(days) {
-                    Text(range)
-                        .chronoFont(.monoCaption)
+        ChronoCard {
+            VStack(alignment: .leading, spacing: Spacing.lg) {
+                CardHeader(
+                    symbol: ScheduleSymbol.upcoming, title: HolidayStrings.upcoming, subtitle: HolidayStrings.credit
+                ) {
+                    if let range = yearRange(days) {
+                        Text(range)
+                            .chronoFont(.monoCaption)
+                            .foregroundStyle(theme.colors.textSecondary)
+                    }
+                }
+                if days.isEmpty {
+                    Text(HolidayStrings.noUpcoming)
+                        .chronoFont(.caption)
                         .foregroundStyle(theme.colors.textSecondary)
                 }
-            }
-            if days.isEmpty {
-                Text(HolidayStrings.noUpcoming)
-                    .chronoFont(.caption)
-                    .foregroundStyle(theme.colors.textSecondary)
-            }
-            ForEach(days) { observed in
-                row(observed)
+                ForEach(days) { observed in
+                    row(observed)
+                }
+                HolidayStatusRow(model: model)
             }
         }
     }
@@ -125,10 +127,6 @@ struct HolidaysCard: View {
     private func yearRange(_ days: [ObservedHoliday]) -> String? {
         guard let first = days.first?.holiday.day.year, let last = days.last?.holiday.day.year else { return nil }
         return first == last ? String(first) : HolidayStrings.yearRange(String(first), String(last))
-    }
-
-    private var status: some View {
-        HolidayStatusRow(model: model)
     }
 }
 

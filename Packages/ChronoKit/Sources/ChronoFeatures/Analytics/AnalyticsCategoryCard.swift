@@ -37,14 +37,16 @@ struct AnalyticsCategoryCard: View {
                     Text(AnalyticsStrings.emptyTitle)
                         .chronoFont(.body)
                         .foregroundStyle(theme.colors.textMuted)
-                        .frame(maxWidth: .infinity, minHeight: Layout.donut)
+                        .frame(maxWidth: .infinity, minHeight: Layout.donut, maxHeight: .infinity)
                 } else {
                     HStack(spacing: Spacing.xxxl) {
                         donut
                         rows
                     }
+                    .frame(maxHeight: .infinity)
                 }
             }
+            .frame(maxHeight: .infinity, alignment: .top)
         }
         .accessibilityIdentifier(AnalyticsAccessibilityID.categories)
     }

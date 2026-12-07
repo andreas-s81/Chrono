@@ -76,6 +76,10 @@ enum TimelineStrings {
     static var live: String { String(localized: "Live", bundle: .module) }
     static var logTime: String { String(localized: "Log Time", bundle: .module) }
     static var weekend: String { String(localized: "Wknd", bundle: .module) }
+    static var allDay: String { String(localized: "all-day", bundle: .module) }
+    static func publicHoliday(_ name: String) -> String {
+        String(localized: "Public holiday: \(name)", bundle: .module)
+    }
     static var showWeekend: String { String(localized: "Show Weekend", bundle: .module) }
     static var hideWeekend: String { String(localized: "Hide Weekend", bundle: .module) }
     static var overlapsAnother: String { String(localized: "Overlaps another entry", bundle: .module) }

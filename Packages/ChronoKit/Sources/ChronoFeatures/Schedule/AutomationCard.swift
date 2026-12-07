@@ -69,9 +69,14 @@ struct AutomationCard: View {
 
     private var rhythm: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            Text(ScheduleStrings.rhythmTitle)
-                .chronoFont(.bodyEmphasis)
-                .foregroundStyle(theme.colors.textPrimary)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(ScheduleStrings.rhythmTitle)
+                    .chronoFont(.bodyEmphasis)
+                    .foregroundStyle(theme.colors.textPrimary)
+                Text(ScheduleStrings.rhythmDetail(dailyRest: model.capacity.dailyRest, locale: locale))
+                    .chronoFont(.caption)
+                    .foregroundStyle(theme.colors.textSecondary)
+            }
             HStack(spacing: Spacing.sm) {
                 ForEach(BreakRhythm.allCases, id: \.self) { option in
                     rhythmTile(option)

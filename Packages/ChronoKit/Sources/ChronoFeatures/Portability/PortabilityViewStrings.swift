@@ -18,7 +18,7 @@ enum PortabilityViewStrings {
     static var frequencyTitle: String { String(localized: "Snapshot Frequency", bundle: .module) }
     static var hourly: String { String(localized: "Hourly", bundle: .module) }
     static var daily: String { String(localized: "Daily", bundle: .module) }
-    static var weekly: String { String(localized: "Weekly", bundle: .module) }
+    static var weekly: String { SharedStrings.weekly }
     static var onQuit: String { String(localized: "On Quit", bundle: .module) }
     static var locationTitle: String { String(localized: "Backup Location", bundle: .module) }
     static var locationDetail: String {

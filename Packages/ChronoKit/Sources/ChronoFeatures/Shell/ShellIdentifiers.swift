@@ -28,15 +28,14 @@ public enum ShellSymbol {
         case .analytics: "chart.line.uptrend.xyaxis"
         case .tags: "tag"
         case .schedule: "slider.horizontal.3"
-        case .appearance: "paintpalette"
         case .portability: "externaldrive"
         }
     }
 
     public static let newTag = "plus"
     public static let date = "calendar"
-    public static let breadcrumb = "chevron.right"
     public static let themeSelected = "checkmark.circle.fill"
+    public static let appearance = "paintpalette"
     public static let startupWarning = "exclamationmark.triangle.fill"
 }
 

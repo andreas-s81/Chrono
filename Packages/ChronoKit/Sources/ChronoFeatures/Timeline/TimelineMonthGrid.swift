@@ -75,6 +75,12 @@ struct TimelineMonthGrid: View {
                 Text(logged)
                     .chronoFont(.monoCaption)
                     .foregroundStyle(theme.colors.textPrimary)
+                if let holiday = model.holidayName(on: day.day) {
+                    Label(holiday, systemImage: TimelineSymbol.holiday)
+                        .chronoFont(.micro)
+                        .foregroundStyle(theme.colors.textSecondary)
+                        .lineLimit(1)
+                }
                 Spacer(minLength: 0)
                 HStack(spacing: Spacing.xs) {
                     ForEach(tags) { ColorDot(colorHex: $0.colorHex, diameter: Layout.dot) }
@@ -95,6 +101,7 @@ struct TimelineMonthGrid: View {
     private func spoken(_ day: MonthDay, tags: [ChronoCore.Tag]) -> String {
         var parts = [format.spokenDay(day.day), format.compact(day.logged)]
         if let kind = day.dayOff { parts.append(DayOffStrings.name(kind)) }
+        if let holiday = model.holidayName(on: day.day) { parts.append(TimelineStrings.publicHoliday(holiday)) }
         if day.reachedTarget { parts.append(TimelineStrings.targetReached) }
         parts += tags.map(\.name)
         return parts.joined(separator: ", ")

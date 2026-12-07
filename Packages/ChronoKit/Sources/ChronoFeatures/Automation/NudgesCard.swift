@@ -9,13 +9,15 @@ public enum AutomationAccessibilityID {
     public static let evening = "automation.nudges.evening"
 }
 
-/// "Nudges & Shortcuts" on Schedule & Workweek (spec automation D13). It applies at once, apart from the screen's
-/// Save.
+/// "Workday Nudges" on Settings' Breaks & Nudges tab (spec automation D13). It applies at once, apart from the
+/// screen's Save.
 public struct NudgesCard: View {
     @Environment(\.chronoTheme) private var theme
     @Environment(\.openURL) private var openURL
     @Environment(\.locale) private var locale
     private let model: NudgesCardViewModel
+
+    private static let symbol = "bell.badge"
 
     public init(model: NudgesCardViewModel) {
         self.model = model
@@ -24,15 +26,7 @@ public struct NudgesCard: View {
     public var body: some View {
         ChronoCard {
             VStack(alignment: .leading, spacing: Spacing.xl) {
-                VStack(alignment: .leading, spacing: Spacing.md) {
-                    Text(NudgeStrings.cardTitle)
-                        .chronoFont(.bodyEmphasis)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(NudgeStrings.cardSubtitle)
-                        .chronoFont(.caption)
-                        .foregroundStyle(theme.colors.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                CardHeader(symbol: Self.symbol, title: NudgeStrings.cardTitle, subtitle: NudgeStrings.cardSubtitle)
                 row(
                     NudgeStrings.morningSwitch, detail: NudgeStrings.morningDetail,
                     isOn: Binding(get: { model.settings.morning }, set: { on in Task { await model.setMorning(on) } }),
@@ -44,10 +38,6 @@ public struct NudgesCard: View {
                         EveningNudge.grace.formatted(DurationFormat.compact.locale(locale))),
                     isOn: Binding(get: { model.settings.evening }, set: { on in Task { await model.setEvening(on) } }),
                     identifier: AutomationAccessibilityID.evening)
-                Text(NudgeStrings.shortcutsNote)
-                    .chronoFont(.caption)
-                    .foregroundStyle(theme.colors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
                 if model.showsPermissionRow { permission }
                 if let failure = model.failure {
                     Text(failure)

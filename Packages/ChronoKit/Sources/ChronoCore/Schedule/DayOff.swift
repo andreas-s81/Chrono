@@ -32,11 +32,16 @@ public struct DayStatus: Sendable, Equatable {
     public var kind: DayOffKind?
     /// The day is a public holiday in the chosen region, whether or not it lowers the target.
     public var isPublicHoliday: Bool
+    /// The holiday's name, "Christmas Day", when the service knows it; two holidays on one day are joined.
+    public var holidayName: String?
 
-    public init(target: Duration, kind: DayOffKind? = nil, isPublicHoliday: Bool = false) {
+    public init(
+        target: Duration, kind: DayOffKind? = nil, isPublicHoliday: Bool = false, holidayName: String? = nil
+    ) {
         self.target = target
         self.kind = kind
         self.isPublicHoliday = isPublicHoliday
+        self.holidayName = holidayName
     }
 
     /// Whether the day is left out of streaks, averages and goals: any marker, or no target at all.

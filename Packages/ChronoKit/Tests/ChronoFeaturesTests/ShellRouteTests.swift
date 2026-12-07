@@ -34,10 +34,7 @@ struct ShellRouteTests {
             screenTitle: "Projects & Tags", symbol: "tag", keycap: "⌘4"),
         Row(
             route: .schedule, rawValue: "schedule", group: .preferences, sidebarTitle: "Settings",
-            screenTitle: "Schedule & Workweek", symbol: "slider.horizontal.3", keycap: "⌘,"),
-        Row(
-            route: .appearance, rawValue: "appearance", group: .preferences, sidebarTitle: "Appearance",
-            screenTitle: "Appearance", symbol: "paintpalette", keycap: nil),
+            screenTitle: "Settings", symbol: "slider.horizontal.3", keycap: "⌘,"),
         Row(
             route: .portability, rawValue: "portability", group: .preferences, sidebarTitle: "Backup & Export",
             screenTitle: "Backup & Export", symbol: "externaldrive", keycap: "⌘E"),
@@ -86,7 +83,7 @@ struct ShellRouteTests {
         #expect(SidebarGroup.preferences.title == "Preferences")
         #expect(SidebarGroup.workspace.routes == [.tracker, .timeline, .analytics])
         #expect(SidebarGroup.projects.routes == [.tags])
-        #expect(SidebarGroup.preferences.routes == [.schedule, .appearance, .portability])
+        #expect(SidebarGroup.preferences.routes == [.schedule, .portability])
     }
 
     @Test("The screen identifier is the typed constant the UI tests use")
@@ -96,7 +93,7 @@ struct ShellRouteTests {
 
     @Test("The View menu lists every route but Schedule, which is the Settings item")
     func menuRoutes() {
-        #expect(ShellRoute.menuRoutes == [.tracker, .timeline, .analytics, .tags, .appearance, .portability])
+        #expect(ShellRoute.menuRoutes == [.tracker, .timeline, .analytics, .tags, .portability])
     }
 
     @Test("Keycap text spells modifiers first and the key in upper case")

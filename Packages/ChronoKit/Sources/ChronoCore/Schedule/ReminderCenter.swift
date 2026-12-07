@@ -33,12 +33,12 @@ public struct ReminderText: Sendable, Equatable {
 /// The words of the notifications, handed to the system adapter by the composition root so every string lives in a
 /// String Catalog.
 public struct ReminderWording: Sendable {
-    public let breakReminder: @Sendable (BreakRhythm) -> ReminderText
+    public let breakReminder: @Sendable (BreakCycle) -> ReminderText
     public let idlePrompt: @Sendable (IdlePrompt) -> ReminderText
     public let actionTitle: @Sendable (IdleChoice) -> String
 
     public init(
-        breakReminder: @escaping @Sendable (BreakRhythm) -> ReminderText,
+        breakReminder: @escaping @Sendable (BreakCycle) -> ReminderText,
         idlePrompt: @escaping @Sendable (IdlePrompt) -> ReminderText,
         actionTitle: @escaping @Sendable (IdleChoice) -> String
     ) {

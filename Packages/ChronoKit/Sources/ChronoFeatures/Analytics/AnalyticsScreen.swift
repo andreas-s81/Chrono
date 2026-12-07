@@ -78,10 +78,12 @@ private struct AnalyticsContent: View {
         VStack(spacing: Spacing.xl) {
             AnalyticsFigureCards(report: context.report, format: context.format)
             ViewThatFits(in: .horizontal) {
+                // As tall as each other: the row takes its taller card's height and both cards fill it.
                 HStack(alignment: .top, spacing: Spacing.xl) {
                     trend
                     categories
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 VStack(spacing: Spacing.xl) {
                     trend
                     categories

@@ -88,7 +88,11 @@ enum TrackerViewStrings {
     }
     static var setExactStart: String { String(localized: "Set exact time…", bundle: .module) }
     static var changeStart: String { String(localized: "Change the start", bundle: .module) }
+    static var date: String { String(localized: "Date", bundle: .module) }
     static var startTime: String { String(localized: "Start Time", bundle: .module) }
+    /// Beside an end time on the day after the start.
+    static var nextDay: String { String(localized: "+1 day", bundle: .module) }
+    static var endsNextDay: String { String(localized: "Ends the next day", bundle: .module) }
     static var endTime: String { String(localized: "End Time", bundle: .module) }
     static var notes: String { String(localized: "Notes", bundle: .module) }
     static var pauses: String { String(localized: "Pauses", bundle: .module) }
