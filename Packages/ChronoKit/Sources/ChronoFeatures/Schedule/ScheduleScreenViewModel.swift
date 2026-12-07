@@ -17,6 +17,8 @@ public final class ScheduleScreenViewModel {
     public private(set) var isStoredUnreadable = false
     /// A failed save, shown as an alert.
     public var saveFailure: String?
+    /// The tab shown; kept here so it survives leaving the screen.
+    public var tab = SettingsTab.workweek
     public private(set) var authorization = ReminderAuthorization.notDetermined
     /// The Statutory Holidays card.
     public let holidays: HolidaysViewModel

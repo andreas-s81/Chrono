@@ -17,15 +17,15 @@ extension ScheduleScreenViewModel {
 #Preview("Screen") {
     @Previewable @State var model = ScheduleScreenViewModel.preview()
     ThemePreviews {
-        ScheduleScreen(model: model, title: "Schedule & Workweek")
+        ScheduleScreen(model: model, title: "Settings")
     }
-    .frame(width: 2_400, height: 1_240)
+    .frame(width: 2_000, height: 1_240)
 }
 
 #Preview("Narrow") {
     @Previewable @State var model = ScheduleScreenViewModel.preview()
     ThemePreviews {
-        ScheduleScreen(model: model, title: "Schedule & Workweek")
+        ScheduleScreen(model: model, title: "Settings")
     }
     .frame(width: 1_360, height: 1_900)
 }

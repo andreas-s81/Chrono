@@ -44,6 +44,7 @@ final class ScheduleFlowTests: XCTestCase {
 
     @MainActor
     private func chooseGermany(in app: XCUIApplication) {
+        app.element("schedule.tab.holidays").click()
         app.element("schedule.country").click()
         let germany = app.element("schedule.country.DE")
         XCTAssertTrue(germany.waitForExistence(timeout: Wait.short), "the picker lists the countries")

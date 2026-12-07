@@ -16,6 +16,10 @@ struct TimelineDayColumn: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .topLeading) {
+                if !model.allDayItems(on: day).isEmpty {
+                    // A day off or a holiday is shaded down its whole column, as a calendar shades time away.
+                    theme.colors.surfaceLow.accessibilityHidden(true)
+                }
                 lines
                 Color.clear
                     .contentShape(Rectangle())

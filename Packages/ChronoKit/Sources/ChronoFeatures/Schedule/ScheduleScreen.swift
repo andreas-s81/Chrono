@@ -2,49 +2,55 @@ import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-extension ScheduleScreen where Extra == EmptyView {
+extension ScheduleScreen where Breaks == EmptyView, Appearance == EmptyView, Shortcuts == EmptyView {
     public init(model: ScheduleScreenViewModel, title: String) {
-        self.init(model: model, title: title) { EmptyView() }
+        self.init(
+            model: model, title: title, breaks: { EmptyView() }, appearance: { EmptyView() },
+            shortcuts: { EmptyView() })
     }
 }
 
-/// The screen's widths. Outside the view, because a generic type can't hold static values.
+/// The screen's measures. Outside the view, because a generic type can't hold static values.
 private enum ScheduleLayout {
-    static let twoColumnWidth: CGFloat = 860
-    static let sideWidth: CGFloat = 340
+    /// The column is as wide as a settings window, centred in a wider one.
+    static let columnWidth: CGFloat = 760
 }
 
-/// The Schedule & Workweek screen (spec schedule "Screens"): header, then the workweek and automation cards beside
-/// the holiday and capacity cards, one column when the window is narrow.
-public struct ScheduleScreen<Extra: View>: View {
+/// The Settings screen (spec schedule "Screens"): header, the summary strip and four tabs, one column of cards each.
+/// Other modules' cards come in through the slots: `breaks` after the automation card, `appearance` first on the
+/// General tab and `shortcuts` after New Entries.
+public struct ScheduleScreen<Breaks: View, Appearance: View, Shortcuts: View>: View {
     @Environment(\.chronoTheme) private var theme
     @Environment(\.scenePhase) private var scenePhase
     @Bindable private var model: ScheduleScreenViewModel
     private let title: String
-    private let extra: Extra
-    @State private var isWide = true
+    private let breaks: Breaks
+    private let appearance: Appearance
+    private let shortcuts: Shortcuts
 
-    /// `title` is the route's screen title, passed in by the composition root; `extra` is a card another module adds
-    /// at the end of the side column.
-    public init(model: ScheduleScreenViewModel, title: String, @ViewBuilder extra: () -> Extra) {
+    /// `title` is the route's screen title, passed in by the composition root.
+    public init(
+        model: ScheduleScreenViewModel, title: String, @ViewBuilder breaks: () -> Breaks,
+        @ViewBuilder appearance: () -> Appearance, @ViewBuilder shortcuts: () -> Shortcuts
+    ) {
         self.model = model
         self.title = title
-        self.extra = extra()
+        self.breaks = breaks()
+        self.appearance = appearance()
+        self.shortcuts = shortcuts()
     }
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.xxl) {
+            VStack(alignment: .leading, spacing: Spacing.xl) {
                 ScheduleHeader(title: title, model: model)
-                columns
+                SettingsSummaryStrip(model: model)
+                SettingsTabBar(selection: $model.tab)
+                VStack(spacing: Spacing.xl) { cards }
             }
+            .frame(maxWidth: ScheduleLayout.columnWidth)
             .padding(Spacing.huge)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: Bool.self) {
-                $0.size.width >= ScheduleLayout.twoColumnWidth
-            } action: {
-                isWide = $0
-            }
+            .frame(maxWidth: .infinity)
         }
         .background(theme.colors.surfaceBase)
         .task { await model.run() }
@@ -62,24 +68,23 @@ public struct ScheduleScreen<Extra: View>: View {
         Binding(get: { model.saveFailure != nil }, set: { if !$0 { model.saveFailure = nil } })
     }
 
-    private var columns: some View {
-        let layout =
-            isWide
-            ? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.xl))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xl))
-        return layout {
-            VStack(spacing: Spacing.xl) {
-                WorkweekCard(model: model)
-                AutomationCard(model: model)
-                NewEntriesCard(model: model)
-                OvertimeCard(model: model)
+    @ViewBuilder private var cards: some View {
+        switch model.tab {
+        case .workweek:
+            WorkweekCard(model: model)
+            OvertimeCard(model: model)
+        case .breaks:
+            AutomationCard(model: model)
+            breaks
+        case .holidays:
+            HolidaysCard(model: model)
+            if model.draft.holidays.region != nil {
+                UpcomingHolidaysCard(model: model)
             }
-            VStack(spacing: Spacing.xl) {
-                HolidaysCard(model: model)
-                CapacityCard(summary: model.capacity, calendar: model.calendar)
-                extra
-            }
-            .frame(width: isWide ? ScheduleLayout.sideWidth : nil)
+        case .general:
+            appearance
+            NewEntriesCard(model: model)
+            shortcuts
         }
     }
 }

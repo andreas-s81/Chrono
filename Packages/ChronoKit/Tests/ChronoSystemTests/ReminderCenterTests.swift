@@ -70,7 +70,7 @@ private let wording = ReminderWording(
 private func reminder(_ index: Int, after seconds: TimeInterval) -> PlannedReminder {
     PlannedReminder(
         id: ReminderPlanner.identifierPrefix + String(index), fireAt: now.addingTimeInterval(seconds),
-        rhythm: .standard)
+        cycle: BreakCycle(work: .minutes(50), rest: .minutes(10)))
 }
 
 @Suite("Reminder center (spec schedule D11, D13, D14)")

@@ -20,6 +20,7 @@ public enum TrackerAccessibilityID {
     public static let editorTitle = "tracker.editor.title"
     public static let editorSave = "tracker.editor.save"
     public static let editorCancel = "tracker.editor.cancel"
+    public static let editorDate = "tracker.editor.date"
     public static let editorStart = "tracker.editor.start"
     public static let startMenu = "tracker.startMenu"
     public static let startOverlap = "tracker.startOverlap"

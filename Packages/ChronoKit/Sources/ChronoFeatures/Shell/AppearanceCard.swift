@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The screen's measures, named (NFR MN2). Outside the views so both can read them.
 private enum AppearanceLayout {
-    static let cardMinWidth: CGFloat = 220
+    static let cardMinWidth: CGFloat = 180
     static let swatchHeight: CGFloat = 96
     static let restBorder: CGFloat = 1
     static let selectedBorder: CGFloat = 2
@@ -13,19 +13,26 @@ private enum AppearanceLayout {
     static let dotSize: CGFloat = 8
 }
 
-/// Preferences › Appearance (spec appearance D1, D2): the themes as named cards, each previewed in its own colours.
-/// Choosing one applies and saves it at once, through the same `RootViewModel` call as View › Theme.
-struct AppearanceScreen: View {
-    @Environment(\.chronoTheme) private var theme
-    let model: RootViewModel
+/// The Appearance card on Settings' General tab (spec app-shell resolved decision 8): the themes as named cards, each
+/// previewed in its own colours. Choosing one applies and saves it at once, through the same `RootViewModel` call as
+/// View › Theme. The shell owns it, because the theme is the shell's own state; the composition root hands it to the
+/// Settings screen.
+public struct AppearanceCard: View {
+    private let model: RootViewModel
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.xxl) {
-                header
+    public init(model: RootViewModel) {
+        self.model = model
+    }
+
+    public var body: some View {
+        ChronoCard {
+            VStack(alignment: .leading, spacing: Spacing.xl) {
+                CardHeader(
+                    symbol: ShellSymbol.appearance, title: ShellStrings.appearance,
+                    subtitle: ShellStrings.appearanceSubtitle)
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: AppearanceLayout.cardMinWidth), spacing: Spacing.xl)],
-                    alignment: .leading, spacing: Spacing.xl
+                    columns: [GridItem(.adaptive(minimum: AppearanceLayout.cardMinWidth), spacing: Spacing.lg)],
+                    alignment: .leading, spacing: Spacing.lg
                 ) {
                     ForEach(AppearanceTheme.allCases, id: \.self) { choice in
                         ThemeCard(choice: choice, isSelected: choice == model.theme) {
@@ -36,32 +43,6 @@ struct AppearanceScreen: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(ShellStrings.themeMenu)
             }
-            .padding(Spacing.huge)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .background(theme.colors.surfaceBase)
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            HStack(spacing: Spacing.sm) {
-                Text(ShellStrings.preferences)
-                    .foregroundStyle(theme.colors.textSecondary)
-                Image(systemName: ShellSymbol.breadcrumb)
-                    .foregroundStyle(theme.colors.textMuted)
-                    .accessibilityHidden(true)
-                Text(ShellStrings.appearance)
-                    .foregroundStyle(theme.colors.accentPrimary)
-            }
-            .chronoFont(.caption)
-            .accessibilityElement(children: .combine)
-            Text(ShellStrings.appearance)
-                .chronoFont(.sectionHeader)
-                .foregroundStyle(theme.colors.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            Text(ShellStrings.appearanceSubtitle)
-                .chronoFont(.body)
-                .foregroundStyle(theme.colors.textSecondary)
         }
     }
 }

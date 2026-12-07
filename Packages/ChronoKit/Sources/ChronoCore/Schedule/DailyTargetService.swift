@@ -26,18 +26,23 @@ public actor DailyTargetService {
         try await statuses(in: range).mapValues(\.target)
     }
 
-    /// Every day's status in `range`: one call for a week, a month or a year (spec schedule D29).
+    /// Every day's status in `range`, holiday names included: one call for a week, a month or a year (spec schedule
+    /// D29).
     public func statuses(in range: ClosedRange<DayKey>) async throws -> [DayKey: DayStatus] {
         let settings = await ScheduleRepository.load(from: stores.settings).settings
+        let applicable = try await applicableHolidays(in: range, settings: settings)
+        let names = Dictionary(grouping: applicable, by: \.day).mapValues { $0.map(\.name).joined(separator: " · ") }
         let adjustments = TargetAdjustments(
-            holidays: try await holidays(in: range, settings: settings),
+            holidays: Set(names.keys),
             overrides: try await stores.targetOverrides.overrides(in: range),
             daysOff: try await stores.daysOff.daysOff(in: range))
         var result: [DayKey: DayStatus] = [:]
         var day: DayKey? = range.lowerBound
         while let current = day, current <= range.upperBound {
-            result[current] = DailyTarget.status(
+            var status = DailyTarget.status(
                 on: current, settings: settings, adjustments: adjustments, firstWeekday: calendar.firstWeekday)
+            status.holidayName = names[current]
+            result[current] = status
             day = current.adding(days: 1)
         }
         return result
@@ -86,10 +91,17 @@ public actor DailyTargetService {
     }
 
     func holidays(in range: ClosedRange<DayKey>, settings: ScheduleSettings) async throws -> Set<DayKey> {
+        Set(try await applicableHolidays(in: range, settings: settings).map(\.day))
+    }
+
+    /// The cached holidays of the chosen region in `range`.
+    private func applicableHolidays(
+        in range: ClosedRange<DayKey>, settings: ScheduleSettings
+    ) async throws -> [PublicHoliday] {
         guard let region = settings.holidays.region else { return [] }
         let cached = try await stores.holidays.holidays(
             countryCode: region.countryCode, years: range.lowerBound.year...range.upperBound.year)
-        return Set(HolidayRules.applicable(cached, in: region).map(\.day))
+        return HolidayRules.applicable(cached, in: region).filter { range.contains($0.day) }
     }
 
     /// One signal for every change that may move a target in `range`.

@@ -13,7 +13,7 @@ Done looks like this:
 - the window shows the sidebar from the design (Workspace, Projects & Tags, Preferences, footer), and every route opens a screen, a placeholder until its module lands;
 - ⌘1, ⌘2, ⌘3, ⌘4, ⌘, and ⌘E switch routes, from the keyboard and from the menus;
 - the toolbar shows today's date, the ⌘K search field and, once `menu-bar` fills it, the quick-start hint;
-- the theme is chosen by name on the Appearance screen (Preferences) or in the View menu, recolours the window at once, and is remembered across launches;
+- the theme is chosen by name on Settings' General & Shortcuts tab or in the View menu, recolours the window at once, and is remembered across launches;
 - closing the window leaves Chrono running, and it can be reopened;
 - the actions that belong to later modules (New Log ⌘N, New Tag ⌘T, timer commands, ⌘K, ⌥T) already sit in the menus, disabled until a module handles them.
 
@@ -39,8 +39,7 @@ One enum is the single table of screens. The sidebar, the View menu, the shortcu
 | `.timeline` | `timeline` | Workspace | Timeline | Weekly Timeline | `calendar.day.timeline.left` | ⌘2 | `timeline` |
 | `.analytics` | `analytics` | Workspace | Analytics | Analytics | `chart.line.uptrend.xyaxis` | ⌘3 | `analytics` |
 | `.tags` | `tags` | Projects & Tags (header) | Projects & Tags | Projects & Tags | `tag` | ⌘4 | `tags` |
-| `.schedule` | `schedule` | Preferences | Settings | Schedule & Workweek | `slider.horizontal.3` | ⌘, | `schedule` |
-| `.appearance` | `appearance` | Preferences | Appearance | Appearance | `paintpalette` | none | `app-shell` (the screen below) |
+| `.schedule` | `schedule` | Preferences | Settings | Settings | `slider.horizontal.3` | ⌘, | `schedule` |
 | `.portability` | `portability` | Preferences | Backup & Export | Backup & Export | `externaldrive` | ⌘E | `data-portability` |
 
 - Raw values are stored (last route), so they never change.
@@ -55,7 +54,7 @@ Layout from top to bottom, on `surfaceLow`, width min 200 / ideal 224 / max 280 
 1. **Header:** the app icon (`ChronoDesign` asset, 20 pt) and "Chrono" in `bodyEmphasis`, in the title-bar row beside the traffic lights.
 2. **WORKSPACE** overline (`label`, `textMuted`), then Timer, Timeline and Analytics.
 3. **PROJECTS & TAGS** header row: the overline is a button that selects `.tags` (identifier `sidebar.tags`; it shows the selected style while `.tags` is the route), with a trailing `+` icon button that performs `ShellAction.newTag` (label "New Tag", identifier `sidebar.newTag`, disabled while nothing handles it). Below it, the **projects list slot**, empty until `tags` fills it with tag rows (colour dot, name, hours this week).
-4. **PREFERENCES** overline, then Settings, Appearance and Backup & Export.
+4. **PREFERENCES** overline, then Settings and Backup & Export.
 5. Flexible space.
 6. **Footer slot.** Empty until `schedule` fills it with the "Work Target 6h 40m / 8h" card.
 
@@ -232,7 +231,7 @@ public enum SidebarLayout {
 | Unit | `ChronoFeaturesTests/ToolbarDateTests` | The date label for a fixed `TimeSource` and `Calendar` (`en_US_POSIX`, fixed time zone) reads "Today, Oct 24"; one minute after midnight it shows the next day. |
 | Rendering | `ChronoFeaturesTests/ShellRenderingTests` | `RootView` draws off-screen for every route, in every theme, with an empty `ShellContent` and with every slot (projects list, footer, leading indicator, quick-start hint) filled by a stub view. |
 | UI smoke | `AppUITests/ShellNavigationTests` | Flow 2: ⌘2, ⌘3, ⌘4, ⌘,, ⌘E and ⌘1 each show `screen.<route>`; clicking `sidebar.tags` (the section header) shows `screen.tags`; `sidebar.newTag` and `toolbar.search` exist and are disabled. |
-| UI smoke | `AppUITests/ShellWindowTests` | Flow 3: `sidebar.appearance` opens the Appearance screen, `appearance.theme.obsidian` is selected, clicking `appearance.theme.tokyoNight` selects it, and the toolbar has no theme button. Flow 4: ⌘W closes the window, the app is still running, Window › Chrono brings it back. |
+| UI smoke | `AppUITests/ShellWindowTests` | Flow 3: ⌘, and `schedule.tab.general` show the Appearance card, `appearance.theme.obsidian` is selected, clicking `appearance.theme.tokyoNight` selects it, and the toolbar has no theme button. Flow 4: ⌘W closes the window, the app is still running, Window › Chrono brings it back. |
 
 UI tests launch with `-ChronoInMemoryStore YES -ChronoClockStart 2026-11-11T10:02 -shell.lastRoute tracker -ApplePersistenceIgnoreState YES`, so each flow starts at the same time (foundation Testing Strategy) on Live Tracker with its window open, no matter what an earlier run saved or how it ended. An in-memory launch also gets its own `UserDefaults` suite, emptied at every launch, so UI tests never change the real app's remembered route. That stays at 4 of the 10 allowed UI flows.
 
@@ -255,12 +254,12 @@ UI tests launch with `-ChronoInMemoryStore YES -ChronoClockStart 2026-11-11T10:0
 
 ## Success Criteria
 
-1. `make run` opens a window titled "Chrono" with the sidebar from `chrono_active_tracker_today/screen.png`: header with icon and name; WORKSPACE (Timer ⌘1, Timeline ⌘2, Analytics ⌘3); PROJECTS & TAGS header with `+`; PREFERENCES (Settings ⌘,, Appearance, Backup & Export ⌘E); and the toolbar with today's date and the ⌘K search field (disabled). Both themes are reviewed against the design; accepted differences go into Resolved Decisions.
+1. `make run` opens a window titled "Chrono" with the sidebar from `chrono_active_tracker_today/screen.png`: header with icon and name; WORKSPACE (Timer ⌘1, Timeline ⌘2, Analytics ⌘3); PROJECTS & TAGS header with `+`; PREFERENCES (Settings ⌘,, Backup & Export ⌘E); and the toolbar with today's date and the ⌘K search field (disabled). Both themes are reviewed against the design; accepted differences go into Resolved Decisions.
 2. Every route shows its screen with identifier `screen.<raw value>`, and its sidebar row or header is selected.
 3. ⌘1, ⌘2, ⌘3, ⌘4, ⌘, and ⌘E switch routes from the keyboard, and the same commands appear with those shortcuts in the Chrono and View menus. UI flow 2 passes.
 4. New Log Entry ⌘N, New Tag ⌘T, the three Timer items and Command Palette ⌘K appear in their menus and are disabled, as are the sidebar `+` and the toolbar search field. A view model test proves they enable and perform once a handler is registered.
 5. No menu item uses a key equivalent without a modifier, and no two commands share a shortcut (`ShellRouteTests`).
-6. Choosing a theme on the Appearance screen, or in View › Theme, recolours the window at once with no relaunch. After quitting and relaunching `make run`, the chosen theme is back. An unreadable stored theme falls back to Obsidian without overwriting the value (view model test). UI flow 3 passes.
+6. Choosing a theme on Settings' General & Shortcuts tab, or in View › Theme, recolours the window at once with no relaunch. After quitting and relaunching `make run`, the chosen theme is back. An unreadable stored theme falls back to Obsidian without overwriting the value (view model test). UI flow 3 passes.
 7. After quitting on any route and relaunching, the window opens on that route. A missing or unknown stored value opens Live Tracker.
 8. ⌘W closes the window and Chrono keeps running with its Dock icon. Clicking the Dock icon, Window › Chrono or ⌘2 reopens it. UI flow 4 passes.
 9. A stub `ShellContent` with a screen, a projects list, a footer, a leading indicator and a quick-start hint renders each in its place (rendering test), and `Shell/` contains no reference to another feature folder's types.
@@ -277,13 +276,13 @@ UI tests launch with `-ChronoInMemoryStore YES -ChronoClockStart 2026-11-11T10:0
 
 ## Resolved Decisions
 
-1. **⌘, opens Schedule & Workweek in the main window.** It replaces the standard Settings… item; there is no Settings scene. The "Golden Gate" documents' Settings scene is not adopted (capability-map interpretation 12).
+1. **⌘, opens Settings in the main window.** It replaces the standard Settings… item; there is no Settings scene. The "Golden Gate" documents' Settings scene is not adopted (capability-map interpretation 12).
 2. **Closing the window keeps Chrono running with its Dock icon.** ⌘Q is the only way to quit.
 3. **The window reopens on the last route**, stored in `UserDefaults`. First launch shows Live Tracker.
 4. **Navigation commands live in the View menu**, with Theme ▸ and Command Palette…. The design's File, Edit, Timer, Window and Help menus are kept; View is added.
 5. **Projects & Tags keeps ⌘4** (a departure from the design's shortcut map, which gives it none). It is reached by the section header, which shows no keycap; ⌘4 lives in the View menu.
 6. **Window › Chrono is an explicit command.** SwiftUI lists no Window-menu item for a single `Window` scene, so `ShellCommands` adds one. It stays enabled after a failed startup, because the window then shows why.
 7. **The window opens at every launch** through `.defaultLaunchBehavior(.presented)` and `.restorationBehavior(.disabled)`; the frame is still remembered. Known limit: if Chrono is killed (not quit) while its window is closed, AppKit can restore that state once and launch with no window. The Dock icon, Window › Chrono and any route shortcut bring it back, and the next clean quit clears it.
-8. **The theme is chosen on an Appearance screen**, a route of its own under Preferences with the three themes as named cards, each previewed in its own tokens. It is not a card on the Schedule screen, which is draft + Save (schedule D1): a theme applies at once. The toolbar toggle that cycled through the themes is gone; View › Theme stays. The theme badge goes.
+8. **The theme is chosen on an Appearance card** on Settings' General & Shortcuts tab, the themes as named cards, each previewed in its own tokens. The shell owns the card (`AppearanceCard`, the theme is the shell's state) and the composition root hands it to the Settings screen's `appearance` slot. It applies at once, apart from the screen's draft and Save (schedule D1), like the nudges and the quick-start shortcut. There is no Appearance route: one place for every preference, so no route goes without a shortcut, and a stored last route of `appearance` opens Live Tracker. The toolbar toggle that cycled through the themes is gone; View › Theme stays. The theme badge goes.
 9. **The footer card belongs to `schedule`**; `tracker` supplies nothing to it.
 10. **New Tag is ⌘T**, from the tags screen's "Create Tag ⌘T". The design's per-tag "Start ⌘1…⌘5" shortcuts are not built: they clash with the route shortcuts.

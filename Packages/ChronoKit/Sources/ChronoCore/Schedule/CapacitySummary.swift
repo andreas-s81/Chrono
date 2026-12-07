@@ -43,7 +43,7 @@ public struct CapacitySummary: Sendable, Equatable {
     /// The week number of `nextHoliday` in the injected calendar (its `firstWeekday` and
     /// `minimumDaysInFirstWeek`), the same weeks the rest of Chrono uses (spec timeline D2).
     public let nextHolidayWeek: Int?
-    /// Break time in an average day: whole work-and-rest cycles times the rest.
+    /// Break time in an average day: whole work-and-rest cycles times the rest; zero with break reminders off.
     public let dailyRest: Duration
 
     public static func make(
@@ -53,13 +53,14 @@ public struct CapacitySummary: Sendable, Equatable {
         let next = UpcomingHolidays.next(
             1, from: today, holidays: holidays, settings: settings, firstWeekday: calendar.firstWeekday
         ).first
-        let rhythm = settings.automation.rhythm
-        let cycles = pace.wholeSeconds / (rhythm.work + rhythm.rest).wholeSeconds
+        let rest = settings.automation.rhythm.cycle.map { cycle in
+            Duration.seconds(pace.wholeSeconds / (cycle.work + cycle.rest).wholeSeconds * cycle.rest.wholeSeconds)
+        }
         return CapacitySummary(
             weeklyTarget: settings.weeklyTarget, activeDayCount: settings.activeDays.count, dailyPace: pace,
             isEven: settings.distribution == .even, nextHoliday: next,
             nextHolidayWeek: next.flatMap { $0.holiday.day.noon(in: calendar) }
                 .map { calendar.component(.weekOfYear, from: $0) },
-            dailyRest: .seconds(cycles * rhythm.rest.wholeSeconds))
+            dailyRest: rest ?? .zero)
     }
 }

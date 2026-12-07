@@ -72,6 +72,8 @@ public final class EntryEditorViewModel: Identifiable {
     private let stores: Stores
     private let timer: TimerService
     private let time: any TimeSource
+    /// The calendar of the date and time fields.
+    let calendar: Calendar
     /// The session in progress, for the refusal to save over it; kept current by `refreshSession()`.
     private var runningSession: ActiveSession?
 
@@ -81,6 +83,7 @@ public final class EntryEditorViewModel: Identifiable {
         stores = context.stores
         timer = context.timer
         self.time = time
+        self.calendar = calendar
         runningSession = context.session
         switch mode {
         case .newEntry:

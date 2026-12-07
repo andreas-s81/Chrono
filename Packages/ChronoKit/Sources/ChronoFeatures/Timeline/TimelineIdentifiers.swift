@@ -23,6 +23,7 @@ public enum TimelineAccessibilityID {
     public static let logWorkday = "timeline.workday.log"
     public static let workdayReason = "timeline.workday.reason"
     public static let dayOffMenu = "timeline.dayOff.menu"
+    public static let allDay = "timeline.allDay"
     public static func dayOffMark(_ kind: DayOffKind) -> String { "timeline.dayOff.mark.\(kind.rawValue)" }
     public static let dayOffRemove = "timeline.dayOff.remove"
     public static let dayOffConfirm = "timeline.dayOff.confirm"
@@ -58,6 +59,7 @@ enum TimelineSymbol {
     static let delete = "trash"
     static let remove = "minus.circle"
     static let more = "chevron.down"
+    static let holiday = "flag"
     static let changeUp = "arrow.up.right"
     static let changeDown = "arrow.down.right"
 }

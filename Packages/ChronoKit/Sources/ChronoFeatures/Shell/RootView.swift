@@ -47,11 +47,8 @@ public struct RootView: View {
         .task { await model.load() }
     }
 
-    /// The module's screen, except Appearance, which the shell owns because it is the shell's own state.
-    private func screen(for route: ShellRoute) -> (() -> AnyView)? {
-        guard route == .appearance else { return content.screens[route] }
-        return { AnyView(AppearanceScreen(model: model)) }
-    }
+    /// The module's screen for `route`.
+    private func screen(for route: ShellRoute) -> (() -> AnyView)? { content.screens[route] }
 
     /// The window can't be made smaller than this (spec "Window Behaviour").
     public static let minimumSize = WindowLayout.minimumSize

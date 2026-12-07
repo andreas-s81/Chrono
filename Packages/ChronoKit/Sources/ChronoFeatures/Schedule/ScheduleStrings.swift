@@ -7,7 +7,7 @@ enum ScheduleStrings {
     static var preferences: String { ShellStrings.preferences }
     static var subtitle: String {
         String(
-            localized: "Define your working rhythm, weekly capacity, rest reminders and public holidays.",
+            localized: "Define your working rhythm, rest reminders, public holidays and shortcuts.",
             bundle: .module)
     }
     static var resetDefaults: String { String(localized: "Reset Defaults", bundle: .module) }
@@ -174,16 +174,27 @@ enum ScheduleStrings {
     }
     static func minutes(_ count: Int) -> String { String(localized: "\(count) min", bundle: .module) }
     static var rhythmTitle: String { String(localized: "Micro-Break Rhythm", bundle: .module) }
+    /// Under the rhythm tiles: the daily rest of D8, or that there are no reminders.
+    static func rhythmDetail(dailyRest: Duration, locale: Locale) -> String {
+        guard dailyRest > .zero else {
+            return String(localized: "No break reminders while you work.", bundle: .module)
+        }
+        let rest = dailyRest.formatted(DurationFormat.compact.locale(locale))
+        return String(localized: "Short pause reminders: about \(rest) of breaks on an average day.", bundle: .module)
+    }
     static func rhythm(_ rhythm: BreakRhythm) -> String {
         switch rhythm {
         case .standard: String(localized: "Standard", bundle: .module)
         case .pomodoro: String(localized: "Pomodoro", bundle: .module)
         case .deepSprint: String(localized: "Deep Sprint", bundle: .module)
+        case .off: SharedStrings.none
         }
     }
+    /// "50m / 10m", or "No reminders" for Off.
     static func cycle(_ rhythm: BreakRhythm, locale: Locale) -> String {
-        let work = rhythm.work.formatted(DurationFormat.compactMinutes.locale(locale))
-        let rest = rhythm.rest.formatted(DurationFormat.compactMinutes.locale(locale))
+        guard let cycle = rhythm.cycle else { return String(localized: "No reminders", bundle: .module) }
+        let work = cycle.work.formatted(DurationFormat.compactMinutes.locale(locale))
+        let rest = cycle.rest.formatted(DurationFormat.compactMinutes.locale(locale))
         return SharedStrings.ratio(work, rest)
     }
     static var notificationsOff: String { String(localized: "Notifications are off for Chrono", bundle: .module) }
@@ -196,20 +207,17 @@ enum ScheduleStrings {
     }
     static var notRecording: String { String(localized: "Not recording", bundle: .module) }
 
-    // Capacity card.
-    static var capacityTitle: String { String(localized: "Capacity Summary", bundle: .module) }
-    static var capacitySubtitle: String { String(localized: "What the draft adds up to", bundle: .module) }
-    static var weeklyTarget: String { SharedStrings.weeklyTarget }
+    // Summary strip.
+    static var summaryWeekly: String { SharedStrings.weekly }
+    static var summaryPace: String { String(localized: "Pace", bundle: .module) }
+    static var summaryActive: String { String(localized: "Active", bundle: .module) }
+    static var summaryNextHoliday: String { String(localized: "Next holiday:", bundle: .module) }
     static func activeDayCount(_ count: Int) -> String {
         String(localized: "\(count) active days", bundle: .module)
     }
-    static var dailyPace: String { String(localized: "Daily Pace", bundle: .module) }
     static func pace(_ amount: Duration, locale: Locale) -> String {
         String(localized: "\(hours(amount, locale: locale)) h/day", bundle: .module)
     }
-    static var evenAllocation: String { String(localized: "Even allocation", bundle: .module) }
-    static var flexibleAllocation: String { String(localized: "Flexible allocation", bundle: .module) }
-    static var nextHoliday: String { String(localized: "Next Holiday", bundle: .module) }
     static var none: String { SharedStrings.none }
     static var noHolidayRegion: String { String(localized: "No holidays chosen", bundle: .module) }
     static func week(_ number: Int, removed: Duration, locale: Locale) -> String {
@@ -217,6 +225,15 @@ enum ScheduleStrings {
         guard removed > .zero else { return week }
         return SharedStrings.reduced(week, by: compact(removed, locale: locale))
     }
-    static var dailyRest: String { String(localized: "Daily Rest", bundle: .module) }
-    static var totalBreaks: String { String(localized: "Total breaks per day", bundle: .module) }
+
+    // Tabs.
+    static var tabsLabel: String { String(localized: "Settings sections", bundle: .module) }
+    static func tab(_ tab: SettingsTab) -> String {
+        switch tab {
+        case .workweek: String(localized: "Workweek & Overtime", bundle: .module)
+        case .breaks: String(localized: "Breaks & Nudges", bundle: .module)
+        case .holidays: String(localized: "Holidays", bundle: .module)
+        case .general: String(localized: "General & Shortcuts", bundle: .module)
+        }
+    }
 }

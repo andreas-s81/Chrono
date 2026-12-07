@@ -8,6 +8,7 @@ enum SharedStrings {
     }
 
     static var weeklyTarget: String { String(localized: "Weekly Target", bundle: .module) }
+    static var weekly: String { String(localized: "Weekly", bundle: .module) }
     static var recording: String { String(localized: "Recording", bundle: .module) }
     /// "50m / 10m", "6h 40m / 8h".
     static func ratio(_ first: String, _ second: String) -> String {

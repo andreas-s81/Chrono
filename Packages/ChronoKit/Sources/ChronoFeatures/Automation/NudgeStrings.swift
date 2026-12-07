@@ -22,7 +22,7 @@ enum NudgeStrings {
         String(localized: "Chrono is asking about the lunch deduction in the menu bar.", bundle: .module)
     }
     static var nothingTracked: String { String(localized: "Nothing is being tracked.", bundle: .module) }
-    static var cardTitle: String { String(localized: "Nudges & Shortcuts", bundle: .module) }
+    static var cardTitle: String { String(localized: "Workday Nudges", bundle: .module) }
     static var cardSubtitle: String {
         String(localized: "Reminders for when you forget to start or stop. Saved at once.", bundle: .module)
     }
@@ -34,11 +34,6 @@ enum NudgeStrings {
     /// "When a session runs 30m past the core work window, offer to stop it."
     static func eveningDetail(_ grace: String) -> String {
         String(localized: "When a session runs \(grace) past the core work window, offer to stop it.", bundle: .module)
-    }
-    static var shortcutsNote: String {
-        String(
-            localized: "Shortcuts, Spotlight and chrono:// links can start, stop and pause the timer.",
-            bundle: .module)
     }
     static func saveFailed(_ reason: String) -> String {
         String(localized: "Couldn't save the nudges: \(reason)", bundle: .module)

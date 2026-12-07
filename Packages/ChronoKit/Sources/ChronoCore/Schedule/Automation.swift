@@ -11,25 +11,31 @@ public enum IdleThreshold: Int, Sendable, CaseIterable {
     public var duration: Duration { .minutes(rawValue) }
 }
 
-/// A micro-break rhythm preset (spec schedule D7).
+/// One stretch of work and the break after it.
+public struct BreakCycle: Sendable, Equatable {
+    public let work: Duration
+    public let rest: Duration
+
+    public init(work: Duration, rest: Duration) {
+        self.work = work
+        self.rest = rest
+    }
+}
+
+/// A micro-break rhythm preset, or no break reminders at all (spec schedule D7).
 public enum BreakRhythm: String, Sendable, CaseIterable {
     case standard
     case pomodoro
     case deepSprint
+    case off
 
-    public var work: Duration {
+    /// The work and rest of a preset; `nil` when break reminders are off.
+    public var cycle: BreakCycle? {
         switch self {
-        case .standard: .minutes(50)
-        case .pomodoro: .minutes(25)
-        case .deepSprint: .minutes(90)
-        }
-    }
-
-    public var rest: Duration {
-        switch self {
-        case .standard: .minutes(10)
-        case .pomodoro: .minutes(5)
-        case .deepSprint: .minutes(20)
+        case .standard: BreakCycle(work: .minutes(50), rest: .minutes(10))
+        case .pomodoro: BreakCycle(work: .minutes(25), rest: .minutes(5))
+        case .deepSprint: BreakCycle(work: .minutes(90), rest: .minutes(20))
+        case .off: nil
         }
     }
 }

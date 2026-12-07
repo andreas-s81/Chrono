@@ -36,7 +36,7 @@ struct IdlePromptViewModelTests {
             ReminderStrings.message(prompt, calendar: scheduleCalendar, locale: english)
                 == "You were away 32m (11:00–11:32).")
         #expect(wording.idlePrompt(prompt).title == "Welcome back")
-        #expect(wording.breakReminder(.standard).body.contains("break"))
+        #expect(wording.breakReminder(BreakCycle(work: .minutes(50), rest: .minutes(10))).body.contains("break"))
         #expect(
             IdleChoice.allCases.map(wording.actionTitle) == [
                 "Keep", "Remove Idle Time", "Split Here", "Stop When I Left",

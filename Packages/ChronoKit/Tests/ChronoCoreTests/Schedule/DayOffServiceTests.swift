@@ -36,6 +36,26 @@ struct DayOffServiceTests {
         #expect(try await service.weeklyTarget(containing: weekStart) == .hours(24))
     }
 
+    @Test("A status names the region's holidays, joining two on one day, and only the region's")
+    func holidayNames() async throws {
+        let value = settings {
+            $0.holidays = HolidaySettings(region: HolidayRegion(countryCode: "DE"), adjustsQuota: true)
+        }
+        try await ScheduleRepository.save(value, to: stores.settings)
+        try await stores.holidays.replaceHolidays(
+            [
+                holiday(wednesday, "Founders' Day"), holiday(wednesday, "Harvest Day"),
+                holiday(day(8, 6), "Elsewhere", regions: ["DE-BY"]),
+            ],
+            countryCode: "DE", year: 2026, fetchedAt: day(8, 3).noon(in: berlin) ?? .distantPast)
+
+        let statuses = try await service.statuses(in: week)
+
+        #expect(statuses[wednesday]?.holidayName == "Founders' Day · Harvest Day")
+        #expect(statuses[wednesday]?.isPublicHoliday == true)
+        #expect(statuses[day(8, 6)]?.holidayName == nil)
+    }
+
     @Test("Observing targets and statuses reports a marker change")
     func observation() async throws {
         var targets = service.observeTargets(in: week).makeAsyncIterator()

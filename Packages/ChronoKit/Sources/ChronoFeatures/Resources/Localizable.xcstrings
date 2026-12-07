@@ -314,6 +314,9 @@
       "extractionState" : "manual",
       "generatesSymbol" : false
     },
+    "+1 day" : {
+      "extractionState" : "manual"
+    },
     "/ 100" : {
       "extractionState" : "manual"
     },
@@ -354,6 +357,9 @@
       "extractionState" : "manual"
     },
     "Actions for #%@" : {
+      "extractionState" : "manual"
+    },
+    "Active" : {
       "extractionState" : "manual"
     },
     "Active Days" : {
@@ -497,6 +503,9 @@
     "Brandenburg" : {
       "extractionState" : "manual"
     },
+    "Breaks & Nudges" : {
+      "extractionState" : "manual"
+    },
     "Bremen" : {
       "extractionState" : "manual"
     },
@@ -504,9 +513,6 @@
       "extractionState" : "manual"
     },
     "Cancel" : {
-      "extractionState" : "manual"
-    },
-    "Capacity Summary" : {
       "extractionState" : "manual"
     },
     "Category Allocation" : {
@@ -745,12 +751,6 @@
     "Daily Distribution" : {
       "extractionState" : "manual"
     },
-    "Daily Pace" : {
-      "extractionState" : "manual"
-    },
-    "Daily Rest" : {
-      "extractionState" : "manual"
-    },
     "Daily Target" : {
       "extractionState" : "manual"
     },
@@ -758,6 +758,9 @@
       "extractionState" : "manual"
     },
     "Daily notes" : {
+      "extractionState" : "manual"
+    },
+    "Date" : {
       "extractionState" : "manual"
     },
     "Date Range" : {
@@ -799,7 +802,7 @@
     "Default title" : {
       "extractionState" : "manual"
     },
-    "Define your working rhythm, weekly capacity, rest reminders and public holidays." : {
+    "Define your working rhythm, rest reminders, public holidays and shortcuts." : {
       "extractionState" : "manual"
     },
     "Delete #%@?" : {
@@ -871,6 +874,9 @@
     "Ends" : {
       "extractionState" : "manual"
     },
+    "Ends the next day" : {
+      "extractionState" : "manual"
+    },
     "Enter hours, such as 12:30 or -2.5." : {
       "extractionState" : "manual"
     },
@@ -888,9 +894,6 @@
       "extractionState" : "manual"
     },
     "Even (%@/day)" : {
-      "extractionState" : "manual"
-    },
-    "Even allocation" : {
       "extractionState" : "manual"
     },
     "Evening Block" : {
@@ -943,9 +946,6 @@
     "Flexible" : {
       "extractionState" : "manual"
     },
-    "Flexible allocation" : {
-      "extractionState" : "manual"
-    },
     "From" : {
       "extractionState" : "manual"
     },
@@ -953,6 +953,9 @@
       "extractionState" : "manual"
     },
     "Full ledger" : {
+      "extractionState" : "manual"
+    },
+    "General & Shortcuts" : {
       "extractionState" : "manual"
     },
     "Go To" : {
@@ -986,6 +989,9 @@
       "extractionState" : "manual"
     },
     "Holiday data: Nager.Date" : {
+      "extractionState" : "manual"
+    },
+    "Holidays" : {
       "extractionState" : "manual"
     },
     "Holidays not downloaded yet" : {
@@ -1207,10 +1213,13 @@
     "Next" : {
       "extractionState" : "manual"
     },
-    "Next Holiday" : {
+    "Next holiday:" : {
       "extractionState" : "manual"
     },
     "No Shortcut" : {
+      "extractionState" : "manual"
+    },
+    "No break reminders while you work." : {
       "extractionState" : "manual"
     },
     "No day in this range can be marked." : {
@@ -1232,6 +1241,9 @@
       "extractionState" : "manual"
     },
     "No overtime counted yet" : {
+      "extractionState" : "manual"
+    },
+    "No reminders" : {
       "extractionState" : "manual"
     },
     "No snapshots yet" : {
@@ -1306,9 +1318,6 @@
     "Notifications are off for Chrono" : {
       "extractionState" : "manual"
     },
-    "Nudges & Shortcuts" : {
-      "extractionState" : "manual"
-    },
     "OFF" : {
       "extractionState" : "manual"
     },
@@ -1336,7 +1345,7 @@
     "Open System Settings" : {
       "extractionState" : "manual"
     },
-    "Opens the menu-bar timer from any app. Saved at once." : {
+    "Opens the menu-bar timer from any app." : {
       "extractionState" : "manual"
     },
     "Optional" : {
@@ -1361,6 +1370,9 @@
       "extractionState" : "manual"
     },
     "Overtime by month" : {
+      "extractionState" : "manual"
+    },
+    "Pace" : {
       "extractionState" : "manual"
     },
     "Pause" : {
@@ -1417,6 +1429,9 @@
     "Projects & Tags" : {
       "extractionState" : "manual"
     },
+    "Public holiday: %@" : {
+      "extractionState" : "manual"
+    },
     "Public non-working days by region" : {
       "extractionState" : "manual"
     },
@@ -1424,6 +1439,9 @@
       "extractionState" : "manual"
     },
     "Quick Presets" : {
+      "extractionState" : "manual"
+    },
+    "Quick Start & Automation" : {
       "extractionState" : "manual"
     },
     "Quick Start Shortcut" : {
@@ -1567,9 +1585,6 @@
     "Saxony-Anhalt" : {
       "extractionState" : "manual"
     },
-    "Schedule & Workweek" : {
-      "extractionState" : "manual"
-    },
     "Schleswig-Holstein" : {
       "extractionState" : "manual"
     },
@@ -1601,11 +1616,17 @@
     "Settings" : {
       "extractionState" : "manual"
     },
+    "Settings sections" : {
+      "extractionState" : "manual"
+    },
     "Settings…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false
     },
     "Short Code" : {
+      "extractionState" : "manual"
+    },
+    "Short pause reminders: about %@ of breaks on an average day." : {
       "extractionState" : "manual"
     },
     "Shortcut" : {
@@ -1658,6 +1679,9 @@
       "extractionState" : "manual"
     },
     "Start Timer" : {
+      "extractionState" : "manual"
+    },
+    "Start the timer from anywhere. Saved at once." : {
       "extractionState" : "manual"
     },
     "Starts" : {
@@ -1913,9 +1937,6 @@
     "Total Tracked" : {
       "extractionState" : "manual"
     },
-    "Total breaks per day" : {
-      "extractionState" : "manual"
-    },
     "Total overtime" : {
       "extractionState" : "manual"
     },
@@ -2003,9 +2024,6 @@
     "What are you working on?" : {
       "extractionState" : "manual"
     },
-    "What the draft adds up to" : {
-      "extractionState" : "manual"
-    },
     "When a session runs %@ past the core work window, offer to stop it." : {
       "extractionState" : "manual"
     },
@@ -2024,6 +2042,9 @@
     "Work Target" : {
       "extractionState" : "manual"
     },
+    "Workday Nudges" : {
+      "extractionState" : "manual"
+    },
     "Working days, required hours and how they spread over the week." : {
       "extractionState" : "manual"
     },
@@ -2031,6 +2052,9 @@
       "extractionState" : "manual"
     },
     "Workweek & Capacity" : {
+      "extractionState" : "manual"
+    },
+    "Workweek & Overtime" : {
       "extractionState" : "manual"
     },
     "YTD" : {
@@ -2055,6 +2079,9 @@
       "extractionState" : "manual"
     },
     "adjust target" : {
+      "extractionState" : "manual"
+    },
+    "all-day" : {
       "extractionState" : "manual"
     },
     "completed" : {

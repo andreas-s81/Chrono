@@ -22,4 +22,6 @@ public enum ScheduleAccessibilityID {
     public static let overtimeSeed = "schedule.overtimeSeed"
     public static let overtimeTotal = "schedule.overtimeTotal"
     public static let footer = "schedule.footer"
+    public static let summary = "schedule.summary"
+    public static func tab(_ tab: SettingsTab) -> String { "schedule.tab.\(tab.rawValue)" }
 }

@@ -4,7 +4,7 @@ Status: implemented; the UI flows pass. See "Unverified" for what they cannot re
 
 Module id: `automation` (capability map row 14). Depends on: `timer-core`, `schedule`, `tags`, `menu-bar`. Inherits `SPEC-foundation.md`; only differences and additions are written here.
 
-No design screen exists for this module. The one card it adds follows the Schedule & Workweek cards (`SPEC-design-system.md` components).
+No design screen exists for this module. The one card it adds follows the Settings cards (`SPEC-design-system.md` components).
 
 ## Objective
 
@@ -16,7 +16,7 @@ Make starting and stopping happen at the right moment with less remembering. Chr
 - the **overnight stop**: when the idle prompt covers a sleep or absence that began after the core window or crosses midnight, it offers to stop the session at the moment you left;
 - **App Intents** for start, stop, pause, resume, toggle and the current session, plus App Shortcuts phrases;
 - a **`chrono://` URL scheme** with the same commands;
-- a **Nudges** card on Schedule & Workweek that turns each nudge on and off.
+- a **Workday Nudges** card on Settings' Breaks & Nudges tab that turns each nudge on and off.
 
 **Not in scope:** starting or stopping without being asked (every nudge is a suggestion; map interpretation 4 still holds); app-, calendar-, microphone- or location-based signals; a learned title or tag for the morning start; x-callback-url replies; Discard or delete from outside Chrono; widgets and Control Center controls.
 
@@ -38,7 +38,7 @@ You decided D1 (a new module), D3 (the morning Start begins an untitled session 
 | D10 | URL scheme | `chrono://start?title=…&tag=…`, `chrono://stop`, `chrono://pause`, `chrono://resume`, `chrono://toggle`. `tag` is a name or short code, case-insensitive, and may repeat. An unknown command, an unknown or archived tag, or a title over tracker D5's 500 characters changes nothing and posts a notification saying why (a URL has no other way to answer). Handled by `NSApplicationDelegate.application(_:open:)` and parsed by a pure `AutomationURL`. |
 | D11 | Start while a session exists | **Switch**: the running session is logged and the new one starts in one transaction (timer-core D2, `TimerService.start`). The same for intents and URLs. Under D7 a lunch proposal stops the switch and asks. |
 | D12 | Safety of the URL scheme | Any app can open a `chrono://` URL without asking, and a web page can after the browser asks. The commands can only start, stop, pause or resume: none reads data out, discards or deletes. Nothing is added to protect against this beyond D7's question. |
-| D13 | The Nudges card | On Schedule & Workweek, titled "Nudges & Shortcuts" (schedule's own `AutomationCard` is "Automatic Breaks & Ergonomics"), through `ScheduleScreen`'s extra-card slot (as menu-bar D3): **Morning nudge** and **Evening nudge** switches, applied and saved at once (not through the screen's Save), both **on** by default. Below them, a line explaining that Shortcuts and `chrono://` links can control the timer. Setting `automation.nudges` (`NudgeSettings`, `Codable`). Missing: both on. Unreadable: both on, logged, left as stored until you change it. No migration. |
+| D13 | The Nudges card | On Settings' Breaks & Nudges tab, under schedule's "Automatic Breaks & Ergonomics", titled "Workday Nudges", through `ScheduleScreen`'s `breaks` slot: **Morning nudge** and **Evening nudge** switches, applied and saved at once (not through the screen's Save), both **on** by default. The line explaining that Shortcuts, Spotlight and `chrono://` links can control the timer is on menu-bar's Quick Start & Automation card (menu-bar D3). Setting `automation.nudges` (`NudgeSettings`, `Codable`). Missing: both on. Unreadable: both on, logged, left as stored until you change it. No migration. |
 | D14 | Notification delegate | `UNUserNotificationCenter` has one delegate. `UserNotificationReminderCenter` stays the delegate and passes responses in the nudge categories (`NudgeID`) to the nudge center, so schedule and automation never replace each other's handler. |
 | D15 | UI tests | The in-memory launch uses a fake nudge center and a scripted unlock source. `-ChronoOpenURL <url>` (honoured only with `-ChronoInMemoryStore YES`) hands a URL to the handler at launch, because XCUITest cannot open a custom scheme reliably. |
 

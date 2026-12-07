@@ -113,20 +113,43 @@ struct EntryEditorSheet: View {
     }
 }
 
+/// One date, then the start and end as times (D14b): the standard macOS fields, the date with its calendar popover.
 private struct EditorTimes: View {
+    @Environment(\.chronoTheme) private var theme
     @Bindable var model: EntryEditorViewModel
 
     var body: some View {
         HStack(spacing: Spacing.xl) {
-            DatePicker(TrackerViewStrings.startTime, selection: $model.startedAt)
+            DatePicker(TrackerViewStrings.date, selection: $model.day, displayedComponents: .date)
+                .accessibilityIdentifier(TrackerAccessibilityID.editorDate)
+            DatePicker(TrackerViewStrings.startTime, selection: $model.startedAt, displayedComponents: .hourAndMinute)
                 .accessibilityIdentifier(TrackerAccessibilityID.editorStart)
             if model.canEditTimes {
-                DatePicker(TrackerViewStrings.endTime, selection: $model.endedAt)
-                    .accessibilityIdentifier(TrackerAccessibilityID.editorEnd)
+                end
             }
         }
         .chronoFont(.caption)
+        .environment(\.calendar, model.calendar)
+        .environment(\.timeZone, model.calendar.timeZone)
         .task(id: model.startedAt) { await model.refreshOverlap() }
+    }
+
+    @ViewBuilder private var end: some View {
+        if model.showsEndAsTime {
+            HStack(spacing: Spacing.sm) {
+                DatePicker(TrackerViewStrings.endTime, selection: $model.endTime, displayedComponents: .hourAndMinute)
+                    .accessibilityIdentifier(TrackerAccessibilityID.editorEnd)
+                if model.endsNextDay {
+                    Text(TrackerViewStrings.nextDay)
+                        .foregroundStyle(theme.colors.textSecondary)
+                        .help(TrackerViewStrings.endsNextDay)
+                        .accessibilityLabel(TrackerViewStrings.endsNextDay)
+                }
+            }
+        } else {
+            DatePicker(TrackerViewStrings.endTime, selection: $model.endedAt)
+                .accessibilityIdentifier(TrackerAccessibilityID.editorEnd)
+        }
     }
 }
 

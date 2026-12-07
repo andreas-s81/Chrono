@@ -2,10 +2,13 @@ import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-/// "Quick Start Shortcut" on Settings (spec menu-bar D3). It applies at once, apart from the screen's Save.
+/// "Quick Start & Automation" on Settings' General tab (spec menu-bar D3): the shortcut, and a line on Shortcuts,
+/// Spotlight and links (spec automation D13). It applies at once, apart from the screen's Save.
 public struct QuickStartCard: View {
     @Environment(\.chronoTheme) private var theme
     private let model: QuickStartViewModel
+
+    private static let symbol = "keyboard"
 
     public init(model: QuickStartViewModel) {
         self.model = model
@@ -13,20 +16,23 @@ public struct QuickStartCard: View {
 
     public var body: some View {
         ChronoCard {
-            VStack(alignment: .leading, spacing: Spacing.md) {
-                Text(MenuBarStrings.shortcutTitle)
-                    .chronoFont(.bodyEmphasis)
-                    .accessibilityAddTraits(.isHeader)
-                Text(MenuBarStrings.shortcutCaption)
+            VStack(alignment: .leading, spacing: Spacing.lg) {
+                CardHeader(symbol: Self.symbol, title: MenuBarStrings.cardTitle, subtitle: MenuBarStrings.cardSubtitle)
+                SettingRow(title: MenuBarStrings.shortcutTitle, detail: MenuBarStrings.shortcutCaption) {
+                    Picker(MenuBarStrings.shortcutPicker, selection: selection) {
+                        ForEach(HotKeyChoice.allCases, id: \.self) { choice in
+                            Text(MenuBarStrings.keycap(choice) ?? MenuBarStrings.shortcutOff).tag(choice)
+                        }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                    .accessibilityIdentifier(MenuBarAccessibilityID.shortcutPicker)
+                }
+                CardDivider()
+                Text(MenuBarStrings.automationNote)
                     .chronoFont(.caption)
                     .foregroundStyle(theme.colors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Picker(MenuBarStrings.shortcutPicker, selection: selection) {
-                    ForEach(HotKeyChoice.allCases, id: \.self) { choice in
-                        Text(MenuBarStrings.keycap(choice) ?? MenuBarStrings.shortcutOff).tag(choice)
-                    }
-                }
-                .accessibilityIdentifier(MenuBarAccessibilityID.shortcutPicker)
                 if let failure = model.failure {
                     Text(failure)
                         .chronoFont(.caption)

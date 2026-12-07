@@ -107,7 +107,7 @@ public final class UserNotificationReminderCenter: NSObject, ReminderCenter {
             let wait = reminder.fireAt.timeIntervalSince(time.now)
             guard wait > 0 else { continue }
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)
-            await add(reminder.id, text: wording.breakReminder(reminder.rhythm), trigger: trigger)
+            await add(reminder.id, text: wording.breakReminder(reminder.cycle), trigger: trigger)
         }
     }
 

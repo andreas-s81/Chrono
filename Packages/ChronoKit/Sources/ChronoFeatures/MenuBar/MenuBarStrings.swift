@@ -41,11 +41,21 @@ enum MenuBarStrings {
     static var todaysWork: String { String(localized: "Today's Work", bundle: .module) }
     static var returnKey: String { "↵" }
 
+    static var cardTitle: String { String(localized: "Quick Start & Automation", bundle: .module) }
+    static var cardSubtitle: String {
+        String(localized: "Start the timer from anywhere. Saved at once.", bundle: .module)
+    }
     static var shortcutTitle: String { String(localized: "Quick Start Shortcut", bundle: .module) }
     static var shortcutCaption: String {
-        String(localized: "Opens the menu-bar timer from any app. Saved at once.", bundle: .module)
+        String(localized: "Opens the menu-bar timer from any app.", bundle: .module)
     }
     static var shortcutPicker: String { String(localized: "Shortcut", bundle: .module) }
+    /// The automation module's entry points (spec automation D13), named under the shortcut.
+    static var automationNote: String {
+        String(
+            localized: "Shortcuts, Spotlight and chrono:// links can start, stop and pause the timer.",
+            bundle: .module)
+    }
     static var quickStart: String { String(localized: "quick start", bundle: .module) }
     static var panelTitle: String { String(localized: "Chrono Quick Start", bundle: .module) }
 }

@@ -4,12 +4,12 @@ import Foundation
 public struct PlannedReminder: Sendable, Equatable, Identifiable {
     public let id: String
     public let fireAt: Date
-    public let rhythm: BreakRhythm
+    public let cycle: BreakCycle
 
-    public init(id: String, fireAt: Date, rhythm: BreakRhythm) {
+    public init(id: String, fireAt: Date, cycle: BreakCycle) {
         self.id = id
         self.fireAt = fireAt
-        self.rhythm = rhythm
+        self.cycle = cycle
     }
 }
 
@@ -21,11 +21,12 @@ public enum ReminderPlanner {
     public static let identifierPrefix = "chrono.break."
 
     /// A reminder after each stretch of `work` minutes since the session started or was last resumed. None while
-    /// paused, without a session or with automation off.
+    /// paused, without a session, with automation off or with the rhythm set to Off.
     public static func plan(session: ActiveSession?, settings: ScheduleSettings, now: Date) -> [PlannedReminder] {
-        guard let session, session.isRunning, settings.automation.isEnabled else { return [] }
-        let rhythm = settings.automation.rhythm
-        let step = Double(rhythm.work.wholeSeconds)
+        guard let session, session.isRunning, settings.automation.isEnabled,
+            let cycle = settings.automation.rhythm.cycle
+        else { return [] }
+        let step = Double(cycle.work.wholeSeconds)
         let elapsed = max(0, now.timeIntervalSince(session.lastBoundary))
         let first = Int((elapsed / step).rounded(.down)) + 1
         let limit = now.addingTimeInterval(Double(horizon.wholeSeconds))
@@ -33,7 +34,7 @@ public enum ReminderPlanner {
         var index = first
         var fireAt = session.lastBoundary.addingTimeInterval(Double(index) * step)
         while fireAt <= limit {
-            reminders.append(PlannedReminder(id: identifierPrefix + String(index), fireAt: fireAt, rhythm: rhythm))
+            reminders.append(PlannedReminder(id: identifierPrefix + String(index), fireAt: fireAt, cycle: cycle))
             index += 1
             fireAt = session.lastBoundary.addingTimeInterval(Double(index) * step)
         }
