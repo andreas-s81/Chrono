@@ -3,7 +3,8 @@ import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-/// The right column: week figures, daily breakdown, the default workday and the inspector (spec timeline D15–D17, D10).
+/// The right column: week figures, daily breakdown, days off, the default workday and the inspector (spec timeline
+/// D15–D17, D25, D10).
 struct TimelineSideColumn: View {
     let model: TimelineViewModel
 
@@ -13,6 +14,7 @@ struct TimelineSideColumn: View {
             VStack(spacing: Spacing.lg) {
                 TimelineMetricsCard(model: model, summary: model.summary)
                 TimelineBreakdownCard(model: model)
+                DaysOffCard(model: model.daysOff, year: model.selectedDay.year) { model.select(day: $0) }
                 TimelineWorkdayCard(model: model)
                 TimelineInspector(model: model)
                     .id(TimelineAccessibilityID.inspector)

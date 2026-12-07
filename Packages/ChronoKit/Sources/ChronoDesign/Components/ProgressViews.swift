@@ -48,7 +48,7 @@ extension View {
     }
 }
 
-/// A row of short capsules, `filled` of `total` in `accentPrimary` ("4 of 5 focus sessions").
+/// A row of short capsules, `filled` of `total` in `accentPrimary` ("4 of 5 work sessions").
 public struct SegmentedDashes: View {
     /// The width of one dash.
     public static let dashWidth: CGFloat = 20
@@ -56,7 +56,7 @@ public struct SegmentedDashes: View {
     @Environment(\.chronoTheme) private var theme
     private let filled: Int
     private let total: Int
-    /// What VoiceOver calls the row, such as "Focus sessions".
+    /// What VoiceOver calls the row, such as "Work sessions".
     public let label: String
 
     /// Counts below zero become zero, and `filled` is clamped to `total`.

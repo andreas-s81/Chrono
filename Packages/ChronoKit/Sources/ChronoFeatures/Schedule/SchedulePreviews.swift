@@ -38,18 +38,18 @@ extension ScheduleScreenViewModel {
     .frame(width: 600, height: 480)
 }
 
-#Preview("Focus target") {
-    @Previewable @State var model = FocusTargetViewModel.preview()
+#Preview("Work target") {
+    @Previewable @State var model = WorkTargetViewModel.preview()
     ThemePreviews {
-        FocusTargetCard(model: model)
+        WorkTargetCard(model: model)
     }
     .frame(width: 560, height: 160)
 }
 
-extension FocusTargetViewModel {
-    static func preview(_ stores: Stores = InMemoryStores().stores) -> FocusTargetViewModel {
+extension WorkTargetViewModel {
+    static func preview(_ stores: Stores = InMemoryStores().stores) -> WorkTargetViewModel {
         let calendar = Calendar.autoupdatingCurrent
-        return FocusTargetViewModel(
+        return WorkTargetViewModel(
             stores: stores, targets: DailyTargetService(stores: stores, calendar: calendar),
             days: ManualDayChangeSource(), time: FixedTimeSource(.distantPast), calendar: calendar)
     }

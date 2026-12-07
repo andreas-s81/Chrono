@@ -1,7 +1,8 @@
 import XCTest
 
 /// The timeline (spec timeline "Testing Strategy"): ⌘2, log the default workday, select its block, open and save the editor,
-/// switch to Month, open a day, with an accessibility audit (NFR QA6).
+/// switch to Month, open a day; mark a day off from the ▾ beside Add and remove it from the Days Off card; with an
+/// accessibility audit (NFR QA6).
 final class TimelineFlowTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -42,6 +43,38 @@ final class TimelineFlowTests: XCTestCase {
         XCTAssertTrue(
             app.element("timeline.monthDay").waitForNonExistence(timeout: Wait.short), "a day opens in Day view")
         try app.auditAccessibility()
+    }
+
+    /// ▾ ▸ Vacation… marks the selected working day, the Days Off card lists it, and its Remove takes it away again
+    /// (spec timeline D24, D25).
+    @MainActor
+    func testDaysOffFromTheAddMenu() throws {
+        let app = AppLaunch.launch(["-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
+        XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: Wait.long))
+        app.typeKey("2", modifierFlags: .command)
+        XCTAssertTrue(app.element("screen.timeline").waitForExistence(timeout: Wait.short), "⌘2 shows the timeline")
+        // Today is a weekend day on some runs, which can't be marked; the next working day can, even in the future.
+        app.buttons["Day"].click()
+        let dayOff = app.element("timeline.dayOff.menu")
+        for _ in 0..<3 where !dayOff.isEnabled { app.element("timeline.next").click() }
+        XCTAssertTrue(dayOff.isEnabled, "one of the next days is a working day")
+
+        app.element("timeline.add.menu").click()
+        let vacation = app.menuItems["Vacation…"].firstMatch
+        XCTAssertTrue(vacation.waitForExistence(timeout: Wait.short), "the ▾ lists the kinds of day off")
+        vacation.click()
+        let preview = app.element("timeline.daysOff.preview")
+        XCTAssertTrue(preview.waitForExistence(timeout: Wait.short), "the sheet says what it marks")
+        app.element("timeline.daysOff.mark").click()
+
+        let rows = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "timeline.daysOff.row."))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Wait.short), "the Days Off card lists the day")
+        try app.auditAccessibility()
+
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "timeline.daysOff.remove.")).firstMatch.click()
+        XCTAssertTrue(rows.firstMatch.waitForNonExistence(timeout: Wait.short), "Remove takes the day off away")
     }
 
     /// Launches on the timeline and logs the default workday on the latest day that can take it, which selects the new

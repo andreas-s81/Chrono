@@ -153,7 +153,7 @@ Each component is used by at least two modules, takes its styling only from the 
 | `ColorDot` | Sidebar tag dots, entry dots | app-shell, tracker, timeline, tags | `ColorDot(colorHex:, diameter:)` |
 | `Keycap` | `⌘1`, `⌥Space` | app-shell, tracker, menu-bar, command-palette | `Keycap("⌘1")` |
 | `ChronoProgressBar` | Daily target bar | tracker, menu-bar, app-shell | `ChronoProgressBar(fraction:)`, clamps to 0…1 |
-| `SegmentedDashes` | Focus-session dashes | tracker, analytics | `SegmentedDashes(filled:, total:)` |
+| `SegmentedDashes` | Work-session dashes | tracker, analytics | `SegmentedDashes(filled:, total:)` |
 | `StatusBadge` | "● RECORDING ACTIVE" / "TIMER PAUSED" | tracker, menu-bar | `StatusBadge(state: .recording \| .paused \| .idle)` |
 | `ChronoButtonStyle` | "Pause (Space)", "Stop & Commit ⌘⏎" | everywhere | `.buttonStyle(.chrono(.primary \| .secondary \| .destructive, glowing:))` |
 | `ChronoSegmentedControl` | `15m · 30m · 60m`, `7D · 30D · 90D · YTD` | timeline, analytics | `ChronoSegmentedControl(selection:, options:)`; a labelled group of selectable buttons, no longer a picker representation: the picker's radio buttons did not line up with the drawn segments, so UI clicks missed |
@@ -163,8 +163,8 @@ Each component is used by at least two modules, takes its styling only from the 
 | `CardDivider` | the hairline between a card's sections | schedule, data-portability | `CardDivider()` |
 | `SettingRow` | a setting's title over its explanation, control at the end | schedule, data-portability | `SettingRow(title:, detail:, control:)` |
 | `ChoiceTile` | the day chips, rhythm and frequency tiles | schedule, data-portability | `ChoiceTile(title:, value:, isSelected:)` |
-| `ChronoTextField` | "Current focus item" input | tracker, timeline, tags | `ChronoTextField(_:, text:)`, with the accent focus ring; recessed well |
-| `ProgressRing` | "Daily Target 90 %" ring with "6h" centre; popover "Today's Focus" | tracker, menu-bar, schedule | `ProgressRing(fraction:, centerLabel:, diameter: .regular \| .compact)`; a fraction over 1 shows a full ring with an overflow arc in `accentSecondary` |
+| `ChronoTextField` | "Current work item" input | tracker, timeline, tags | `ChronoTextField(_:, text:)`, with the accent focus ring; recessed well |
+| `ProgressRing` | "Daily Target 90 %" ring with "6h" centre; popover "Today's Work" | tracker, menu-bar, schedule | `ProgressRing(fraction:, centerLabel:, diameter: .regular \| .compact)`; a fraction over 1 shows a full ring with an overflow arc in `accentSecondary` |
 | `ChronoSearchField` | Toolbar "Quick search or command… ⌘K"; "Filter tags…" | app-shell, tags, command-palette | `ChronoSearchField(_:, text:)` for real input, `ChronoSearchField.button(_:, shortcut:, action:)` for the toolbar's launcher look |
 | `ShortcutHint` | "Space Toggle timer", "⌥Space quick start" | tracker, menu-bar, app-shell | `ShortcutHint(keys:, label:)` = `Keycap` + `caption` label; VoiceOver reads "Toggle timer, Space" (one element over the label that speaks the keys; the keycap itself is hidden, since an element spanning it failed the contrast audit) |
 | `ChronoIconButtonStyle` | Sidebar `+`, row edit / more, popover trash, open-window and gear buttons | app-shell, tracker, menu-bar, tags, timeline | `.buttonStyle(.chronoIcon(size: .regular \| .compact))`; a label is required by the API (`Button(_:systemImage:action:)`), the icon is shown |

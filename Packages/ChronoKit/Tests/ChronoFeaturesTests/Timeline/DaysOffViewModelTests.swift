@@ -8,13 +8,24 @@ private let english = Locale(identifier: "en_US_POSIX")
 
 private func key(_ day: Int, month: Int = 12) -> DayKey { DayKey(year: 2026, month: month, day: day) }
 
-/// Spec schedule D30 and criteria 13: the card's rows and counts, and the sheet that marks a range.
-/// Today is Monday 7 December 2026.
-@Suite("Days Off card and sheet (spec schedule D30)")
+@MainActor
+private func days(_ stores: Stores, time: any TimeSource) -> DaysOffViewModel {
+    DaysOffViewModel(
+        stores: stores, targets: DailyTargetService(stores: stores, calendar: scheduleCalendar), time: time,
+        calendar: scheduleCalendar)
+}
+
+/// Spec timeline D24, D25 (rules in schedule D30, criteria 13): the card's rows and counts for one year, and the
+/// sheet that marks a range. Today is Monday 7 December 2026.
+@Suite("Days Off card and sheet (spec timeline D24, D25)")
 @MainActor
 struct DaysOffViewModelTests {
     private let harness = ScheduleHarness()
-    private var model: DaysOffViewModel { harness.model.daysOff }
+    private let model: DaysOffViewModel
+
+    init() {
+        model = days(harness.stores, time: harness.time)
+    }
 
     private func choose(_ first: Int, _ last: Int, kind: DayOffKind = .vacation) async {
         model.kind = kind
@@ -25,9 +36,9 @@ struct DaysOffViewModelTests {
 
     @Test("Two weeks over a weekend: the weekend is skipped and named, and 10 days are marked as one row")
     func range() async throws {
-        let running = Task { await model.run() }
+        let running = Task { await model.run(year: 2026) }
         defer { running.cancel() }
-        await model.beginAdding()
+        await model.beginAdding(.vacation, on: key(7))
         #expect(model.isAdding)
         #expect(model.previewLine(locale: english) == "1 day will be marked")
 
@@ -40,8 +51,45 @@ struct DaysOffViewModelTests {
         await eventually { model.rows.count == 1 }
         let row = try #require(model.rows.first)
         #expect(model.title(of: row, locale: english) == "Mon, Dec 7 – Fri, Dec 18 · Vacation · 10 days")
-        #expect(model.yearCounts == [DaysOffViewModel.YearCounts(year: 2026, counts: [.vacation: 10])])
-        #expect(model.line(of: model.yearCounts[0]) == "2026 · Vacation 10")
+        #expect(model.counts == [.vacation: 10])
+        #expect(model.countsLine == "Vacation 10")
+    }
+
+    @Test("The menu's kind and the selected day open the sheet")
+    func preset() async {
+        #expect(model.year == 2026)
+        #expect(model.countsLine == nil)
+        await model.beginAdding(.sick, on: key(9))
+        #expect(model.isAdding)
+        #expect(model.kind == .sick)
+        #expect(model.chosenRange == key(9)...key(9))
+        #expect(model.previewLine(locale: english) == "1 day will be marked")
+    }
+
+    @Test("A range across New Year is listed in each year with that year's days; Remove takes only those")
+    func acrossNewYear() async throws {
+        let next = DayKey(year: 2027, month: 1, day: 8)
+        try await harness.stores.daysOff.setDaysOff(
+            .vacation,
+            for: [key(28), key(29), key(30), key(31), DayKey(year: 2027, month: 1, day: 1)]
+                + (4...8).map {
+                    DayKey(year: 2027, month: 1, day: $0)
+                })
+        var running = Task { await model.run(year: 2026) }
+        await eventually { model.rows.count == 1 }
+        #expect(model.rows.first?.first == key(28) && model.rows.first?.last == key(31))
+        #expect(model.counts == [.vacation: 4])
+
+        await model.remove(try #require(model.rows.first))
+        await eventually { model.rows.isEmpty }
+        running.cancel()
+
+        running = Task { await model.run(year: 2027) }
+        defer { running.cancel() }
+        await eventually { model.rows.count == 1 }
+        #expect(model.year == 2027)
+        #expect(model.rows.first?.last == next)
+        #expect(model.counts == [.vacation: 6])
     }
 
     @Test("A public holiday that lowers the target is skipped and listed; with the quota not adjusting it is marked")
@@ -107,7 +155,7 @@ struct DaysOffViewModelTests {
 
     @Test("Marking replaces an earlier kind; Remove deletes the whole run and nothing else")
     func replaceAndRemove() async throws {
-        let running = Task { await model.run() }
+        let running = Task { await model.run(year: 2026) }
         defer { running.cancel() }
         await choose(7, 11)
         await model.add()
@@ -124,14 +172,14 @@ struct DaysOffViewModelTests {
 
     @Test("Time off in lieu keeps its target, so a row of it sits beside vacation without merging")
     func kindsDoNotMerge() async {
-        let running = Task { await model.run() }
+        let running = Task { await model.run(year: 2026) }
         defer { running.cancel() }
         await choose(7, 7)
         await model.add()
         await choose(8, 8, kind: .timeOffInLieu)
         await model.add()
         await eventually { model.rows.count == 2 }
-        #expect(model.yearCounts.first.map(model.line(of:)) == "2026 · Vacation 1 · TOIL 1")
+        #expect(model.countsLine == "Vacation 1 · TOIL 1")
     }
 
     @Test("A failed write shows the reason, keeps the sheet open and writes nothing")
@@ -140,8 +188,7 @@ struct DaysOffViewModelTests {
         let stores = Stores(
             tags: memory.tags, entries: memory.entries, activeSession: memory.activeSession, settings: memory.settings,
             targetOverrides: memory.targetOverrides, holidays: memory.holidays, daysOff: FailingDayOffStore())
-        let failing = ScheduleHarness(stores: stores)
-        let model = failing.model.daysOff
+        let model = days(stores, time: harness.time)
         model.from = december(7, 12)
         model.to = december(7, 12)
         await model.refreshPlan()

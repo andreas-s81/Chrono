@@ -5,7 +5,7 @@ import Foundation
 enum ReminderStrings {
     static var breakTitle: String { String(localized: "Time for a break", bundle: .module) }
     static func breakBody(work: String, rest: String) -> String {
-        String(localized: "\(work) of focus — time for a \(rest) break", bundle: .module)
+        String(localized: "\(work) of work — time for a \(rest) break", bundle: .module)
     }
     static var idleTitle: String { String(localized: "Welcome back", bundle: .module) }
     /// "You were away 32 min (11:00–11:32)."

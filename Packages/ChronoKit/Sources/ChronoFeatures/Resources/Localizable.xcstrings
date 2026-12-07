@@ -66,11 +66,11 @@
       "extractionState" : "manual",
       "generatesSymbol" : false
     },
-    "%@ of focus — time for a %@ break" : {
+    "%@ of tracked time" : {
       "extractionState" : "manual",
       "generatesSymbol" : false
     },
-    "%@ of tracked time" : {
+    "%@ of work — time for a %@ break" : {
       "extractionState" : "manual",
       "generatesSymbol" : false
     },
@@ -368,10 +368,10 @@
     "Activity Description" : {
       "extractionState" : "manual"
     },
-    "Add Days Off" : {
+    "Add" : {
       "extractionState" : "manual"
     },
-    "Add Entry" : {
+    "Add Days Off" : {
       "extractionState" : "manual"
     },
     "Add Pause" : {
@@ -381,9 +381,6 @@
       "extractionState" : "manual"
     },
     "Add or remove tags" : {
-      "extractionState" : "manual"
-    },
-    "Add…" : {
       "extractionState" : "manual"
     },
     "Adjust weekly quota for holidays" : {
@@ -399,6 +396,9 @@
       "extractionState" : "manual"
     },
     "All" : {
+      "extractionState" : "manual"
+    },
+    "All time, through yesterday" : {
       "extractionState" : "manual"
     },
     "All-Time" : {
@@ -509,10 +509,10 @@
     "Capacity Summary" : {
       "extractionState" : "manual"
     },
-    "Catppuccin Mocha" : {
+    "Category Allocation" : {
       "extractionState" : "manual"
     },
-    "Category Allocation" : {
+    "Catppuccin Mocha" : {
       "extractionState" : "manual"
     },
     "Change the start" : {
@@ -608,7 +608,7 @@
     "Copy Raw JSON" : {
       "extractionState" : "manual"
     },
-    "Core Focus Window" : {
+    "Core Work Window" : {
       "extractionState" : "manual"
     },
     "Couldn't change the day off: %@" : {
@@ -715,7 +715,7 @@
     "Create your first tag to group your entries." : {
       "extractionState" : "manual"
     },
-    "Current focus item" : {
+    "Current work item" : {
       "extractionState" : "manual"
     },
     "Custom" : {
@@ -733,9 +733,6 @@
     "Daily Distribution" : {
       "extractionState" : "manual"
     },
-    "Daily Focus Trend" : {
-      "extractionState" : "manual"
-    },
     "Daily Pace" : {
       "extractionState" : "manual"
     },
@@ -743,6 +740,9 @@
       "extractionState" : "manual"
     },
     "Daily Target" : {
+      "extractionState" : "manual"
+    },
+    "Daily Work Trend" : {
       "extractionState" : "manual"
     },
     "Daily notes" : {
@@ -832,6 +832,9 @@
     "Duration" : {
       "extractionState" : "manual"
     },
+    "Earlier" : {
+      "extractionState" : "manual"
+    },
     "Earlier by %lld min" : {
       "extractionState" : "manual"
     },
@@ -867,6 +870,9 @@
       "generatesSymbol" : false
     },
     "Entries overlapped: %lld. They will be cut or removed when you log this session." : {
+      "extractionState" : "manual"
+    },
+    "Entry…" : {
       "extractionState" : "manual"
     },
     "Even (%@/day)" : {
@@ -925,13 +931,10 @@
     "Flexible allocation" : {
       "extractionState" : "manual"
     },
-    "Focus Sessions" : {
-      "extractionState" : "manual"
-    },
-    "Focus Target" : {
-      "extractionState" : "manual"
-    },
     "From" : {
+      "extractionState" : "manual"
+    },
+    "From before Chrono" : {
       "extractionState" : "manual"
     },
     "Full ledger" : {
@@ -1076,6 +1079,9 @@
     "Log session" : {
       "extractionState" : "manual"
     },
+    "Logged" : {
+      "extractionState" : "manual"
+    },
     "Logged Today" : {
       "extractionState" : "manual"
     },
@@ -1137,6 +1143,9 @@
     "More actions" : {
       "extractionState" : "manual"
     },
+    "More to add" : {
+      "extractionState" : "manual"
+    },
     "Morning Block" : {
       "extractionState" : "manual"
     },
@@ -1183,7 +1192,7 @@
     "No day in this range can be marked." : {
       "extractionState" : "manual"
     },
-    "No days off marked yet" : {
+    "No days off in %@" : {
       "extractionState" : "manual"
     },
     "No earlier data" : {
@@ -1196,6 +1205,9 @@
       "extractionState" : "manual"
     },
     "No matches for “%@”" : {
+      "extractionState" : "manual"
+    },
+    "No overtime counted yet" : {
       "extractionState" : "manual"
     },
     "No snapshots yet" : {
@@ -1306,6 +1318,9 @@
     "Overtime %@" : {
       "extractionState" : "manual"
     },
+    "Overtime by month" : {
+      "extractionState" : "manual"
+    },
     "Pause" : {
       "extractionState" : "manual"
     },
@@ -1327,7 +1342,7 @@
     "Pauses can't overlap." : {
       "extractionState" : "manual"
     },
-    "Peak Focus" : {
+    "Peak Work Window" : {
       "extractionState" : "manual"
     },
     "Periwinkle" : {
@@ -1557,8 +1572,15 @@
     "Show Weekend" : {
       "extractionState" : "manual"
     },
+    "Show this day" : {
+      "extractionState" : "manual"
+    },
     "Sick day" : {
       "extractionState" : "manual"
+    },
+    "Sick day…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
     },
     "Sky Blue" : {
       "extractionState" : "manual"
@@ -1776,6 +1798,10 @@
     "Time off in lieu" : {
       "extractionState" : "manual"
     },
+    "Time off in lieu…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
     "Timeline" : {
       "extractionState" : "manual"
     },
@@ -1794,10 +1820,10 @@
     "Today" : {
       "extractionState" : "manual"
     },
-    "Today's Focus" : {
+    "Today's Timeline" : {
       "extractionState" : "manual"
     },
-    "Today's Timeline" : {
+    "Today's Work" : {
       "extractionState" : "manual"
     },
     "Today, %@" : {
@@ -1868,8 +1894,9 @@
     "Vacation" : {
       "extractionState" : "manual"
     },
-    "Vacation, sick days and time off in lieu" : {
-      "extractionState" : "manual"
+    "Vacation…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
     },
     "View" : {
       "extractionState" : "manual"
@@ -1922,6 +1949,12 @@
     "Work" : {
       "extractionState" : "manual"
     },
+    "Work Sessions" : {
+      "extractionState" : "manual"
+    },
+    "Work Target" : {
+      "extractionState" : "manual"
+    },
     "Working days, required hours and how they spread over the week." : {
       "extractionState" : "manual"
     },
@@ -1956,6 +1989,9 @@
       "extractionState" : "manual"
     },
     "hrs" : {
+      "extractionState" : "manual"
+    },
+    "incl. %@ from before Chrono" : {
       "extractionState" : "manual"
     },
     "macOS didn't accept this shortcut. Choose another." : {

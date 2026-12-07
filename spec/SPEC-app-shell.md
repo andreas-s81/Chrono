@@ -22,7 +22,7 @@ Done looks like this:
 **Not in scope** (owned elsewhere):
 - the content of every screen (`tracker`, `timeline`, `analytics`, `tags`, `schedule`, `data-portability`);
 - the tag list under PROJECTS & TAGS and what `+` does (`tags`, through the slot and `ShellAction.newTag`);
-- the "Focus Target" footer card (`schedule`, through the footer slot; decided in `capability-map.md`);
+- the "Work Target" footer card (`schedule`, through the footer slot; decided in `capability-map.md`);
 - the recording dot on Timer (`tracker`, through the leading-indicator slot);
 - the quick-start hint's content and state (`menu-bar`, through the slot);
 - the shortcut hint bar at the bottom of the Today screen (`tracker`; it appears on that screen only);
@@ -57,7 +57,7 @@ Layout from top to bottom, on `surfaceLow`, width min 200 / ideal 224 / max 280 
 3. **PROJECTS & TAGS** header row: the overline is a button that selects `.tags` (identifier `sidebar.tags`; it shows the selected style while `.tags` is the route), with a trailing `+` icon button that performs `ShellAction.newTag` (label "New Tag", identifier `sidebar.newTag`, disabled while nothing handles it). Below it, the **projects list slot**, empty until `tags` fills it with tag rows (colour dot, name, hours this week).
 4. **PREFERENCES** overline, then Settings, Appearance and Backup & Export.
 5. Flexible space.
-6. **Footer slot.** Empty until `schedule` fills it with the "Focus Target 6h 40m / 8h" card.
+6. **Footer slot.** Empty until `schedule` fills it with the "Work Target 6h 40m / 8h" card.
 
 Each route row:
 - leading: the route's SF Symbol, or the module's **leading indicator** if one is registered (the pulsing recording dot);
@@ -77,7 +77,7 @@ Other modules fill the shell through one value, built in `App/` (wiring only) an
 public struct ShellContent {
     public var screens: [ShellRoute: () -> AnyView] = [:]
     public var projectsList: (() -> AnyView)?                         // under the PROJECTS & TAGS header (tags)
-    public var sidebarFooter: (() -> AnyView)?                        // Focus Target card (schedule)
+    public var sidebarFooter: (() -> AnyView)?                        // Work Target card (schedule)
     public var leadingIndicators: [ShellRoute: () -> AnyView] = [:]   // replaces the route's symbol (tracker)
     public var quickStartHint: (() -> AnyView)?                       // toolbar ⌥Space hint (menu-bar)
     public var sheet: ShellSheet?                                     // one sheet over the window (command-palette)
@@ -125,7 +125,7 @@ The menus follow macOS conventions and add the design's commands. Every Chrono c
 | Window | Chrono (reopens and focuses the main window) | — | open the `main` window |
 | Help | (system search only; no help book) | | |
 
-- **No bare-key menu equivalents.** Space is never a menu key equivalent: AppKit checks key equivalents before text fields, so it would stop Space from typing in the focus-item field. The Space shortcut belongs to `tracker` and `menu-bar`, which handle it in their own views when no text field has focus. The Timer item's accessibility hint says "Space".
+- **No bare-key menu equivalents.** Space is never a menu key equivalent: AppKit checks key equivalents before text fields, so it would stop Space from typing in the work-item field. The Space shortcut belongs to `tracker` and `menu-bar`, which handle it in their own views when no text field has focus. The Timer item's accessibility hint says "Space".
 - Route commands work whenever the main window exists. If the window is closed, they reopen it first, then select the route.
 - If startup failed (`StartupErrorView`), every Chrono command is disabled.
 

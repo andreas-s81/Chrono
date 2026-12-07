@@ -27,7 +27,7 @@ struct EntryEditorSheet: View {
             Text(heading)
                 .chronoFont(.sectionHeader)
                 .accessibilityAddTraits(.isHeader)
-            field(TrackerViewStrings.activity, text: $model.title, prompt: TrackerStrings.focusPrompt)
+            field(TrackerViewStrings.activity, text: $model.title, prompt: TrackerStrings.workPrompt)
                 .accessibilityIdentifier(TrackerAccessibilityID.editorTitle)
             EditorTimes(model: model)
             EditorTags(model: model)

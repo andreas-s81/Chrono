@@ -10,7 +10,7 @@ public enum MenuBarAccessibilityID {
     public static let discard = "menubar.discard"
     public static let openWindow = "menubar.openWindow"
     public static let settings = "menubar.settings"
-    public static let focus = "menubar.focus"
+    public static let workTarget = "menubar.work"
     public static let shortcutPicker = "menubar.shortcutPicker"
 }
 

@@ -6,15 +6,15 @@ import Testing
 
 private let english = Locale(identifier: "en_US_POSIX")
 
-@Suite("Focus target footer (spec schedule criteria 2 and 5)")
+@Suite("Work target footer (spec schedule criteria 2 and 5)")
 @MainActor
-struct FocusTargetViewModelTests {
+struct WorkTargetViewModelTests {
     private let stores = InMemoryStores().stores
     private let days = ManualDayChangeSource()
     private let time = ManualTimeSource(december(7, 15))
 
-    private var model: FocusTargetViewModel {
-        FocusTargetViewModel(
+    private var model: WorkTargetViewModel {
+        WorkTargetViewModel(
             stores: stores, targets: DailyTargetService(stores: stores, calendar: scheduleCalendar), days: days,
             time: time, calendar: scheduleCalendar)
     }

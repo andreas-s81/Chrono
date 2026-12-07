@@ -38,7 +38,7 @@ enum MenuBarStrings {
     static var stop: String { String(localized: "Stop", bundle: .module) }
     static var openFullWindow: String { String(localized: "Open Full Window", bundle: .module) }
     static var openSettings: String { String(localized: "Open Settings", bundle: .module) }
-    static var todaysFocus: String { String(localized: "Today's Focus", bundle: .module) }
+    static var todaysWork: String { String(localized: "Today's Work", bundle: .module) }
     static var returnKey: String { "↵" }
 
     static var shortcutTitle: String { String(localized: "Quick Start Shortcut", bundle: .module) }

@@ -55,7 +55,23 @@ enum TimelineStrings {
     static var today: String { String(localized: "Today", bundle: .module) }
     static var previous: String { String(localized: "Previous", bundle: .module) }
     static var next: String { String(localized: "Next", bundle: .module) }
-    static var addEntry: String { String(localized: "Add Entry", bundle: .module) }
+    static var add: String { String(localized: "Add", bundle: .module) }
+    static var entryItem: String { String(localized: "Entry…", bundle: .module) }
+    static var moreToAdd: String { String(localized: "More to add", bundle: .module) }
+    /// The Add menu's day-off items (D24): "Vacation…".
+    static func dayOffItem(_ kind: DayOffKind) -> String {
+        switch kind {
+        case .vacation: String(localized: "Vacation…", bundle: .module)
+        case .sick: String(localized: "Sick day…", bundle: .module)
+        case .timeOffInLieu: String(localized: "Time off in lieu…", bundle: .module)
+        }
+    }
+    /// The Days Off card (D25): "Days Off · 2026".
+    static func daysOffTitle(_ year: Int) -> String { DayOffStrings.joined(DayOffStrings.title, String(year)) }
+    static func noDaysOff(_ year: Int) -> String {
+        String(localized: "No days off in \(String(year))", bundle: .module)
+    }
+    static var showDay: String { String(localized: "Show this day", bundle: .module) }
     static var gridSize: String { String(localized: "Grid size", bundle: .module) }
     static var live: String { String(localized: "Live", bundle: .module) }
     static var logTime: String { String(localized: "Log Time", bundle: .module) }

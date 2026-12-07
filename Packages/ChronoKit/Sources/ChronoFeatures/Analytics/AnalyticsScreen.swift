@@ -2,7 +2,7 @@ import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-/// Analytics (spec analytics): the range, four figures, the daily trend, the categories and the heatmap.
+/// Analytics (spec analytics): the range, four figures, the daily trend, the categories, overtime and the heatmap.
 public struct AnalyticsScreen: View {
     @Environment(\.chronoTheme) private var theme
     @Environment(\.locale) private var locale
@@ -21,7 +21,7 @@ public struct AnalyticsScreen: View {
     private func context(_ report: AnalyticsReport) -> ReportContext {
         ReportContext(
             report: report, tags: Dictionary(uniqueKeysWithValues: model.tags.map { ($0.id, $0) }), format: format,
-            theme: theme)
+            theme: theme, overtime: model.overtime.report)
     }
 
     /// Exports what the screen shows now: the same read pass, at the same moment (spec D12).
@@ -87,6 +87,8 @@ private struct AnalyticsContent: View {
                     categories
                 }
             }
+            AnalyticsOvertimeCard(
+                overtime: context.overtime, format: context.format, save: { export(.image(.overtime)) })
             AnalyticsHeatmapCard(
                 report: context.report, format: context.format, save: { export(.image(.heatmap)) })
         }

@@ -2,12 +2,14 @@ import Foundation
 
 /// The analytics screen's named numbers (spec analytics, NFR MN2).
 public enum AnalyticsLimits {
-    /// The peak focus window (D5) and the steps it slides in.
+    /// The peak work window (D5) and the steps it slides in.
     public static let peakWindow = Duration.minutes(150)
     public static let binMinutes = 30
     public static let binsPerDay = 48
     /// Weeks the heatmap shows (D10).
     public static let heatmapWeeks = 12
+    /// The Overtime card's months, ending with the current one (D21).
+    public static let overtimeMonths = 12
     /// A day logging less than each of these has the level of its index; a day at or above the last has the top
     /// level (D10): none, under 2 h, under 4 h, under 8 h, 8 h or more.
     public static let heatmapBounds: [Duration] = [.hours(2), .hours(4), .hours(8)]

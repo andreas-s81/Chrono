@@ -5,7 +5,7 @@ import Observation
 /// The sidebar footer (spec schedule D21, D22): today's logged time against today's target.
 @MainActor
 @Observable
-public final class FocusTargetViewModel {
+public final class WorkTargetViewModel {
     private var entries: [TimeEntry] = []
     private var session: ActiveSession?
     /// Counts the follows. A value from an older one is dropped: the card may start a new run before the old one
@@ -101,12 +101,12 @@ public final class FocusTargetViewModel {
 
     private func forward<Value: Sendable>(
         _ values: AsyncThrowingStream<Value, any Error>, token: Int,
-        apply: @MainActor (FocusTargetViewModel, Value) -> Void
+        apply: @MainActor (WorkTargetViewModel, Value) -> Void
     ) async {
         do {
             for try await value in values where token == generation { apply(self, value) }
         } catch {
-            LogCategory.schedule.logger.error("Focus target: \(String(describing: error), privacy: .private)")
+            LogCategory.schedule.logger.error("Work target: \(String(describing: error), privacy: .private)")
         }
     }
 }

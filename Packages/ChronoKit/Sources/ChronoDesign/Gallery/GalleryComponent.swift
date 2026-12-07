@@ -120,8 +120,8 @@ enum GalleryDemos {
     static var statTiles: some View {
         HStack(alignment: .top, spacing: Spacing.xl) {
             StatTile(title: "Logged Today", value: "05:24", trailing: "/ 8h 00m")
-            StatTile(title: "Focus Sessions", value: "4", trailing: "completed") {
-                SegmentedDashes(filled: 4, total: 5, label: "Focus sessions")
+            StatTile(title: "Work Sessions", value: "4", trailing: "completed") {
+                SegmentedDashes(filled: 4, total: 5, label: "Work sessions")
             }
             StatTile(title: "Daily Target (68%)", value: "68%", trailing: "2h 36m left") {
                 ChronoProgressBar(fraction: 0.68, label: "Daily target")
@@ -215,7 +215,7 @@ enum GalleryDemos {
 
     static var textFields: some View {
         VStack(spacing: Spacing.md) {
-            ChronoTextField("Current focus item", text: .constant("Refactoring telemetry ingestion pipeline"))
+            ChronoTextField("Current work item", text: .constant("Refactoring telemetry ingestion pipeline"))
             ChronoTextField("New tag", text: .constant(""), prompt: "What are you working on?")
         }
         .frame(width: GalleryLayout.fieldWidth)

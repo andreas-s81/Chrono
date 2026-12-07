@@ -11,7 +11,7 @@ extension QuickStartViewModel {
 
 private struct PanelPreview: View {
     @State private var controls: TimerControlsViewModel
-    @State private var focus: FocusTargetViewModel
+    @State private var workTarget: WorkTargetViewModel
     @State private var shortcut: QuickStartViewModel
     @State private var shell: RootViewModel
 
@@ -21,8 +21,8 @@ private struct PanelPreview: View {
         let calendar = Calendar.autoupdatingCurrent
         let timer = TimerService(activeSession: stores.activeSession, time: time)
         _controls = State(initialValue: TimerControlsViewModel(stores: stores, timer: timer, time: time))
-        _focus = State(
-            initialValue: FocusTargetViewModel(
+        _workTarget = State(
+            initialValue: WorkTargetViewModel(
                 stores: stores, targets: DailyTargetService(stores: stores, calendar: calendar),
                 days: ManualDayChangeSource(), time: time, calendar: calendar))
         _shortcut = State(initialValue: .preview(stores))
@@ -30,7 +30,7 @@ private struct PanelPreview: View {
     }
 
     var body: some View {
-        MenuBarPanel(controls: controls, focus: focus, shortcut: shortcut, shell: shell) {}
+        MenuBarPanel(controls: controls, workTarget: workTarget, shortcut: shortcut, shell: shell) {}
     }
 }
 

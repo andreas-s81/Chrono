@@ -17,7 +17,7 @@ struct MenuBarRenderingTests {
     private struct Rig {
         let timer: TimerControlsHarness
         let days = ManualDayChangeSource()
-        let focus: FocusTargetViewModel
+        let workTarget: WorkTargetViewModel
         let registrar: FakeHotKeyRegistrar
         let shortcut: QuickStartViewModel
         let shell: RootViewModel
@@ -29,7 +29,7 @@ struct MenuBarRenderingTests {
             timer = try await TimerControlsHarness()
             registrar = FakeHotKeyRegistrar()
             defaults = try ScratchDefaults()
-            focus = FocusTargetViewModel(
+            workTarget = WorkTargetViewModel(
                 stores: timer.stores,
                 targets: DailyTargetService(stores: timer.stores, calendar: scheduleCalendar), days: days,
                 time: timer.time, calendar: scheduleCalendar)
@@ -38,7 +38,7 @@ struct MenuBarRenderingTests {
         }
 
         func panel() -> MenuBarPanel {
-            MenuBarPanel(controls: controls, focus: focus, shortcut: shortcut, shell: shell) {}
+            MenuBarPanel(controls: controls, workTarget: workTarget, shortcut: shortcut, shell: shell) {}
         }
     }
 

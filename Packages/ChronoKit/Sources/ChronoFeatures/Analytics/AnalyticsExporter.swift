@@ -40,7 +40,9 @@ final class AnalyticsExporter {
             present(ReportRenderer.pdf(ReportLayout(context: context)), .pdf, AnalyticsStrings.reportFile(day))
         case .json:
             let names = context.tags.mapValues(\.name)
-            copy(ReportEncoding.json(context.report, tagNames: names, generatedAt: generatedAt))
+            copy(
+                ReportEncoding.json(
+                    context.report, overtime: context.overtime, tagNames: names, generatedAt: generatedAt))
         case .image(let chart):
             let name = AnalyticsStrings.imageFile(Self.name(of: chart), day)
             present(ReportRenderer.png(ChartImage(chart: chart, context: context)), .png, name)
@@ -62,6 +64,7 @@ final class AnalyticsExporter {
         switch chart {
         case .trend: AnalyticsStrings.trendTitle
         case .categories: AnalyticsStrings.categoryTitle
+        case .overtime: AnalyticsStrings.overtimeTitle
         case .heatmap: AnalyticsStrings.heatmapTitle
         }
     }

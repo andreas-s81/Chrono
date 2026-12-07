@@ -2,7 +2,7 @@ import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-/// The panel under the status item (spec menu-bar D8–D13): status, clock, the timer controls and today's focus.
+/// The panel under the status item (spec menu-bar D8–D13): status, clock, the timer controls and today's work.
 public struct MenuBarPanel: View {
     private enum Layout {
         static let width: CGFloat = 340
@@ -12,18 +12,18 @@ public struct MenuBarPanel: View {
     public static var windowTitle: String { MenuBarStrings.panelTitle }
 
     private let controls: TimerControlsViewModel
-    private let focus: FocusTargetViewModel
+    private let workTarget: WorkTargetViewModel
     private let shortcut: QuickStartViewModel
     private let shell: RootViewModel
     private let openWindow: () -> Void
 
     /// `openWindow` closes the panel and brings up the main window; the composition root provides it.
     public init(
-        controls: TimerControlsViewModel, focus: FocusTargetViewModel, shortcut: QuickStartViewModel,
+        controls: TimerControlsViewModel, workTarget: WorkTargetViewModel, shortcut: QuickStartViewModel,
         shell: RootViewModel, openWindow: @escaping () -> Void
     ) {
         self.controls = controls
-        self.focus = focus
+        self.workTarget = workTarget
         self.shortcut = shortcut
         self.shell = shell
         self.openWindow = openWindow
@@ -39,7 +39,7 @@ public struct MenuBarPanel: View {
             }
             PanelClock(controls: controls)
             PanelControls(controls: controls)
-            PanelFocus(model: focus)
+            PanelWorkTarget(model: workTarget)
         }
         .padding(Spacing.xl)
         .frame(width: Layout.width)
@@ -153,7 +153,7 @@ private struct PanelControls: View {
 
     private var field: some View {
         ChronoTextField(
-            TrackerStrings.focusItem, text: Binding(get: { controls.title }, set: { controls.setTitle($0) }),
+            TrackerStrings.workItem, text: Binding(get: { controls.title }, set: { controls.setTitle($0) }),
             prompt: MenuBarStrings.titlePrompt
         )
         .focused($isTyping)
@@ -268,10 +268,10 @@ private struct PanelQuestion: View {
 }
 
 /// Today's logged time against today's target, the sidebar footer's figures (D12).
-private struct PanelFocus: View {
+private struct PanelWorkTarget: View {
     @Environment(\.chronoTheme) private var theme
     @Environment(\.locale) private var locale
-    let model: FocusTargetViewModel
+    let model: WorkTargetViewModel
 
     var body: some View {
         // A container, not a `Group`: the task must survive the switch between the two branches.
@@ -288,18 +288,18 @@ private struct PanelFocus: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HStack {
-                Text(MenuBarStrings.todaysFocus)
+                Text(MenuBarStrings.todaysWork)
                     .chronoFont(.label)
                     .foregroundStyle(theme.colors.textSecondary)
                 Spacer(minLength: Spacing.md)
                 Text(model.value(locale: locale))
                     .chronoFont(.monoCaption)
             }
-            ChronoProgressBar(fraction: model.fraction, label: MenuBarStrings.todaysFocus)
+            ChronoProgressBar(fraction: model.fraction, label: MenuBarStrings.todaysWork)
         }
         .padding(Spacing.lg)
         .background(theme.colors.surfaceBase, in: RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(MenuBarAccessibilityID.focus)
+        .accessibilityIdentifier(MenuBarAccessibilityID.workTarget)
     }
 }

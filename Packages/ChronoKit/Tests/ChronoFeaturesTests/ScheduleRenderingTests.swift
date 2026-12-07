@@ -70,55 +70,16 @@ struct ScheduleRenderingTests {
         let stores = InMemoryStores().stores
         let time = ManualTimeSource(december(7, 15))
         try await stores.activeSession.save(ActiveSession(title: "", firstStartedAt: december(7, 8, 20)))
-        let model = FocusTargetViewModel(
+        let model = WorkTargetViewModel(
             stores: stores, targets: DailyTargetService(stores: stores, calendar: scheduleCalendar),
             days: ManualDayChangeSource(), time: time, calendar: scheduleCalendar)
         let following = Task { await model.run() }
         defer { following.cancel() }
         await eventually(within: Self.patience) { model.isRunning && model.target > .zero }
 
-        let view = FocusTargetCard(model: model).chronoTheme(.theme(for: theme)).frame(width: 224)
+        let view = WorkTargetCard(model: model).chronoTheme(.theme(for: theme)).frame(width: 224)
         #expect(Offscreen.draw(view).width == 224)
         try Offscreen.writeGalleryPNG(
             view, named: "schedule-footer-\(theme.rawValue)", size: CGSize(width: 224, height: 64))
-    }
-
-    @Test(
-        "The Days Off card draws with ranges and counts, and its sheet with the preview and the warning",
-        arguments: ThemeID.allCases)
-    func daysOff(theme: ThemeID) async throws {
-        let harness = ScheduleHarness()
-        let model = harness.model.daysOff
-        try await harness.stores.entries.insert(
-            TimeEntry(title: "Work", startedAt: december(8, 9), endedAt: december(8, 12), activeDuration: .hours(3)))
-        let following = Task { await model.run() }
-        defer { following.cancel() }
-        model.kind = .vacation
-        model.from = december(7, 12)
-        model.to = december(18, 12)
-        await model.refreshPlan()
-        await model.add()
-        model.kind = .timeOffInLieu
-        model.from = december(21, 12)
-        model.to = december(21, 12)
-        await model.refreshPlan()
-        await model.add()
-        await eventually(within: Self.patience) { model.rows.count == 2 }
-
-        let card = DaysOffCard(model: model).chronoTheme(.theme(for: theme)).frame(width: 340)
-        #expect(Offscreen.draw(card).width == 340)
-        try Offscreen.writeGalleryPNG(
-            card, named: "schedule-daysoff-\(theme.rawValue)", size: CGSize(width: 340, height: 300))
-
-        model.kind = .sick
-        model.from = december(7, 12)
-        model.to = december(13, 12)
-        await model.refreshPlan()
-        let sheet = DaysOffSheet(model: model).chronoTheme(.theme(for: theme))
-        let size = CGSize(width: 520, height: 300)
-        #expect(Offscreen.draw(sheet.frame(width: size.width, height: size.height)) == size)
-        try Offscreen.writeGalleryPNG(
-            sheet.frame(width: size.width, height: size.height), named: "schedule-daysoff-sheet-\(theme.rawValue)",
-            size: size)
     }
 }

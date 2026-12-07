@@ -32,7 +32,7 @@ Marked **!** where they depart from the design or an earlier document.
 | D9 **!** | Design's "⌥Space" on Start, and "25m" | The button shows ↵, not ⌥Space (⌥Space closes the popover). The "25m" button is not built: the approved capability map lists no countdown, and Chrono has no countdown timers. The "EST" beside the running clock is not built. |
 | D10 | Recording state | Header badge "Recording active" or "Timer paused" (the design system's words); clock; the title, editable in place (no field focused on opening); **Pause**/**Resume**, **Stop** (logs, with tracker D8's questions), trash (**Discard**, asks first). |
 | D11 | Space in the popover | Pauses and resumes when no text field has focus, as on the tracker screen (app-shell "No bare-key menu equivalents"). |
-| D12 | Today's Focus | The sidebar footer's figure and target (`FocusTargetViewModel`), with a progress bar; "day off" without a target, and the kind of a marked day (`0h / Vacation`, `0h / 8h · TOIL`; schedule D30). |
+| D12 | Today's Work | The sidebar footer's figure and target (`WorkTargetViewModel`), with a progress bar; "day off" without a target, and the kind of a marked day (`0h / Vacation`, `0h / 8h · TOIL`; schedule D30). |
 | D13 | Header buttons | Open Full Window (shows the main window, also after it was closed) and Settings (the window on Schedule & Workweek). Both close the panel, activate Chrono and use the same `openWindow` action as Window › Chrono, taken from the app's commands, which exist whether or not a window does. Probed in the running app: the action is there at launch and brings back a window closed from code. |
 | D14 | Closing | Esc, the shortcut, the status item, or a click elsewhere. The typed title of a running session is saved on closing; an idle draft is kept (D6). The panel's views are built when it opens and released when it closes, so nothing ticks while hidden. |
 | D15 | Toolbar hint | The shell's `quickStartHint` slot: state dot, keycap of the chosen shortcut, "quick start". Nothing with No Shortcut. |
@@ -87,7 +87,7 @@ Marked **!** where they depart from the design or an earlier document.
 2. The shortcut and a click on the status item both open and close the popover, without activating Chrono.
 3. Idle: the field has focus; typing a title and Return starts a session with it.
 4. Recording: the title can be changed; Pause/Resume, Stop (with the lunch and too-short questions) and Discard (asks) work; Space toggles when no field has focus.
-5. Today's Focus equals the sidebar footer.
+5. Today's Work equals the sidebar footer.
 6. Open Full Window works with the window closed; Settings lands on Schedule & Workweek.
 7. A chosen shortcut applies at once, is remembered, and the hint follows; Off removes the hint; a failure is shown.
 8. `make check-task` green; view-model files ≥ 90%; catalog, typed identifiers, previews and rendering in both themes; no new boundary or floor finding.

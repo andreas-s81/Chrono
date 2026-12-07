@@ -51,6 +51,44 @@ struct AnalyticsRenderingTests {
         try draw(harness.model, named: "narrow", theme: theme, size: Self.narrow)
     }
 
+    /// Twelve months of 2026: some over, some under, the first two before any entry; a seed and earlier days.
+    private static let overtime: OvertimeReport = {
+        let hours: [Double?] = [nil, nil, 4, -3, 1.5, 0, 6.25, -1, 2, 0.33, -4.5, 1]
+        let months = hours.enumerated().map { index, value in
+            MonthOvertime(
+                year: 2026, month: index + 1,
+                tally: value.map { OvertimeTally(logged: .seconds(160 * 3_600 + $0 * 3_600), target: .hours(160)) })
+        }
+        let earlier = OvertimeTally(logged: .hours(41), target: .hours(40))
+        let total = months.compactMap(\.tally).reduce(Duration.hours(12) + earlier.overtime) { $0 + $1.overtime }
+        return OvertimeReport(
+            total: total, seed: .hours(12), breakdown: OvertimeBreakdown(months: months, earlier: earlier),
+            through: DayKey(year: 2026, month: 12, day: 6), tallies: [:])
+    }()
+
+    @Test("The Overtime card draws its total, chart and table, wide and narrow, and empty", arguments: ThemeID.allCases)
+    func overtimeCard(theme: ThemeID) throws {
+        let format = AnalyticsFormat(locale: Locale(identifier: "en_US_POSIX"), calendar: scheduleCalendar)
+        let widths: [(String, CGFloat)] = [("wide", 1_000), ("narrow", 640)]
+        for (name, width) in widths {
+            let card = AnalyticsOvertimeCard(overtime: Self.overtime, format: format)
+                .chronoTheme(.theme(for: theme)).frame(width: width)
+            #expect(Offscreen.draw(card).width == width)
+            try Offscreen.writeGalleryPNG(
+                card, named: "analytics-overtime-\(name)-\(theme.rawValue)", size: CGSize(width: width, height: 760))
+        }
+        let empty = OvertimeReport(
+            total: .zero, seed: .zero,
+            breakdown: OvertimeBreakdown(
+                months: (1...12).map { MonthOvertime(year: 2026, month: $0, tally: nil) }, earlier: nil),
+            through: nil, tallies: [:])
+        let card = AnalyticsOvertimeCard(overtime: empty, format: format).chronoTheme(.theme(for: theme))
+            .frame(width: 1_000)
+        #expect(Offscreen.draw(card).width == 1_000)
+        try Offscreen.writeGalleryPNG(
+            card, named: "analytics-overtime-empty-\(theme.rawValue)", size: CGSize(width: 1_000, height: 560))
+    }
+
     @Test("A source that fails shows its message over the header", arguments: ThemeID.allCases)
     func failure(theme: ThemeID) async throws {
         let harness = try await AnalyticsHarness(stores: InMemoryStores().withFailingTags, insertTag: false)

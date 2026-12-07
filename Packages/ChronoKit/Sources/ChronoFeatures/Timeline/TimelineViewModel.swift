@@ -81,6 +81,8 @@ public final class TimelineViewModel {
     public var failure: String?
 
     public let controls: TimerControlsViewModel
+    /// The day-off sheet and the Days Off card (D24, D25).
+    public let daysOff: DaysOffViewModel
 
     let stores: Stores
     let timer: TimerService
@@ -100,6 +102,7 @@ public final class TimelineViewModel {
         self.defaults = defaults
         time = controls.time
         timer = controls.timer
+        daysOff = DaysOffViewModel(stores: stores, targets: targets, time: controls.time, calendar: calendar)
         today = DayKey(controls.time.now, calendar: calendar)
         let saved = defaults.integer(forKey: TimelineDefaultsKey.zoom)
         zoomStep = TimelineLimits.zoomSteps.contains(saved) ? saved : TimelineLimits.defaultZoomStep

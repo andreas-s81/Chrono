@@ -21,7 +21,7 @@ enum TrackerViewStrings {
     static func ofTarget(_ target: String) -> String { SharedStrings.of(target) }
     static func pace(_ delta: String) -> String { String(localized: "\(delta) vs yesterday pace", bundle: .module) }
     static var noPace: String { String(localized: "Nothing by this time yesterday", bundle: .module) }
-    static var focusSessions: String { String(localized: "Focus Sessions", bundle: .module) }
+    static var workSessions: String { String(localized: "Work Sessions", bundle: .module) }
     static var completed: String { String(localized: "completed", bundle: .module) }
     static func average(_ duration: String) -> String { String(localized: "Avg \(duration)", bundle: .module) }
     static var dailyTarget: String { String(localized: "Daily Target", bundle: .module) }

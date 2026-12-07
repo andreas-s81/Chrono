@@ -15,7 +15,7 @@ final class MenuBarModule {
 
     /// The panel's own timer view model (D6).
     private let controls: TimerControlsViewModel
-    private let focus: FocusTargetViewModel
+    private let workTarget: WorkTargetViewModel
     private let label: StatusLabelViewModel
     private let shell: RootViewModel
     private let calendar: Calendar
@@ -31,7 +31,7 @@ final class MenuBarModule {
         shell = dependencies.shell
         calendar = dependencies.calendar
         controls = TimerControlsViewModel(stores: stores, timer: dependencies.timer, time: time)
-        focus = FocusTargetViewModel(
+        workTarget = WorkTargetViewModel(
             stores: stores, targets: DailyTargetService(stores: stores, calendar: calendar), days: dependencies.days,
             time: time, calendar: calendar)
         label = StatusLabelViewModel(stores: stores, time: time)
@@ -63,7 +63,8 @@ final class MenuBarModule {
     }
 
     private func makeContent() -> NSViewController {
-        let panel = MenuBarPanel(controls: controls, focus: focus, shortcut: shortcut, shell: shell) { [weak self] in
+        let panel = MenuBarPanel(controls: controls, workTarget: workTarget, shortcut: shortcut, shell: shell) {
+            [weak self] in
             self?.showMainWindow()
         }
         let hosting = NSHostingController(rootView: panel.environment(\.calendar, calendar))

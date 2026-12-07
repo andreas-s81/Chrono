@@ -7,7 +7,7 @@ enum TrackerFocus: Hashable {
     case title
 }
 
-/// Status, clock, focus item, tags and the timer buttons.
+/// Status, clock, work item, tags and the timer buttons.
 struct HeroCard: View {
     @Environment(\.chronoTheme) private var theme
     @Environment(\.locale) private var locale
@@ -22,7 +22,7 @@ struct HeroCard: View {
                 HeroClock(controls: controls)
                 HStack(alignment: .bottom, spacing: Spacing.xl) {
                     VStack(alignment: .leading, spacing: Spacing.lg) {
-                        FocusField(controls: controls)
+                        WorkItemField(controls: controls)
                         TagChips(model: model)
                     }
                     Spacer(minLength: Spacing.xl)
@@ -141,7 +141,7 @@ private struct HeroClock: View {
 }
 
 /// "What are you working on right now?" (D5).
-private struct FocusField: View {
+private struct WorkItemField: View {
     private enum Layout {
         static let width: CGFloat = 520
     }
@@ -152,13 +152,13 @@ private struct FocusField: View {
 
     var body: some View {
         HStack(spacing: Spacing.md) {
-            Image(systemName: TrackerSymbol.focus)
+            Image(systemName: TrackerSymbol.workItem)
                 .foregroundStyle(theme.colors.textMuted)
                 .accessibilityHidden(true)
             ChronoTextField(
-                TrackerStrings.focusItem,
+                TrackerStrings.workItem,
                 text: Binding(get: { controls.title }, set: { controls.setTitle($0) }),
-                prompt: TrackerStrings.focusPrompt
+                prompt: TrackerStrings.workPrompt
             )
             .focused($focus, equals: .title)
             .onSubmit {

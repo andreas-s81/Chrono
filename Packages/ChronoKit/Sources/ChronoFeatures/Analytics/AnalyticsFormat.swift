@@ -18,6 +18,31 @@ struct AnalyticsFormat {
 
     func monthDay(_ day: DayKey) -> String { dates.monthDay(day) }
 
+    /// "Mar" on the overtime chart's axis, "Mar 2026" in its table, "March 2026" when hovered or read aloud.
+    func month(_ first: DayKey, width: MonthWidth) -> String {
+        guard let noon = first.noon(in: calendar) else { return first.description }
+        var style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+        switch width {
+        case .axis: style = style.month(.abbreviated)
+        case .table: style = style.month(.abbreviated).year()
+        case .full: style = style.month(.wide).year()
+        }
+        return noon.formatted(style)
+    }
+
+    enum MonthWidth {
+        case axis, table, full
+    }
+
+    /// "162.50", "+2.50" and "+37.33h" (D20, D23).
+    func ledger(_ duration: Duration) -> String { duration.formatted(DurationFormat.ledgerHours.locale(locale)) }
+    func ledgerOvertime(_ duration: Duration) -> String {
+        duration.formatted(DurationFormat.ledgerOvertime.locale(locale))
+    }
+    func overtimeTotal(_ duration: Duration) -> String {
+        duration.formatted(DurationFormat.overtimeTotal.locale(locale))
+    }
+
     func spokenDay(_ day: DayKey) -> String { dates.spokenDay(day) }
 
     /// The initial of the weekday in `row` of the heatmap, whose rows start on the calendar's first weekday.

@@ -9,7 +9,7 @@ public struct ShellContent {
     public var screens: [ShellRoute: () -> AnyView] = [:]
     /// The tag list under the PROJECTS & TAGS header (`tags`).
     public var projectsList: (() -> AnyView)?
-    /// Pinned to the bottom of the sidebar: the "Focus Target" card (`schedule`).
+    /// Pinned to the bottom of the sidebar: the "Work Target" card (`schedule`).
     public var sidebarFooter: (() -> AnyView)?
     /// Drawn in place of a route's symbol (the recording dot on Timer, from `tracker`).
     public var leadingIndicators: [ShellRoute: () -> AnyView] = [:]

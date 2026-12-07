@@ -40,6 +40,43 @@ struct OvertimeViewModelTests {
         #expect(OvertimeSeedText.text(.zero).isEmpty)
     }
 
+    @Test("With months asked for, the last twelve follow a commit for yesterday; a running session changes nothing")
+    func months() async throws {
+        try await logWeek()
+        let model = OvertimeViewModel(
+            stores: stores, targets: DailyTargetService(stores: stores, calendar: scheduleCalendar),
+            calendar: scheduleCalendar, monthCount: 12)
+        let running = Task { await model.follow(today: DayKey(year: 2026, month: 12, day: 7)) }
+        defer { running.cancel() }
+
+        await eventually { model.isLoaded && model.breakdown.months.count == 12 }
+        let thisMonth = { model.breakdown.months.last?.tally }
+        #expect(thisMonth()?.overtime == .hours(-6))
+        #expect(model.breakdown.months.first?.firstDay == DayKey(year: 2026, month: 1, day: 1))
+        #expect(model.breakdown.months.dropLast().allSatisfy { $0.tally == nil }, "nothing before the first entry")
+        #expect(model.breakdown.earlier == nil)
+        #expect(model.tallies[DayKey(year: 2026, month: 12, day: 4)]?.overtime == .hours(-8))
+
+        try await stores.activeSession.save(ActiveSession(title: "Now", firstStartedAt: december(7, 9)))
+        try await stores.entries.insert(
+            TimeEntry(title: "Late", startedAt: december(6, 9), endedAt: december(6, 11), activeDuration: .hours(2)))
+        await eventually { thisMonth()?.overtime == .hours(-4) }
+        #expect(model.total == .hours(-4), "the session changes nothing; Sunday's entry adds two hours")
+    }
+
+    @Test("Without months the footer's model works out no tallies")
+    func noMonths() async throws {
+        try await logWeek()
+        let model = OvertimeViewModel(
+            stores: stores, targets: DailyTargetService(stores: stores, calendar: scheduleCalendar),
+            calendar: scheduleCalendar)
+        let running = Task { await model.follow(today: DayKey(year: 2026, month: 12, day: 7)) }
+        defer { running.cancel() }
+        await eventually { model.isLoaded }
+        #expect(model.tallies.isEmpty && model.breakdown == .empty)
+        #expect(model.counted == DayKey(year: 2026, month: 12, day: 3)...DayKey(year: 2026, month: 12, day: 6))
+    }
+
     @Test("The balance is the seed plus logged minus target up to yesterday, and follows a new seed")
     func balance() async throws {
         try await logWeek()
@@ -78,7 +115,7 @@ struct OvertimeViewModelTests {
     func footer() async throws {
         try await logWeek()
         let time = ManualTimeSource(december(7, 15))
-        let footer = FocusTargetViewModel(
+        let footer = WorkTargetViewModel(
             stores: stores, targets: DailyTargetService(stores: stores, calendar: scheduleCalendar),
             days: ManualDayChangeSource(), time: time, calendar: scheduleCalendar)
         #expect(footer.overtimeText(locale: english) == nil)

@@ -2,16 +2,17 @@ import ChronoCore
 import Foundation
 import Observation
 
-/// The Days Off card and its sheet (spec schedule D30): the marked ranges of the previous, this and the next year,
-/// the per-year counts, and the sheet that marks a range. Markers are data, not settings: every change is written at
-/// once, outside the draft and Save of the schedule (D1).
+/// The timeline's Days Off card and day-off sheet (spec timeline D24, D25; rules in schedule D28, D30): the marked
+/// ranges and counts of one year, and the sheet that marks a range. Markers are data: every change is written at once.
 @MainActor
 @Observable
 public final class DaysOffViewModel {
     /// Runs of marked days, oldest first.
     public private(set) var rows: [DayOffRow] = []
-    /// Per year, newest first, how many days of each kind are marked.
-    public private(set) var yearCounts: [YearCounts] = []
+    /// How many days of each kind are marked in `year`.
+    public private(set) var counts: [DayOffKind: Int] = [:]
+    /// The year the card shows: the timeline's selected day's (D25).
+    public private(set) var year: Int
     /// A failed write, shown as an alert.
     public var failure: String?
 
@@ -22,10 +23,6 @@ public final class DaysOffViewModel {
     public var to = Date.distantPast
     /// What the sheet would do; `nil` until worked out, or while `to` is before `from`.
     public private(set) var plan: DayOffPlan?
-
-    /// The years the card follows, around today.
-    private static let followedYearsBefore = 1
-    private static let followedYearsAfter = 1
 
     private var statuses: [DayKey: DayStatus] = [:]
     private let stores: Stores
@@ -38,45 +35,39 @@ public final class DaysOffViewModel {
         self.targets = targets
         self.time = time
         self.calendar = calendar
-    }
-
-    /// One year's counts, for the line under the list.
-    public struct YearCounts: Equatable, Identifiable, Sendable {
-        public var year: Int
-        public var counts: [DayOffKind: Int]
-        public var id: Int { year }
+        year = DayKey(time.now, calendar: calendar).year
     }
 
     // MARK: Following
 
-    /// Follows the markers, and what decides whether a day between two of them can be marked, until cancelled.
-    public func run() async {
+    /// Follows the markers of `year`, and what decides whether a day between two of them can be marked, until
+    /// cancelled. The card restarts it when the selected day moves to another year.
+    public func run(year: Int) async {
+        if year != self.year {
+            self.year = year
+            statuses = [:]
+            refreshRows()
+        }
         do {
             for try await new in targets.observeStatuses(in: window) {
                 statuses = new
                 refreshRows()
             }
         } catch {
-            LogCategory.schedule.logger.error("Days off card: \(String(describing: error), privacy: .private)")
+            LogCategory.timeline.logger.error("Days off card: \(String(describing: error), privacy: .private)")
         }
     }
 
-    private var today: DayKey { DayKey(time.now, calendar: calendar) }
-
+    /// The whole of `year`: a range across New Year shows only this year's part, and Remove removes only that.
     private var window: ClosedRange<DayKey> {
-        let year = today.year
-        let first = DayKey(year: year - Self.followedYearsBefore, month: 1, day: 1)
-        let last = DayKey(year: year + Self.followedYearsAfter, month: 12, day: 31)
-        return first...last
+        DayKey(year: year, month: 1, day: 1)...DayKey(year: year, month: 12, day: 31)
     }
 
     private func refreshRows() {
         let markers = statuses.compactMapValues(\.kind)
         // Only unmarked days between two markers are asked about, and those expect nothing when they can't be marked.
         rows = DayOffRules.rows(markers) { [statuses] in statuses[$0]?.target == .zero }
-        yearCounts = Set(markers.keys.map(\.year)).sorted(by: >).map {
-            YearCounts(year: $0, counts: DayOffRules.counts(markers, in: $0))
-        }
+        counts = DayOffRules.counts(markers, in: year)
     }
 
     // MARK: Actions
@@ -86,12 +77,12 @@ public final class DaysOffViewModel {
         await write(nil, for: days.sorted())
     }
 
-    /// Opens the sheet on today, as vacation.
-    public func beginAdding() async {
-        let now = time.now
-        kind = .vacation
-        from = now
-        to = now
+    /// Opens the sheet with `kind` chosen, from and to on `day` (the timeline's selected day, D24).
+    public func beginAdding(_ kind: DayOffKind, on day: DayKey) async {
+        let date = day.noon(in: calendar) ?? time.now
+        self.kind = kind
+        from = date
+        to = date
         isAdding = true
         await refreshPlan()
     }
@@ -126,7 +117,7 @@ public final class DaysOffViewModel {
             return true
         } catch {
             failure = DayOffStrings.failed(ErrorStrings.reason(error))
-            LogCategory.schedule.logger.error("Marking days off: \(String(describing: error), privacy: .private)")
+            LogCategory.timeline.logger.error("Marking days off: \(String(describing: error), privacy: .private)")
             return false
         }
     }
@@ -175,10 +166,12 @@ public final class DaysOffViewModel {
             DayOffStrings.joined(range, DayOffStrings.name(row.kind)), ScheduleStrings.dayCount(row.count))
     }
 
-    /// "2026 · Vacation 14 · Sick day 2".
-    public func line(of year: YearCounts) -> String {
-        DayOffKind.allCases.compactMap { kind in
-            year.counts[kind].map { DayOffStrings.count(DayOffStrings.chip(kind), $0) }
-        }.reduce(String(year.year)) { DayOffStrings.joined($0, $1) }
+    /// "Vacation 14 · Sick 2 · TOIL 1" for `year`; `nil` when nothing is marked.
+    public var countsLine: String? {
+        let parts = DayOffKind.allCases.compactMap { kind in
+            counts[kind].map { DayOffStrings.count(DayOffStrings.chip(kind), $0) }
+        }
+        guard let first = parts.first else { return nil }
+        return parts.dropFirst().reduce(first) { DayOffStrings.joined($0, $1) }
     }
 }

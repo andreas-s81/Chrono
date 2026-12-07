@@ -73,7 +73,7 @@ struct SurfaceComponentTests {
     @Test("The dashes have a default accessibility label that callers can replace")
     func dashesAccessibilityLabel() {
         #expect(SegmentedDashes(filled: 1, total: 2).label == "Progress")
-        #expect(SegmentedDashes(filled: 1, total: 2, label: "Focus sessions").label == "Focus sessions")
+        #expect(SegmentedDashes(filled: 1, total: 2, label: "Work sessions").label == "Work sessions")
     }
 
     // MARK: SectionHeader
@@ -104,7 +104,7 @@ struct SurfaceComponentTests {
         let tile = StatTile(title: "Logged Today", value: "05:24", trailing: "/ 8h 00m")
 
         #expect(tile.accessibilityText == "Logged Today, 05:24 / 8h 00m")
-        #expect(StatTile(title: "Focus Sessions", value: "4").accessibilityText == "Focus Sessions, 4")
+        #expect(StatTile(title: "Work Sessions", value: "4").accessibilityText == "Work Sessions, 4")
     }
 
     @Test("An empty state reads its title and message together")

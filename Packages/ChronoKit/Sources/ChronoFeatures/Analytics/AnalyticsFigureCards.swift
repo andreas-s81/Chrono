@@ -77,7 +77,7 @@ struct AnalyticsFigureCards: View {
         let share = report.peak.map { AnalyticsStrings.shareOfTracked(format.percent($0.share)) }
         let part = report.peak.map { AnalyticsStrings.daypart($0.daypart) }
         return FigureCard(
-            title: AnalyticsStrings.peakFocus, symbol: AnalyticsSymbol.peak, value: value, trailing: nil
+            title: AnalyticsStrings.peakWork, symbol: AnalyticsSymbol.peak, value: value, trailing: nil
         ) {
             HStack {
                 Text(share ?? "")
