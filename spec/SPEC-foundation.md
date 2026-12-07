@@ -176,7 +176,7 @@ Conventions:
 | Unit | Swift Testing | `Tests/ChronoCoreTests` | Timer maths, schedule and target rules, analytics aggregation, timeline layout and overlap, CSV/JSON encoding, search ranking |
 | Integration | Swift Testing + GRDB in-memory `DatabaseQueue` | `Tests/ChronoDataTests` | Migrations from an empty DB and from every previous schema version, repositories, backup/verify/restore with temp dirs |
 | View model | Swift Testing + fakes | `Tests/ChronoFeaturesTests` | Screen state, user intents, error paths, with no rendering |
-| UI smoke | XCUITest | `AppUITests/` | ≤ 10 flows: launch, navigation ⌘1–3, start → pause → commit, manual entry, export. Launches with `-ChronoInMemoryStore YES` so it never touches real data |
+| UI smoke | XCUITest | `AppUITests/` | ≤ 10 flows: launch, navigation ⌘1–3, start → pause → commit, manual entry, export. Launches with `-ChronoInMemoryStore YES` so it never touches real data, and with `-ChronoClockStart 2026-11-11T10:02` (a local time, honoured only with the in-memory store), so the clock starts on the same Wednesday morning on every run and then runs on: no flow depends on the weekday, the minute or midnight |
 
 - **Coverage:** ≥ 80 % line coverage for `ChronoCore` and `ChronoData` (`make coverage`). There's no numeric target for views, but every screen must have a preview.
 - **Determinism:** no real clock, calendar, locale or file system in unit tests. Inject `TimeSource`, a fixed `Calendar` (`en_US_POSIX`, a fixed time zone) and temp directories.

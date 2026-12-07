@@ -79,7 +79,9 @@ Testing patterns:
   every behaviour is proven on both the GRDB store and the fake. Shared helpers and the fixed
   `Date.testReference` live in `Tests/ChronoDataTests/Support/StoreKind.swift`.
 - UI tests launch the app with `-ChronoInMemoryStore YES` (parsed by `AppConfiguration`), so they never touch
-  real data. macOS may ask to grant Accessibility access to `ChronoUITests-Runner`.
+  real data, and with `-ChronoClockStart` (`AppLaunch.clockStart`), so the app's clock starts on the same Wednesday
+  morning every run and runs on from there: a flow never needs to guess the weekday or the time of day. macOS may
+  ask to grant Accessibility access to `ChronoUITests-Runner`.
 - Async tests never rely on how tasks interleave (`spec/SPEC-foundation.md` Testing Strategy, Concurrency): step
   polling loops with `ManualSleep`, hold a first call at a gate to test a second one, and wait with `eventually`
   only for states that stay.

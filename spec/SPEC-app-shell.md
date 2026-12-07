@@ -234,7 +234,7 @@ public enum SidebarLayout {
 | UI smoke | `AppUITests/ShellNavigationTests` | Flow 2: ⌘2, ⌘3, ⌘4, ⌘,, ⌘E and ⌘1 each show `screen.<route>`; clicking `sidebar.tags` (the section header) shows `screen.tags`; `sidebar.newTag` and `toolbar.search` exist and are disabled. |
 | UI smoke | `AppUITests/ShellWindowTests` | Flow 3: `sidebar.appearance` opens the Appearance screen, `appearance.theme.obsidian` is selected, clicking `appearance.theme.tokyoNight` selects it, and the toolbar has no theme button. Flow 4: ⌘W closes the window, the app is still running, Window › Chrono brings it back. |
 
-UI tests launch with `-ChronoInMemoryStore YES -shell.lastRoute tracker -ApplePersistenceIgnoreState YES`, so each flow starts on Live Tracker with its window open, no matter what an earlier run saved or how it ended. An in-memory launch also gets its own `UserDefaults` suite, emptied at every launch, so UI tests never change the real app's remembered route. That stays at 4 of the 10 allowed UI flows.
+UI tests launch with `-ChronoInMemoryStore YES -ChronoClockStart 2026-11-11T10:02 -shell.lastRoute tracker -ApplePersistenceIgnoreState YES`, so each flow starts at the same time (foundation Testing Strategy) on Live Tracker with its window open, no matter what an earlier run saved or how it ended. An in-memory launch also gets its own `UserDefaults` suite, emptied at every launch, so UI tests never change the real app's remembered route. That stays at 4 of the 10 allowed UI flows.
 
 ## Boundaries (differences from foundation)
 

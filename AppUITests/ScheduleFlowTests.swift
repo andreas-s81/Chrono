@@ -4,8 +4,6 @@ import XCTest
 /// Work Target follow (spec schedule criteria 3, 4 and 9), with an accessibility audit (NFR QA6). The in-memory app
 /// uses fakes, so nothing goes online and no permission is asked.
 final class ScheduleFlowTests: XCTestCase {
-    private static let weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
-
     override func setUp() {
         continueAfterFailure = false
     }
@@ -21,7 +19,8 @@ final class ScheduleFlowTests: XCTestCase {
         XCTAssertTrue(save.waitForExistence(timeout: Wait.short))
         XCTAssertFalse(save.isEnabled, "nothing to save yet")
 
-        let target = makeTodayAWorkingDay(in: app)
+        // The clock starts on a Wednesday (AppLaunch): 37.5 hours over five working days.
+        let target = "7h 30m"
         app.element("schedule.preset.2250").click()
         XCTAssertTrue(app.element("schedule.unsaved").waitForExistence(timeout: Wait.short))
         save.click()
@@ -41,17 +40,6 @@ final class ScheduleFlowTests: XCTestCase {
         XCTAssertTrue(app.element("schedule.unsaved").waitForExistence(timeout: Wait.short))
         save.click()
         try app.auditAccessibility()
-    }
-
-    /// The Work Target is zero on a day off, so a weekend run switches today on. Returns today's expected target for
-    /// a 37.5 hour week spread evenly.
-    @MainActor
-    private func makeTodayAWorkingDay(in app: XCUIApplication) -> String {
-        let weekday = Calendar(identifier: .gregorian).component(.weekday, from: .now)
-        let isWeekend = weekday == 1 || weekday == 7
-        guard isWeekend else { return "7h 30m" }
-        app.element("schedule.day.\(Self.weekdays[weekday - 1])").click()
-        return "6h 15m"
     }
 
     @MainActor

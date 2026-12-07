@@ -53,11 +53,8 @@ final class TimelineFlowTests: XCTestCase {
         XCTAssertTrue(app.element("screen.tracker").waitForExistence(timeout: Wait.long))
         app.typeKey("2", modifierFlags: .command)
         XCTAssertTrue(app.element("screen.timeline").waitForExistence(timeout: Wait.short), "⌘2 shows the timeline")
-        // Today is a weekend day on some runs, which can't be marked; the next working day can, even in the future.
         app.buttons["Day"].click()
-        let dayOff = app.element("timeline.dayOff.menu")
-        for _ in 0..<3 where !dayOff.isEnabled { app.element("timeline.next").click() }
-        XCTAssertTrue(dayOff.isEnabled, "one of the next days is a working day")
+        XCTAssertTrue(app.element("timeline.dayOff.menu").isEnabled, "today, a Wednesday (AppLaunch), can be marked")
 
         app.element("timeline.add.menu").click()
         let vacation = app.menuItems["Vacation…"].firstMatch
@@ -93,16 +90,16 @@ final class TimelineFlowTests: XCTestCase {
         return app
     }
 
-    /// Goes back from today, a day at a time, to a day the button is enabled on: today is too early or a weekend on
-    /// some runs. Then clicks it. In a small window the card sits below the fold, and XCUITest clicks the spot where
+    /// Goes back to yesterday, a Tuesday: at the clock's start (AppLaunch) today's default workday hasn't ended. Then
+    /// clicks the button. In a small window the card sits below the fold, and XCUITest clicks the spot where
     /// the button was before its own scrolling settled, which can miss it; once the day has its entry the button is
     /// disabled, so a repeated click can't make a second one.
     @MainActor
     private func logDefaultWorkday(in app: XCUIApplication) {
         app.buttons["Day"].click()
         let log = app.element("timeline.workday.log")
-        for _ in 0..<4 where !log.isEnabled { app.element("timeline.previous").click() }
-        XCTAssertTrue(log.isEnabled, "one of the last days takes a default workday")
+        app.element("timeline.previous").click()
+        XCTAssertTrue(log.isEnabled, "yesterday takes a default workday")
         let blocks = app.descendants(matching: .any).matching(identifier: "timeline.block")
         for _ in 0..<3 {
             log.click()

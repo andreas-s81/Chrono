@@ -13,7 +13,7 @@ enum Startup {
     /// Opens the on-disk database (or an in-memory one for `-ChronoInMemoryStore YES`).
     @MainActor
     static func open(_ configuration: AppConfiguration) -> Startup {
-        let time = SystemTimeSource()
+        let time = clock(configuration)
         do {
             let database: AppDatabase
             let folders: BackupFolders
@@ -37,6 +37,15 @@ enum Startup {
         } catch {
             return .failed(StartupFailure(path: "Application Support/Chrono", underlying: String(describing: error)))
         }
+    }
+
+    /// The system clock, or for a UI test one that starts at `-ChronoClockStart` and runs on from there.
+    private static func clock(_ configuration: AppConfiguration) -> any TimeSource {
+        let system = SystemTimeSource()
+        guard let start = configuration.clockStart.flatMap({ Calendar.autoupdatingCurrent.date(from: $0) }) else {
+            return system
+        }
+        return ShiftedTimeSource(startingAt: start, base: system)
     }
 
     /// Builds every module over the opened database.
