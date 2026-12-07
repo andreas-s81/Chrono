@@ -89,7 +89,8 @@ public struct ScheduleScreen<Breaks: View, Appearance: View, Shortcuts: View>: V
     }
 }
 
-/// Breadcrumb, title and subtitle; Reset Defaults, which asks first (D1).
+/// Breadcrumb, title and subtitle, with Reset Defaults (which asks first, D1) at the right end of that block, level
+/// with its last line; under it where the column is too narrow.
 struct ScheduleHeader: View {
     @Environment(\.chronoTheme) private var theme
     let title: String
@@ -98,8 +99,17 @@ struct ScheduleHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            titles
-            actions
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .lastTextBaseline, spacing: Spacing.lg) {
+                    titles
+                    Spacer(minLength: Spacing.lg)
+                    actions
+                }
+                VStack(alignment: .leading, spacing: Spacing.lg) {
+                    titles
+                    actions
+                }
+            }
             notes
         }
     }

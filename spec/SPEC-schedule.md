@@ -267,7 +267,7 @@ Append-only, like v4. A later optional `hours` column would allow half days (def
 
 All views live in `ChronoFeatures/Schedule/`. View models: `ScheduleScreenViewModel` (the stored value, instant changes, reset, permissions), `WorkweekEditor` and `LunchEditor` (the dialogs' copies, validation and footers, D32, D33), `HolidaysViewModel` (pickers, refresh state, upcoming days), `WorkTargetViewModel` (footer), `IdlePromptViewModel` (the in-app alert).
 
-**Header:** breadcrumb "Preferences › Settings", title "Settings", subtitle; Reset Defaults (secondary pill, asks first, D1). No Save button. Write errors show an alert (D1).
+**Header:** breadcrumb "Preferences › Settings", title "Settings", subtitle; Reset Defaults (secondary pill, asks first, D1) at the right end of the title block, level with the subtitle, and under it where the column is too narrow. No Save button. Write errors show an alert (D1).
 
 **Layout:** one column, at most 760 pt wide and centred: the header, the summary strip, a tab bar, then the chosen tab's cards. The tab is kept in `ScheduleScreenViewModel.tab` (`SettingsTab`), so it survives leaving the screen; it starts on Workweek & Overtime. Cards from other modules come in through `ScheduleScreen`'s slots (`breaks`, `appearance`, `shortcuts`), filled by the composition root. Everything applies at once (D1).
 
