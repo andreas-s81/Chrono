@@ -18,7 +18,8 @@ private struct NudgeRig {
     init() {
         access = NotificationAccess(center: reminders)
         timer = TimerService(activeSession: stores.activeSession, time: time)
-        commands = AutomationCommands(stores: stores, timer: timer, time: time, askAboutLunch: { _ in })
+        commands = AutomationCommands(
+            stores: stores, timer: timer, time: time, builtInTitle: "Work", askAboutLunch: { _ in })
         automation = NudgeAutomation(
             sources: .init(
                 stores: stores, commands: commands, nudges: nudges, returns: returns, days: days, time: time,
@@ -79,14 +80,14 @@ struct NudgeAutomationMorningTests {
         #expect(off.nudges.morningShownCount == 0)
     }
 
-    @Test("Start begins an untitled session now; Not Today does nothing; Start after a session began changes nothing")
+    @Test("Start begins a default-titled session now; Not Today does nothing; Start after a session changes nothing")
     func answers() async throws {
         let rig = NudgeRig()
         await rig.automation.answer(.morningNotToday)
         #expect(try await rig.session() == nil)
         await rig.automation.answer(.morningStart)
         let started = try #require(try await rig.session())
-        #expect(started.title.isEmpty)
+        #expect(started.title == "Work")
         #expect(started.firstStartedAt == monday(8, 30))
 
         rig.time.now = monday(9)

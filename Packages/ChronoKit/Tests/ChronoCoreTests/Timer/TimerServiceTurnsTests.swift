@@ -134,8 +134,10 @@ struct TimerServiceExpectingTests {
         let harness = try await ServiceHarness()
         let started = try await harness.service.start(SessionDraft(title: "Focus"))
         harness.clock.now = at(180)
-        _ = try await harness.service.addPause(DateInterval(start: at(10), end: at(20)))
-        let withTwo = try await harness.service.addPause(DateInterval(start: at(30), end: at(40)))
+        let withTwo = try await harness.service.apply(
+            SessionEdit(
+                session: started.firstStartedAt, draft: SessionDraft(title: "Focus"),
+                addedPauses: [DateInterval(start: at(10), end: at(20)), DateInterval(start: at(30), end: at(40))]))
         let first = try #require(withTwo.pauses.first)
         let second = try #require(withTwo.pauses.last)
         var moved = second

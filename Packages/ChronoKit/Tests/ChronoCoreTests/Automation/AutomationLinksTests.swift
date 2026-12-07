@@ -8,7 +8,8 @@ struct AutomationLinksTests {
         let harness = try await ServiceHarness()
         let nudges = FakeNudgeCenter()
         let commands = AutomationCommands(
-            stores: harness.stores.stores, timer: harness.service, time: harness.clock, askAboutLunch: { _ in })
+            stores: harness.stores.stores, timer: harness.service, time: harness.clock, builtInTitle: "Work",
+            askAboutLunch: { _ in })
         return (harness, nudges, AutomationLinks(commands: commands, nudges: nudges))
     }
 

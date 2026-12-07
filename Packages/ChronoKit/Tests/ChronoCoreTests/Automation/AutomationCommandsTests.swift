@@ -24,7 +24,8 @@ private struct CommandsHarness {
         base = try await ServiceHarness()
         let lunch = self.lunch
         commands = AutomationCommands(
-            stores: base.stores.stores, timer: base.service, time: base.clock, askAboutLunch: { lunch.ask($0) })
+            stores: base.stores.stores, timer: base.service, time: base.clock, builtInTitle: "Work",
+            askAboutLunch: { lunch.ask($0) })
     }
 
     var session: ActiveSession? {
@@ -48,13 +49,17 @@ struct AutomationCommandsTests {
         #expect(session.tagIDs == [harness.base.tag.id])
     }
 
-    @Test("Start without a title starts an untitled session now")
+    @Test("Start without a title starts now with the default title: the one set, else the built-in one (D24)")
     func startUntitled() async throws {
         let harness = try await CommandsHarness()
         _ = try await harness.commands.run(.start(title: nil, tags: []))
         let session = try #require(try await harness.session)
-        #expect(session.title.isEmpty)
+        #expect(session.title == "Work")
         #expect(session.firstStartedAt == at(0))
+
+        try await ScheduleRepository.save(settings { $0.defaultTitle = "Admin" }, to: harness.base.stores.settings)
+        _ = try await harness.commands.run(.start(title: "  ", tags: []))
+        #expect(try await harness.session?.title == "Admin")
     }
 
     @Test("An unknown or archived tag changes nothing")

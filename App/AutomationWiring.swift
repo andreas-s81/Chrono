@@ -27,7 +27,8 @@ struct AutomationWiring {
         stores: Stores, timer: TimerService, time: any TimeSource, menuBar: MenuBarModule
     ) -> AutomationCommands {
         AutomationCommands(
-            stores: stores, timer: timer, time: time, askAboutLunch: { end in await menuBar.askToLog(endingAt: end) })
+            stores: stores, timer: timer, time: time, builtInTitle: DefaultTitle.builtIn,
+            askAboutLunch: { end in await menuBar.askToLog(endingAt: end) })
     }
 
     @MainActor

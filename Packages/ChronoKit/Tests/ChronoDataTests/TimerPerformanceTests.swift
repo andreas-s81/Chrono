@@ -36,7 +36,8 @@ struct TimerPerformanceTests {
         var timings: [String: Duration] = [:]
         timings["pause"] = try await measure { _ = try await service.pause() }
         timings["resume"] = try await measure { _ = try await service.resume() }
-        timings["addPause"] = try await measure { _ = try await service.addPause(free) }
+        let edit = SessionEdit(session: .testReference, draft: SessionDraft(title: "Many pauses"), addedPauses: [free])
+        timings["apply (add a pause)"] = try await measure { _ = try await service.apply(edit) }
         timings["updateDraft"] = try await measure { _ = try await service.updateDraft(SessionDraft(title: "Renamed")) }
         timings["removeIdle"] = try await measure {
             _ = try await service.removeIdle(from: now.addingTimeInterval(-60))

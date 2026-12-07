@@ -9,23 +9,6 @@ import Foundation
 public enum PauseEditing {
     // MARK: - Entries
 
-    /// Adds a `manual` pause covering `interval`.
-    public static func adding(_ interval: DateInterval, to entry: TimeEntry) throws(TimerError) -> TimeEntry {
-        try replacingPauses(of: entry, with: entry.pauses + [Pause(interval)])
-    }
-
-    /// Moves pause `id` to `interval`, keeping its id and kind.
-    public static func updating(
-        _ id: Pause.ID, to interval: DateInterval, in entry: TimeEntry
-    ) throws(TimerError) -> TimeEntry {
-        try replacingPauses(of: entry, with: try moving(id, to: interval.start, interval.end, in: entry.pauses))
-    }
-
-    /// Deletes pause `id`; its time counts as active again.
-    public static func removing(_ id: Pause.ID, from entry: TimeEntry) throws(TimerError) -> TimeEntry {
-        try replacingPauses(of: entry, with: try without(id, in: entry.pauses))
-    }
-
     /// Moves the entry's start and end. Pauses wholly outside the new span are dropped and pauses crossing it are
     /// clipped, so an editor never has to repair them.
     public static func retiming(
@@ -44,30 +27,6 @@ public enum PauseEditing {
         return try withAdjustedActiveTime(retimed, from: entry)
     }
 
-    // MARK: - The current session
-
-    /// Adds a finished `manual` pause to the session. It must end by `now` (or by the open pause, if paused).
-    public static func adding(
-        _ interval: DateInterval, to session: ActiveSession, at now: Date
-    ) throws(TimerError) -> ActiveSession {
-        try replacingPauses(of: session, with: session.pauses + [Pause(interval)], at: now)
-    }
-
-    /// Moves one of the session's finished pauses. The open pause can't be edited: Resume ends it.
-    public static func updating(
-        _ id: Pause.ID, to interval: DateInterval, in session: ActiveSession, at now: Date
-    ) throws(TimerError) -> ActiveSession {
-        try replacingPauses(
-            of: session, with: try moving(id, to: interval.start, interval.end, in: session.pauses), at: now)
-    }
-
-    /// Deletes one of the session's finished pauses.
-    public static func removing(_ id: Pause.ID, from session: ActiveSession) throws(TimerError) -> ActiveSession {
-        var edited = session
-        edited.pauses = try without(id, in: session.pauses)
-        return edited
-    }
-
     // MARK: - Several changes at once
 
     /// Removes, moves and adds pauses on `entry` together, then checks the final list once: a set of changes that is
@@ -79,7 +38,8 @@ public enum PauseEditing {
             of: entry, with: try finalPauses(entry.pauses, removed: removed, changed: changed, added: added))
     }
 
-    /// The same for the current session's finished pauses.
+    /// The same for the current session's finished pauses. They must end by `now` (or by the open pause, if paused),
+    /// which itself can't be edited: Resume ends it.
     public static func applying(
         removed: [Pause.ID], changed: [Pause], added: [DateInterval], to session: ActiveSession, at now: Date
     ) throws(TimerError) -> ActiveSession {
