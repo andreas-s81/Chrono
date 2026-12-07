@@ -2,14 +2,24 @@ import ChronoCore
 
 /// Accessibility identifiers of the schedule module (NFR MN4), for UI tests.
 public enum ScheduleAccessibilityID {
-    public static let save = "schedule.save"
     public static let reset = "schedule.reset"
-    public static let unsaved = "schedule.unsaved"
+    public static let resetConfirm = "schedule.reset.confirm"
+    public static let workweekConfigure = "schedule.workweek.configure"
+    public static let lunchConfigure = "schedule.lunch.configure"
+    public static let lunchEnabled = "schedule.lunch.enabled"
+    public static func lunchThreshold(_ value: Duration) -> String { "schedule.lunch.threshold.\(value.wholeMinutes)" }
+    public static func lunchDeduction(_ value: Duration) -> String { "schedule.lunch.deduction.\(value.wholeMinutes)" }
+    public static let lunchMode = "schedule.lunch.mode"
+    public static let dialogNote = "schedule.dialog.note"
+    public static let dialogCancel = "schedule.dialog.cancel"
+    public static let dialogApply = "schedule.dialog.apply"
+    public static let idleThreshold = "schedule.idleThreshold"
     public static func day(_ day: Weekday) -> String { "schedule.day.\(day)" }
     public static func preset(_ target: Duration) -> String { "schedule.preset.\(target.wholeMinutes)" }
     public static let weeklyValue = "schedule.weekly.value"
     public static let distribution = "schedule.distribution"
-    public static let coreWindow = "schedule.coreWindow"
+    public static let coreStart = "schedule.coreWindow.start"
+    public static let coreEnd = "schedule.coreWindow.end"
     public static let automation = "schedule.automation"
     public static let lunchStart = "schedule.lunchStart"
     public static let country = "schedule.country"

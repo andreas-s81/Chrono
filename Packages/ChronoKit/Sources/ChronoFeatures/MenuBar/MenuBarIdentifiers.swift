@@ -12,6 +12,7 @@ public enum MenuBarAccessibilityID {
     public static let settings = "menubar.settings"
     public static let workTarget = "menubar.work"
     public static let shortcutPicker = "menubar.shortcutPicker"
+    public static let launchAtLogin = "menubar.launchAtLogin"
 }
 
 /// The menu bar's SF Symbols (NFR MN4).

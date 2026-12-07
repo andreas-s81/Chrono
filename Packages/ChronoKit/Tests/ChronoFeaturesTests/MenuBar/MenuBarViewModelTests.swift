@@ -154,22 +154,17 @@ struct QuickStartViewModelTests {
         #expect(model.failure?.hasPrefix("Couldn't save the shortcut") == true)
     }
 
-    @Test("Saving the shortcut leaves the schedule screen's draft and Save button as they were (D3)")
+    @Test("The shortcut and the schedule are stored apart: changing one keeps the other (D3)")
     func scheduleUntouched() async throws {
         let schedule = ScheduleHarness()
-        let following = Task { await schedule.model.run() }
-        defer { following.cancel() }
         let model = QuickStartViewModel(settings: schedule.stores.settings, registrar: registrar) {}
 
         await model.choose(.controlShiftSpace)
-        try await Task.sleep(for: .milliseconds(50))
-        #expect(!schedule.model.hasUnsavedChanges)
-        #expect(!schedule.model.canSave)
-
-        schedule.model.draft.weeklyTarget = .minutes(2_250)
+        await schedule.model.apply { $0.weeklyTarget = .minutes(2_250) }
         await model.choose(.optionShiftSpace)
-        try await Task.sleep(for: .milliseconds(50))
-        #expect(schedule.model.draft.weeklyTarget == .minutes(2_250))
-        #expect(schedule.model.canSave)
+
+        #expect(try await schedule.storedSettings?.weeklyTarget == .minutes(2_250))
+        let stored = try await schedule.stores.settings.value(HotKeyChoice.self, for: .menuBarHotKey)
+        #expect(stored == .optionShiftSpace)
     }
 }

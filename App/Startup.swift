@@ -74,6 +74,8 @@ enum Startup {
             stores: stores, timer: timer, time: time, days: days, calendar: calendar, stopHandler: commands,
             usesFakes: configuration.usesInMemoryStore
         ).make()
+        // While a Settings dialog is open, nothing navigates away and drops it (spec schedule D1).
+        shell.addWindowHold { [weak screen = schedule.screen] in screen?.isDialogOpen ?? false }
         let tracker = TrackerWiring(stores: stores, timer: timer, time: time, days: days, calendar: calendar)
             .make(shell: shell)
         if let minutes = configuration.seedSessionMinutes {

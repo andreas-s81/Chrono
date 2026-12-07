@@ -2,14 +2,14 @@ import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-/// "Statutory Holidays" (spec schedule D15–D19): country and region of the draft and the quota switch.
+/// "Statutory Holidays" (spec schedule D15–D19): country, region and the quota switch, each stored at once (D1).
 struct HolidaysCard: View {
     @Environment(\.chronoTheme) private var theme
     @Environment(\.locale) private var locale
     @Bindable var model: ScheduleScreenViewModel
 
     private var holidays: HolidaysViewModel { model.holidays }
-    private var region: HolidayRegion? { model.draft.holidays.region }
+    private var region: HolidayRegion? { model.settings.holidays.region }
 
     var body: some View {
         ChronoCard {
@@ -47,23 +47,23 @@ struct HolidaysCard: View {
     }
 
     private var subdivision: Binding<String?> {
-        Binding(get: { region?.subdivisionCode }, set: { model.selectSubdivision($0) })
+        Binding(get: { region?.subdivisionCode }, set: { code in Task { await model.chooseSubdivision(code) } })
     }
 
     private var quota: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Toggle(HolidayStrings.adjustQuota, isOn: $model.draft.holidays.adjustsQuota)
+            Toggle(HolidayStrings.adjustQuota, isOn: model.binding(\.holidays.adjustsQuota))
                 .toggleStyle(.switch)
                 .controlSize(.small)
                 .accessibilityIdentifier(ScheduleAccessibilityID.adjustQuota)
-            Text(HolidayStrings.adjustDetail(WorkweekRules.averageDay(of: model.draft), locale: locale))
+            Text(HolidayStrings.adjustDetail(WorkweekRules.averageDay(of: model.settings), locale: locale))
                 .chronoFont(.caption)
                 .foregroundStyle(theme.colors.textSecondary)
         }
     }
 }
 
-/// "Upcoming Observed Days" (spec schedule D18): the next holidays of the drafted region, how fresh the data is, and
+/// "Upcoming Observed Days" (spec schedule D18): the next holidays of the stored region, how fresh the data is, and
 /// the credit. Shown once a region is chosen.
 struct UpcomingHolidaysCard: View {
     @Environment(\.chronoTheme) private var theme
@@ -73,7 +73,7 @@ struct UpcomingHolidaysCard: View {
     private var holidays: HolidaysViewModel { model.holidays }
 
     var body: some View {
-        let days = holidays.upcoming(for: model.draft)
+        let days = holidays.upcoming(for: model.settings)
         ChronoCard {
             VStack(alignment: .leading, spacing: Spacing.lg) {
                 CardHeader(
@@ -133,7 +133,7 @@ private struct HolidayStatusRow: View {
     @Environment(\.locale) private var locale
     let model: ScheduleScreenViewModel
 
-    private var country: String? { model.draft.holidays.region?.countryCode }
+    private var country: String? { model.settings.holidays.region?.countryCode }
     private var updated: String? {
         model.holidays.lastUpdated.map { $0.formatted(Date.FormatStyle(date: .abbreviated, locale: locale)) }
     }

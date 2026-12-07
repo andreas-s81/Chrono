@@ -10,6 +10,8 @@ import SwiftUI
 final class MenuBarModule {
     /// The Settings card and the toolbar hint read it.
     let shortcut: QuickStartViewModel
+    /// Launch at Login on the Settings card (spec menu-bar D18).
+    let loginItem: LoginItemViewModel
     /// Handed to the app's commands, so the panel can bring up the main window.
     let opener = MainWindowOpener()
 
@@ -40,6 +42,8 @@ final class MenuBarModule {
         shortcut = QuickStartViewModel(settings: stores.settings, registrar: registrar) { [toggle] in
             toggle.perform()
         }
+        // In memory a fake, so a test never adds Chrono to your Login Items.
+        loginItem = LoginItemViewModel(item: usesFakes ? FakeLoginItem() : SystemLoginItem())
     }
 
     /// Creates the status item, registers the shortcut and starts following the timer.

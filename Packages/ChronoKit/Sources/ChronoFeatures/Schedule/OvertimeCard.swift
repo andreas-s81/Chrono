@@ -2,7 +2,8 @@ import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-/// "Overtime" (spec schedule D25): the balance so far, and the overtime from before Chrono that starts it.
+/// "Overtime" (spec schedule D25): the balance so far, and the overtime from before Chrono that starts it, stored on
+/// Return or when the field loses focus (D1).
 struct OvertimeCard: View {
     @Environment(\.chronoTheme) private var theme
     @Environment(\.locale) private var locale
@@ -16,8 +17,10 @@ struct OvertimeCard: View {
                     subtitle: ScheduleStrings.overtimeSubtitle)
                 SettingRow(title: ScheduleStrings.overtimeSeedLabel, detail: ScheduleStrings.overtimeSeedDetail) {
                     ChronoTextField(
-                        ScheduleStrings.overtimeSeedLabel, text: $model.overtimeSeedText, prompt: Self.placeholder
+                        ScheduleStrings.overtimeSeedLabel, text: $model.overtimeSeedText, prompt: Self.placeholder,
+                        focusChanged: model.fieldFocus(.overtimeSeed)
                     )
+                    .onSubmit { Task { await model.commit(.overtimeSeed) } }
                     .frame(width: Layout.fieldWidth)
                     .accessibilityIdentifier(ScheduleAccessibilityID.overtimeSeed)
                 }

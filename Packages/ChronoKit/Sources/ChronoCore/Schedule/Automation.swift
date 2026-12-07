@@ -40,26 +40,49 @@ public enum BreakRhythm: String, Sendable, CaseIterable {
     }
 }
 
+/// What happens about lunch when a session is committed (spec schedule D34).
+public enum LunchMode: String, Sendable, CaseIterable {
+    /// Ask at every commit.
+    case ask
+    /// Deduct without asking: choosing this is the confirmation, given once.
+    case automatic
+}
+
+/// The one answer every commit path follows (spec schedule D34).
+public enum LunchDecision: Sendable, Equatable {
+    case none
+    case ask(Duration)
+    case deduct(Duration)
+}
+
 /// The lunch deduction rule (spec schedule D9): propose `deduction` after `threshold` of work without a break that
-/// long. Never applied without the user's confirmation.
+/// long. Applied only after the user confirms it, at the commit or once by choosing `.automatic` (D34).
 public struct LunchRule: Sendable, Equatable {
+    /// The rule's own switch, under the master switch (D6, D9).
+    public var isEnabled: Bool
     public var deduction: Duration
     public var threshold: Duration
     /// When the break starts in a default workday (spec schedule D9). The proposal itself doesn't use it.
     public var start: TimeOfDay
+    public var mode: LunchMode
 
-    public init(deduction: Duration, threshold: Duration, start: TimeOfDay = ScheduleLimits.defaultLunchStart) {
+    public init(
+        deduction: Duration, threshold: Duration, start: TimeOfDay = ScheduleLimits.defaultLunchStart,
+        isEnabled: Bool = true, mode: LunchMode = .ask
+    ) {
+        self.isEnabled = isEnabled
         self.deduction = deduction
         self.threshold = threshold
         self.start = start
+        self.mode = mode
     }
 
     /// The break from `start` for `deduction`, in minutes after midnight.
     public var minutes: Range<Int> { start.minutes..<(start.minutes + Int(deduction.wholeMinutes)) }
 
-    /// The deduction to propose when committing `session` at `now`, or `nil`.
+    /// The deduction to propose when committing `session` at `now`, or `nil`; `nil` while the rule is off.
     public func proposedDeduction(for session: ActiveSession, at now: Date) -> Duration? {
-        guard TimerRules.activeDuration(of: session, at: now) >= threshold else { return nil }
+        guard isEnabled, TimerRules.activeDuration(of: session, at: now) >= threshold else { return nil }
         let hasBreak = session.pauses.contains { Duration.between($0.startedAt, $0.endedAt) >= deduction }
         let openBreak = session.pausedSince.map { Duration.between($0, now) >= deduction } ?? false
         return hasBreak || openBreak ? nil : deduction
@@ -80,8 +103,15 @@ public struct Automation: Sendable, Equatable {
         self.rhythm = rhythm
     }
 
-    /// `lunch.proposedDeduction`, or `nil` while automation is off.
-    public func proposedLunchDeduction(for session: ActiveSession, at now: Date) -> Duration? {
-        isEnabled ? lunch.proposedDeduction(for: session, at: now) : nil
+    /// Whether the lunch rule is on: the master switch and its own (D6, D9).
+    public var lunchApplies: Bool { isEnabled && lunch.isEnabled }
+
+    /// What to do about lunch when committing `session` at `now` (D34).
+    public func lunchDecision(for session: ActiveSession, at now: Date) -> LunchDecision {
+        guard isEnabled, let deduction = lunch.proposedDeduction(for: session, at: now) else { return .none }
+        switch lunch.mode {
+        case .ask: return .ask(deduction)
+        case .automatic: return .deduct(deduction)
+        }
     }
 }

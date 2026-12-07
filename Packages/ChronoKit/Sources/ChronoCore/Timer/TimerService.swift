@@ -17,13 +17,16 @@ public actor TimerService {
         self.time = time
     }
 
-    /// Starts a new session from `draft`. A session that already exists is committed first, in the same
-    /// transaction, or discarded if it is too short to keep (D2).
-    public func start(_ draft: SessionDraft) async throws(TimerError) -> ActiveSession {
+    /// Starts a new session from `draft`. A session that already exists is committed first, with `deduction` taken
+    /// off (an automatic lunch deduction, spec schedule D34), in the same transaction, or discarded if it is too short
+    /// to keep (D2).
+    public func start(_ draft: SessionDraft, deducting deduction: Duration = .zero) async throws(TimerError)
+        -> ActiveSession
+    {
         await turn()
         defer { endTurn() }
         let now = time.now
-        return try await switchTo(TimerRules.start(draft, at: now), at: now)
+        return try await switchTo(TimerRules.start(draft, at: now), at: now, deducting: deduction)
     }
 
     /// Starts a new session that continues `entry`: its title and tags, from now. Switches like `start`.
@@ -152,14 +155,16 @@ public actor TimerService {
     }
 
     /// Makes `next` the session. An existing one is committed with it atomically, or replaced if too short (D2).
-    func switchTo(_ next: ActiveSession, at now: Date) async throws(TimerError) -> ActiveSession {
+    func switchTo(_ next: ActiveSession, at now: Date, deducting deduction: Duration = .zero) async throws(TimerError)
+        -> ActiveSession
+    {
         let next = try validated(next)
         guard let previous = try await persisting({ try await store.load() }) else {
             logger.notice("Started a session")
             return try await save(next)
         }
         do {
-            let entry = try validated(try TimerRules.entry(of: previous, at: now))
+            let entry = try validated(try TimerRules.entry(of: previous, at: now, deducting: deduction))
             try await persisting { try await store.commit(entry, thenStart: next) }
             log(committed: entry)
         } catch .tooShort {

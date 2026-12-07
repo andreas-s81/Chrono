@@ -49,7 +49,7 @@ Marked **!** where they depart from the design or an earlier document.
 **`ChronoFeatures/MenuBar`**:
 - `StatusLabelViewModel`: follows the session; produces the label (D4); ticks (D5) with an injected sleep.
 - `QuickStartViewModel`: loads, saves and registers the shortcut (D3), reports failure.
-- `LoginItemViewModel`: reads the login item's status on appearing and when Chrono becomes active (handed in from `App/`), switches it, reports failure (D18).
+- `LoginItemViewModel`: reads the login item's status; the card asks it again when it appears and when the scene becomes active; switches it, reports failure (D18). `SystemShortcutsCard` (D3) holds its row.
 - `MenuBarPanel` (views for D7–D13), `QuickStartCard`, `QuickStartHint`, `MainWindowOpener` (D13).
 
 **Changes to other modules:** `ScheduleScreen` takes an optional extra card for the side column (D3); `SpaceKeyMonitor` takes whether to release a focused field when it appears (the idle popover keeps its focus); `ShellCommands` hands its `openWindow` action to the app (D13).

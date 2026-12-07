@@ -151,31 +151,32 @@ struct OvertimeViewModelTests {
         #expect(footer.overtimeText(locale: english) == "Overtime −6h")
     }
 
-    @Test("Typing the seed edits the draft, wrong text blocks Save, Reset Defaults clears the field")
+    @Test("The seed is stored on Return or focus loss; text that isn't a time stores nothing and then gives way")
     func screen() async throws {
         let harness = ScheduleHarness()
         let model = harness.model
         let running = Task { await model.run() }
         defer { running.cancel() }
 
+        model.editingField = .overtimeSeed
         model.overtimeSeedText = "12:30"
-        #expect(model.draft.overtimeSeed == .minutes(750))
-        #expect(model.overtimeSeedText == "12:30")
-        #expect(model.canSave)
+        #expect(try await harness.storedSettings == nil)
+        await model.commit(.overtimeSeed)
+        #expect(try await harness.storedSettings?.overtimeSeed == .minutes(750))
         #expect(model.overtimeTotal == .minutes(750))
 
         model.overtimeSeedText = "12:3x"
         #expect(model.overtimeSeedIsInvalid)
-        #expect(!model.canSave)
+        await model.commit(.overtimeSeed)
+        #expect(model.overtimeSeedText == "12:3x", "kept while the field has focus")
+        model.editingField = nil
+        await model.commit(.overtimeSeed)
+        #expect(model.overtimeSeedText == "12:30")
+        #expect(try await harness.storedSettings?.overtimeSeed == .minutes(750))
 
         model.overtimeSeedText = "-2.5"
-        #expect(model.draft.overtimeSeed == .minutes(-150))
-        #expect(!model.overtimeSeedIsInvalid)
-        await model.save()
+        await model.commit(.overtimeSeed)
         #expect(try await harness.storedSettings?.overtimeSeed == .minutes(-150))
-
-        model.resetDefaults()
-        #expect(model.draft.overtimeSeed == .zero)
-        #expect(model.overtimeSeedText.isEmpty)
+        #expect(model.overtimeSeedText == "-2:30")
     }
 }

@@ -11,6 +11,9 @@ public enum ScheduleLimits {
     public static let lunchDeductionStep = Duration.minutes(5)
     public static let lunchThreshold = Duration.hours(3)...Duration.hours(8)
     public static let lunchThresholdStep = Duration.minutes(30)
+    /// The chips of the lunch dialog (D33); a stored value outside them shows as one more chip.
+    public static let lunchThresholdPresets: [Duration] = [.hours(4), .hours(5), .hours(6)]
+    public static let lunchDeductionPresets: [Duration] = [.minutes(30), .minutes(45), .minutes(60)]
     /// Where the lunch break sits in a default workday, unless set otherwise.
     public static let defaultLunchStart = TimeOfDay(hour: 12)
     /// The overtime seed, either way (D25).

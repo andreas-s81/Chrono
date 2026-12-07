@@ -9,8 +9,7 @@ public enum AutomationAccessibilityID {
     public static let evening = "automation.nudges.evening"
 }
 
-/// "Workday Nudges" on Settings' Breaks & Nudges tab (spec automation D13). It applies at once, apart from the
-/// screen's Save.
+/// "Workday Nudges" on Settings' Breaks & Nudges tab (spec automation D13). It applies at once, under its own key.
 public struct NudgesCard: View {
     @Environment(\.chronoTheme) private var theme
     @Environment(\.locale) private var locale

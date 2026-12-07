@@ -78,8 +78,8 @@ extension ScheduleSettings {
             ScheduleLimits.isValid(
                 lunch.threshold, in: ScheduleLimits.lunchThreshold, step: ScheduleLimits.lunchThresholdStep)
         else { throw .lunchOutOfRange }
-        // The break only matters while automation is on; a window moved with it off needn't drag the break along.
-        guard automation.isEnabled else { return }
+        // The break only matters while the rule is on; a window moved with it off needn't drag the break along.
+        guard automation.lunchApplies else { return }
         let fits = lunch.start >= coreWindow.start && lunch.minutes.upperBound <= coreWindow.end.minutes
         guard lunch.start.minutes.isMultiple(of: ScheduleLimits.timeStepMinutes), fits else {
             throw .lunchStartOutOfRange

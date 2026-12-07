@@ -1,4 +1,4 @@
-/// The edits the Schedule screen makes to a draft (spec schedule D2–D4, D9). Values stay in `ScheduleLimits`; the
+/// The edits the Settings screen's dialogs make to their copy (spec schedule D2–D4, D32). Values stay in `ScheduleLimits`; the
 /// rules that span days are left to `validated()`, which the screen shows.
 extension ScheduleSettings {
     public var isFlexible: Bool {
@@ -6,7 +6,7 @@ extension ScheduleSettings {
         return false
     }
 
-    /// The hours of every weekday as the draft stands.
+    /// The hours of every weekday.
     public func dailyHours(firstWeekday: Int) -> [Weekday: Duration] {
         WorkweekRules.dailyTargets(of: self, firstWeekday: firstWeekday)
     }
@@ -45,6 +45,14 @@ extension ScheduleSettings {
         let step = ScheduleLimits.targetStep.wholeSeconds
         let halfHours = WorkweekRules.evenSplit(of: .seconds(weeklyTarget.wholeSeconds / step), over: days)
         distribution = .flexible(halfHours.mapValues { Self.clamped(.seconds($0.wholeSeconds * step)) })
+    }
+
+    /// Takes the fields the Workweek Schedule dialog edits from `other`, keeping the rest (spec schedule D32).
+    public mutating func takeWorkweek(from other: ScheduleSettings) {
+        activeDays = other.activeDays
+        weeklyTarget = other.weeklyTarget
+        distribution = other.distribution
+        coreWindow = other.coreWindow
     }
 
     private static func roundedDown(_ duration: Duration) -> Duration {

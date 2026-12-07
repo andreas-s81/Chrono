@@ -45,7 +45,6 @@ final class AutomationFlowTests: XCTestCase {
         morning.click()
         let changed = NSPredicate(format: "value != %@", NSNumber(value: before ?? 1))
         wait(for: [XCTNSPredicateExpectation(predicate: changed, object: morning)], timeout: Wait.short)
-        XCTAssertFalse(app.element("schedule.unsaved").exists, "the card saves on its own")
         try app.auditAccessibility()
     }
 

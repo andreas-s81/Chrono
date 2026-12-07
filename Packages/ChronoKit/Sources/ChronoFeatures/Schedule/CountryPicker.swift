@@ -17,7 +17,7 @@ struct CountryPicker: View {
     @State private var query = ""
 
     private var holidays: HolidaysViewModel { model.holidays }
-    private var chosen: String? { model.draft.holidays.region?.countryCode }
+    private var chosen: String? { model.settings.holidays.region?.countryCode }
 
     var body: some View {
         Button {

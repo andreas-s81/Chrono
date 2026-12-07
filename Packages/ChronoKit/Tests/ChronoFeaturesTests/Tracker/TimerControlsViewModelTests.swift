@@ -164,6 +164,25 @@ struct TimerControlsViewModelTests {
         #expect(off.model.state == .idle)
     }
 
+    @Test("Auto-deduct logs with the deduction and asks nothing; the lunch switch off logs in full (schedule D34)")
+    func automaticLunch() async throws {
+        for (mode, isEnabled, minutes) in [(LunchMode.automatic, true, 315), (.ask, false, 360)] {
+            let harness = try await TimerControlsHarness()
+            var settings = ScheduleDefaults.settings
+            settings.automation.lunch.mode = mode
+            settings.automation.lunch.isEnabled = isEnabled
+            try await ScheduleRepository.save(settings, to: harness.stores.settings)
+            await harness.model.start()
+            harness.time.now = december(7, 14)
+
+            await harness.model.requestLog()
+
+            #expect(harness.model.question == nil)
+            #expect(try await harness.entries.first?.activeDuration == .minutes(minutes))
+            #expect(harness.model.state == .idle)
+        }
+    }
+
     @Test("A session too short to keep offers Discard")
     func tooShort() async throws {
         let harness = try await TimerControlsHarness()

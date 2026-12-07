@@ -148,7 +148,7 @@ public struct ShellActionHandler {
 
 A menu item whose action shows something in the main window opens that window first, so ⌘N or ⌘↩ with the window closed does not act out of sight. Every action does (`ShellAction.showsWindow`) except `toggleTimer`.
 
-**Window holds.** Such an action does nothing while something **holds** the window, so it can't drop what was typed in a sheet or ask a question behind one. Modules add what holds it with `RootViewModel.addWindowHold(_:)`, and `perform(_:)` checks them all once (`isWindowHeld`): the tracker's editor while the tracker is shown (elsewhere ⌘N goes back to it), the timeline's sheets (timeline D21), the command palette (command-palette D1), and, from `App/`, any sheet, alert, confirmation dialog or file panel attached to any window. `toggleTimer` is never held. The palette opens only while nothing holds the window.
+**Window holds.** Such an action, and a screen's menu item (⌘1–⌘3, ⌘,), does nothing while something **holds** the window, so it can't drop what was typed in a sheet or ask a question behind one. Modules add what holds it with `RootViewModel.addWindowHold(_:)`, and `perform(_:)` checks them all once (`isWindowHeld`): the tracker's editor while the tracker is shown (elsewhere ⌘N goes back to it), the timeline's sheets (timeline D21), the command palette (command-palette D1), the Settings dialogs (schedule D1), and, from `App/`, any sheet, alert, confirmation dialog or file panel attached to any window. `toggleTimer` is never held. The palette opens only while nothing holds the window.
 
 ## Theme and Remembered State
 

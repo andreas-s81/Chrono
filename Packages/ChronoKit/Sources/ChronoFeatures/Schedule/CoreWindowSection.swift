@@ -2,38 +2,28 @@ import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-/// The core work window (spec schedule D5): a chip opening two pickers in quarter hours, over a 24-hour bar.
+/// The core work window (spec schedule D5) in the Workweek Schedule dialog: two pickers in quarter hours over a
+/// 24-hour bar.
 struct CoreWindowSection: View {
     private enum Layout {
         static let barHeight: CGFloat = 12
-        static let pickerWidth: CGFloat = 200
     }
 
     @Environment(\.chronoTheme) private var theme
     @Environment(\.locale) private var locale
     @Binding var window: CoreWindow
     let calendar: Calendar
-    @State private var isEditing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             SettingRow(title: ScheduleStrings.coreWindowTitle, detail: ScheduleStrings.coreWindowSubtitle) {
-                Button(ScheduleStrings.timeRange(text(window.start), text(window.end))) { isEditing = true }
-                    .buttonStyle(ChronoButtonStyle(.secondary))
-                    .accessibilityIdentifier(ScheduleAccessibilityID.coreWindow)
-                    .popover(isPresented: $isEditing) { pickers }
+                picker(ScheduleStrings.coreStart, selection: $window.start)
+                    .accessibilityIdentifier(ScheduleAccessibilityID.coreStart)
+                picker(ScheduleStrings.coreEnd, selection: $window.end)
+                    .accessibilityIdentifier(ScheduleAccessibilityID.coreEnd)
             }
             bar
         }
-    }
-
-    private var pickers: some View {
-        Form {
-            picker(ScheduleStrings.coreStart, selection: $window.start)
-            picker(ScheduleStrings.coreEnd, selection: $window.end)
-        }
-        .frame(width: Layout.pickerWidth)
-        .padding(Spacing.xl)
     }
 
     private func picker(_ title: String, selection: Binding<TimeOfDay>) -> some View {
@@ -44,6 +34,7 @@ struct CoreWindowSection: View {
                 Text(text(TimeOfDay(minutes: minutes))).tag(TimeOfDay(minutes: minutes))
             }
         }
+        .fixedSize()
     }
 
     private var bar: some View {

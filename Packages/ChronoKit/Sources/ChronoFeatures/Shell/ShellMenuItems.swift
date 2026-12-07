@@ -21,7 +21,9 @@ struct ActionMenuItem: View {
     }
 }
 
-/// A menu item that shows a route in the main window, opening the window first if it was closed.
+/// A menu item that shows a route in the main window, opening the window first if it was closed. Like an action, it
+/// does nothing while something holds the window, so leaving the screen can't drop an open sheet (spec app-shell
+/// "Window holds").
 struct RouteMenuItem: View {
     @Environment(\.openWindow) private var openWindow
     let model: RootViewModel?
@@ -30,7 +32,7 @@ struct RouteMenuItem: View {
 
     var body: some View {
         Button(title) {
-            guard let model else { return }
+            guard let model, !model.isWindowHeld else { return }
             openWindow(id: ShellCommands.mainWindowID)  // shows a closed window, or brings an open one to the front
             model.select(route)
         }
