@@ -1,6 +1,6 @@
 # Capability Map: Chrono — V1
 
-Status: approved; all 13 modules are built. Module ids are fixed for V1.
+Status: approved; modules 1–13 are built, module 14 (`automation`) is specified. Module ids are fixed for V1.
 
 ## Design sources
 
@@ -46,6 +46,7 @@ Decisions already made:
 | 11 | `analytics` | 7D/30D/90D/YTD ranges; total tracked with change vs previous period, daily average vs goal, peak work window, consistency score; daily work trend vs target; category donut; 12-week heatmap with current streak; overtime total and by month (last 12 months, decimal hours); report export (CSV, PDF, copy JSON) and chart image export | persistence, tags, schedule, app-shell (reuses `ChronoCore/Timeline` helpers, 2026-12-06) |
 | 12 | `data-portability` | Automated snapshots (hourly, daily, weekly or on quit) to a chosen folder, retention by count and age, snapshot history with size and kind, run-now, verification, restore from file; portable export as JSON, CSV (RFC 4180), SQLite copy or Markdown daily notes, with date range and include options | persistence, app-shell |
 | 13 | `command-palette` | ⌘K (and the toolbar search field) search across entries, tags and navigation destinations | tracker, tags, app-shell |
+| 14 | `automation` | Morning nudge on the first unlock of a workday, evening nudge past the core window, overnight stop in the idle prompt; App Intents (start, stop, pause, resume, toggle, current session) and a `chrono://` URL scheme for Shortcuts and scripts | timer-core, schedule, tags, menu-bar |
 
 All arrows point toward lower-numbered modules. There are no cycles. The sidebar does not depend on `tags` or `schedule`: `app-shell` provides slots, and those modules fill them.
 
@@ -59,9 +60,10 @@ foundation
   → tracker, menu-bar                    ← M1: usable daily tracker
   → timeline, analytics, data-portability (parallel)
   → command-palette                      ← M2: complete V1
+  → automation
 ```
 
-All 13 are built.
+Modules 1–13 are built.
 
 Module specs are saved as `spec/SPEC-<module-id>.md`. Each one goes through specify → plan → tasks → implement, in the order above.
 
