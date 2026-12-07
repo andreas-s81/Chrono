@@ -7,7 +7,7 @@ enum ScheduleSymbol {
     static let overtime = "clock.badge.plus"
     static let newEntries = "plus.square"
     static let reset = "arrow.counterclockwise"
-    static let save = "checkmark"
+    static let close = "xmark"
     static let more = "chevron.up"
     static let fewer = "chevron.down"
     static let breadcrumb = "chevron.right"

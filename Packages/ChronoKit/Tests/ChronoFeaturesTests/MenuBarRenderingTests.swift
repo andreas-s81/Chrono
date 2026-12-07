@@ -75,7 +75,9 @@ struct MenuBarRenderingTests {
         rig.registrar.succeeds = false
         await rig.shortcut.load()
         let chronoTheme = ChronoTheme.theme(for: theme)
-        let card = QuickStartCard(model: rig.shortcut).chronoTheme(chronoTheme).frame(width: 340)
+        let loginItem = LoginItemViewModel(item: FakeLoginItem(status: .requiresApproval))
+        let card = SystemShortcutsCard(model: rig.shortcut, loginItem: loginItem).chronoTheme(chronoTheme)
+            .frame(width: 340)
         try draw(card, named: "card", theme: theme)
         let hint = QuickStartHint(model: rig.shortcut, controls: rig.controls).chronoTheme(chronoTheme)
         try draw(hint, named: "hint", theme: theme)

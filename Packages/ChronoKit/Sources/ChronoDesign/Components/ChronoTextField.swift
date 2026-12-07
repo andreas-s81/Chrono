@@ -14,11 +14,16 @@ public struct ChronoTextField: View {
     /// What VoiceOver calls the field, such as "Current work item".
     public let label: String
     private let prompt: String?
+    private let focusChanged: (Bool) -> Void
 
-    public init(_ label: String, text: Binding<String>, prompt: String? = nil) {
+    /// `focusChanged` hears the field gain and lose focus, for a value stored only when typing is done.
+    public init(
+        _ label: String, text: Binding<String>, prompt: String? = nil, focusChanged: @escaping (Bool) -> Void = { _ in }
+    ) {
         self.label = label
         self._text = text
         self.prompt = prompt
+        self.focusChanged = focusChanged
     }
 
     /// The border's token: the accent while focused.
@@ -33,6 +38,7 @@ public struct ChronoTextField: View {
             .chronoFont(.body)
             .foregroundStyle(theme.colors.textPrimary)
             .focused($isFocused)
+            .onChange(of: isFocused) { focusChanged(isFocused) }
             .focusEffectDisabled()
             .padding(.horizontal, Spacing.lg)
             .padding(.vertical, Spacing.md)

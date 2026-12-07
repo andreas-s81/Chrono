@@ -32,8 +32,9 @@ public enum AutomationError: Error, Sendable, Equatable {
 }
 
 /// The one way intents, `chrono://` URLs, nudge actions and the overnight stop reach the timer (spec automation
-/// "Design"). It switches on start (D11), discards a session too short to log, and never applies a lunch deduction:
-/// it hands the question to `askAboutLunch` and logs nothing (D7, map interpretation 14).
+/// "Design"). It switches on start (D11) and discards a session too short to log. About lunch it follows
+/// `Automation.lunchDecision`: it hands a question to `askAboutLunch` and logs nothing, or with Auto-deduct logs with
+/// the deduction (D7, schedule D34).
 public actor AutomationCommands {
     /// Shows the lunch question for the current session, ending at the given time or now. The menu-bar panel in the
     /// app.
@@ -76,14 +77,18 @@ public actor AutomationCommands {
         guard let session, expecting == nil || session.firstStartedAt == expecting else {
             throw .timer(expecting == nil ? .noActiveSession : .sessionChanged)
         }
-        if try await lunchProposed(for: session, endingAt: end) {
+        let deduction: Duration
+        switch try await lunchDecision(for: session, endingAt: end) {
+        case .ask:
             logger.notice("Stop from outside: asking about the lunch deduction first")
             await askAboutLunch(end)
             return .askedAboutLunch(endingAt: end)
+        case .deduct(let automatic): deduction = automatic
+        case .none: deduction = .zero
         }
         let started = session.firstStartedAt
         do {
-            _ = try await timer.commit(endingAt: end, expecting: started)
+            _ = try await timer.commit(endingAt: end, deducting: deduction, expecting: started)
             logger.notice("Logged the session from outside")
         } catch .tooShort {
             try await timerCall { () async throws(TimerError) in try await timer.discard(expecting: started) }
@@ -118,15 +123,23 @@ public actor AutomationCommands {
 
     private func start(title: String?, tags: [TagReference]) async throws(AutomationError) -> AutomationOutcome {
         let tagIDs = try await resolve(tags)
-        if let running = try await current(), try await lunchProposed(for: running, endingAt: nil) {
-            logger.notice("Start from outside would log a session: asking about the lunch deduction first")
-            await askAboutLunch(nil)
-            return .askedAboutLunch(endingAt: nil)
+        var deduction = Duration.zero
+        if let running = try await current() {
+            switch try await lunchDecision(for: running, endingAt: nil) {
+            case .ask:
+                logger.notice("Start from outside would log a session: asking about the lunch deduction first")
+                await askAboutLunch(nil)
+                return .askedAboutLunch(endingAt: nil)
+            case .deduct(let automatic): deduction = automatic
+            case .none: break
+            }
         }
         // Without a title, the default one (schedule D24), as for a start inside Chrono.
         let resolved = await DefaultTitle.resolve(title ?? "", settings: stores.settings, builtIn: builtInTitle)
         let draft = SessionDraft(title: resolved, tagIDs: tagIDs)
-        let started = try await timerCall { () async throws(TimerError) in try await timer.start(draft) }
+        let started = try await timerCall { () async throws(TimerError) in
+            try await timer.start(draft, deducting: deduction)
+        }
         logger.notice("Started a session from outside with \(tagIDs.count, privacy: .public) tags")
         return .done(started)
     }
@@ -143,12 +156,24 @@ public actor AutomationCommands {
         return ids
     }
 
-    private func lunchProposed(for session: ActiveSession, endingAt end: Date?) async throws(AutomationError) -> Bool {
+    /// What to do about lunch if the session were logged ending at `end` (nil: now); an automatic deduction is
+    /// logged (schedule D34).
+    private func lunchDecision(for session: ActiveSession, endingAt end: Date?) async throws(AutomationError)
+        -> LunchDecision
+    {
         let automation = await ScheduleRepository.load(from: stores.settings).settings.automation
         let now = time.now
-        guard let end else { return automation.proposedLunchDeduction(for: session, at: now) != nil }
-        let ended = try timerRule { () throws(TimerError) in try TimerRules.ended(session, at: end, now: now) }
-        return automation.proposedLunchDeduction(for: ended, at: end) != nil
+        let ended =
+            if let end {
+                try timerRule { () throws(TimerError) in try TimerRules.ended(session, at: end, now: now) }
+            } else {
+                session
+            }
+        let decision = automation.lunchDecision(for: ended, at: end ?? now)
+        if case .deduct(let deduction) = decision {
+            logger.notice("Deducting lunch automatically: \(deduction.wholeMinutes, privacy: .public) min")
+        }
+        return decision
     }
 
     private func current() async throws(AutomationError) -> ActiveSession? {

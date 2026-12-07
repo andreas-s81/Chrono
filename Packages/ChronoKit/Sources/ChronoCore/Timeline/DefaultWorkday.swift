@@ -6,7 +6,7 @@ public enum DefaultWorkday {
     /// What the button would store.
     public struct Plan: Sendable, Equatable {
         public var span: DateInterval
-        /// The lunch break, when automation is on and it lies wholly inside `span`.
+        /// The lunch break, when the lunch rule is on and it lies wholly inside `span`.
         public var pause: Pause?
 
         public var activeDuration: Duration {
@@ -66,13 +66,13 @@ public enum DefaultWorkday {
         return .success(Plan(span: span, pause: lunch(context.settings, on: day, within: span, calendar: calendar)))
     }
 
-    /// The lunch break as a pause, if automation is on and the break fits inside `span` (D6, D8).
+    /// The lunch break as a pause, if the lunch rule is on and the break fits inside `span` (D6, D8).
     private static func lunch(
         _ settings: ScheduleSettings, on day: DayKey, within span: DateInterval, calendar: Calendar
     )
         -> Pause?
     {
-        guard settings.automation.isEnabled else { return nil }
+        guard settings.automation.lunchApplies else { return nil }
         let minutes = settings.automation.lunch.minutes
         guard let from = EntryPlacement.date(on: day, minutes: minutes.lowerBound, calendar: calendar),
             let to = EntryPlacement.date(on: day, minutes: minutes.upperBound, calendar: calendar),

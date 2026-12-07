@@ -2,22 +2,26 @@ import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-/// "Quick Start & Automation" on Settings' General tab (spec menu-bar D3): the shortcut, and a line on Shortcuts,
-/// Spotlight and links (spec automation D13). It applies at once, apart from the screen's Save.
-public struct QuickStartCard: View {
+/// "System & Shortcuts" on Settings' General tab (spec menu-bar D3, D18): Launch at Login, the shortcut, and a line on
+/// Shortcuts, Spotlight and links (spec automation D13). Everything applies at once.
+public struct SystemShortcutsCard: View {
     @Environment(\.chronoTheme) private var theme
     private let model: QuickStartViewModel
+    private let loginItem: LoginItemViewModel
 
     private static let symbol = "keyboard"
 
-    public init(model: QuickStartViewModel) {
+    public init(model: QuickStartViewModel, loginItem: LoginItemViewModel) {
         self.model = model
+        self.loginItem = loginItem
     }
 
     public var body: some View {
         ChronoCard {
             VStack(alignment: .leading, spacing: Spacing.lg) {
                 CardHeader(symbol: Self.symbol, title: MenuBarStrings.cardTitle, subtitle: MenuBarStrings.cardSubtitle)
+                LaunchAtLoginRow(model: loginItem)
+                CardDivider()
                 SettingRow(title: MenuBarStrings.shortcutTitle, detail: MenuBarStrings.shortcutCaption) {
                     Picker(MenuBarStrings.shortcutPicker, selection: selection) {
                         ForEach(HotKeyChoice.allCases, id: \.self) { choice in
@@ -45,6 +49,49 @@ public struct QuickStartCard: View {
 
     private var selection: Binding<HotKeyChoice> {
         Binding(get: { model.choice }, set: { choice in Task { await model.choose(choice) } })
+    }
+}
+
+/// The Launch at Login switch, what the system wants first, and a failure (D18). It reads the system again when it
+/// appears and whenever Chrono becomes active.
+private struct LaunchAtLoginRow: View {
+    @Environment(\.chronoTheme) private var theme
+    @Environment(\.scenePhase) private var scenePhase
+    let model: LoginItemViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            SettingRow(title: MenuBarStrings.launchAtLogin, detail: MenuBarStrings.launchAtLoginDetail) {
+                Toggle(MenuBarStrings.launchAtLogin, isOn: isOn)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .disabled(!model.isAvailable)
+                    .accessibilityIdentifier(MenuBarAccessibilityID.launchAtLogin)
+            }
+            if model.needsApproval {
+                HStack(spacing: Spacing.md) {
+                    note(MenuBarStrings.loginItemApproval, theme.colors.textSecondary)
+                    Spacer(minLength: Spacing.md)
+                    Button(MenuBarStrings.openSystemSettings) { model.openSystemSettings() }
+                        .buttonStyle(ChronoButtonStyle(.secondary))
+                }
+            }
+            if !model.isAvailable { note(MenuBarStrings.loginItemUnavailable, theme.colors.textSecondary) }
+            if let failure = model.failure { note(failure, theme.colors.statusDanger) }
+        }
+        .onAppear { model.refresh() }
+        .onChange(of: scenePhase) { if scenePhase == .active { model.refresh() } }
+    }
+
+    private var isOn: Binding<Bool> {
+        Binding(get: { model.isOn }, set: { model.setEnabled($0) })
+    }
+
+    private func note(_ text: String, _ color: Color) -> some View {
+        Text(text)
+            .chronoFont(.caption)
+            .foregroundStyle(color)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

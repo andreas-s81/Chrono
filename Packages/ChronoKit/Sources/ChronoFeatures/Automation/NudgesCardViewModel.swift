@@ -2,8 +2,8 @@ import ChronoCore
 import Foundation
 import Observation
 
-/// The Nudges card's switches (spec automation D4, D13). They apply and save at once, apart from the schedule
-/// screen's Save. One instance for the app's lifetime.
+/// The Nudges card's switches (spec automation D4, D13). They apply and save at once, under their own key. One
+/// instance for the app's lifetime.
 @MainActor
 @Observable
 public final class NudgesCardViewModel {

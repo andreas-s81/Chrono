@@ -41,11 +41,14 @@ struct DefaultWorkdayTests {
         #expect(result.activeDuration == .minutes(7 * 60))
     }
 
-    @Test("With automation off there is no pause")
+    @Test("With automation or the lunch switch off there is no pause")
     func automationOff() throws {
-        let result = try plan(settings: settings { $0.automation.isEnabled = false }).get()
-        #expect(result.pause == nil)
-        #expect(result.activeDuration == .minutes(8 * 60 + 30))
+        for value in [settings { $0.automation.isEnabled = false }, settings { $0.automation.lunch.isEnabled = false }]
+        {
+            let result = try plan(settings: value).get()
+            #expect(result.pause == nil)
+            #expect(result.activeDuration == .minutes(8 * 60 + 30))
+        }
     }
 
     @Test("Only into free time: an entry inside the span refuses, one that touches it doesn't")

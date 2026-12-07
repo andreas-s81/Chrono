@@ -122,6 +122,44 @@ struct ScheduleSettingsTests {
         #expect(moved.automation.lunch.minutes == 750..<795)
     }
 
+    @Test("The lunch switch and mode are stored only when not the default; older settings read on and Ask first")
+    func lunchSwitchAndMode() throws {
+        let old = try SettingsCoding.encode(ScheduleDefaults.settings, for: .schedule)
+        #expect(!old.contains("isEnabled\":false") && !old.contains("mode"))
+        let read = try SettingsCoding.decode(ScheduleSettings.self, from: old, for: .schedule)
+        #expect(read.automation.lunch.isEnabled)
+        #expect(read.automation.lunch.mode == .ask)
+
+        let changed = settings {
+            $0.automation.lunch.isEnabled = false
+            $0.automation.lunch.mode = .automatic
+        }
+        let json = try SettingsCoding.encode(changed, for: .schedule)
+        #expect(json.contains("\"lunch\":{\"deductionMinutes\":45,\"isEnabled\":false,\"mode\":\"automatic\""))
+        #expect(try SettingsCoding.decode(ScheduleSettings.self, from: json, for: .schedule) == changed)
+
+        let broken = json.replacingOccurrences(of: "\"automatic\"", with: "\"sometimes\"")
+        #expect(throws: PersistenceError.self) {
+            try SettingsCoding.decode(ScheduleSettings.self, from: broken, for: .schedule)
+        }
+    }
+
+    @Test("The lunch presets are valid values")
+    func lunchPresets() {
+        for threshold in ScheduleLimits.lunchThresholdPresets {
+            #expect(
+                ScheduleLimits.isValid(
+                    threshold, in: ScheduleLimits.lunchThreshold, step: ScheduleLimits.lunchThresholdStep))
+        }
+        for deduction in ScheduleLimits.lunchDeductionPresets {
+            #expect(
+                ScheduleLimits.isValid(
+                    deduction, in: ScheduleLimits.lunchDeduction, step: ScheduleLimits.lunchDeductionStep))
+        }
+        #expect(ScheduleLimits.lunchThresholdPresets.contains(ScheduleDefaults.settings.automation.lunch.threshold))
+        #expect(ScheduleLimits.lunchDeductionPresets.contains(ScheduleDefaults.settings.automation.lunch.deduction))
+    }
+
     @Test("A region has a two-letter country and a matching subdivision")
     func region() {
         for (country, subdivision) in [("de", nil), ("DEU", nil), ("DE", "AT-1"), ("DE", "DE-"), ("DE", "DE-ABCD")] {

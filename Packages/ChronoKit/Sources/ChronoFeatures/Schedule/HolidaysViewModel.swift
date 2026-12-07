@@ -3,7 +3,7 @@ import Foundation
 import Observation
 
 /// The Statutory Holidays card: the cached countries and holidays and how the last fetch went (spec schedule
-/// D15–D19). It never fetches on its own: only opening the picker, Save and Refresh do.
+/// D15–D19). It never fetches on its own: only opening the picker, choosing a country and Refresh do.
 @MainActor
 @Observable
 public final class HolidaysViewModel {
@@ -42,7 +42,7 @@ public final class HolidaysViewModel {
         }
     }
 
-    /// Follows one country's cached holidays until cancelled; the view restarts it when the draft's country changes.
+    /// Follows one country's cached holidays until cancelled; the view restarts it when the stored country changes.
     public func follow(_ countryCode: String?) async {
         if countryCode != followedCountry {
             holidays = []

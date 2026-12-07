@@ -7,7 +7,6 @@ struct AutomationCard: View {
     @Environment(\.chronoTheme) private var theme
     @Environment(\.locale) private var locale
     @Bindable var model: ScheduleScreenViewModel
-    @State private var isConfiguringLunch = false
 
     var body: some View {
         ChronoCard {
@@ -20,9 +19,12 @@ struct AutomationCard: View {
                     CardDivider()
                     rhythm
                 }
-                .disabled(!model.draft.automation.isEnabled)
+                .disabled(!model.settings.automation.isEnabled)
                 if model.showsPermissionRow { NotificationsOffRow() }
             }
+        }
+        .sheet(item: $model.lunchEditor) { editor in
+            LunchDialog(editor: editor)
         }
     }
 
@@ -31,7 +33,7 @@ struct AutomationCard: View {
             symbol: ScheduleSymbol.automation, title: ScheduleStrings.automationTitle,
             subtitle: ScheduleStrings.automationSubtitle
         ) {
-            Toggle(ScheduleStrings.automationTitle, isOn: $model.draft.automation.isEnabled)
+            Toggle(ScheduleStrings.automationTitle, isOn: model.binding(\.automation.isEnabled))
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .accessibilityIdentifier(ScheduleAccessibilityID.automation)
@@ -39,27 +41,27 @@ struct AutomationCard: View {
     }
 
     private var lunch: some View {
-        SettingRow(
+        let lunch = model.settings.automation.lunch
+        return SettingRow(
             title: ScheduleStrings.lunchTitle,
-            detail: ScheduleStrings.lunchSummary(model.draft.automation.lunch, locale: locale)
+            detail: ScheduleStrings.lunchSummary(lunch, isOn: lunch.isEnabled, locale: locale)
         ) {
-            Button(ScheduleStrings.configure) { isConfiguringLunch = true }
+            Button(ScheduleStrings.configure) { model.configureLunch() }
                 .buttonStyle(ChronoButtonStyle(.secondary))
-                .popover(isPresented: $isConfiguringLunch) {
-                    LunchEditor(rule: $model.draft.automation.lunch, calendar: model.calendar)
-                }
+                .accessibilityIdentifier(ScheduleAccessibilityID.lunchConfigure)
         }
     }
 
     private var idle: some View {
         SettingRow(title: ScheduleStrings.idleTitle, detail: ScheduleStrings.idleSubtitle) {
-            Picker(ScheduleStrings.idleTitle, selection: $model.draft.automation.idleThreshold) {
+            Picker(ScheduleStrings.idleTitle, selection: model.binding(\.automation.idleThreshold)) {
                 ForEach(IdleThreshold.allCases, id: \.self) { threshold in
                     Text(ScheduleStrings.minutes(threshold.rawValue)).tag(threshold)
                 }
             }
             .labelsHidden()
             .fixedSize()
+            .accessibilityIdentifier(ScheduleAccessibilityID.idleThreshold)
         }
     }
 
@@ -82,9 +84,9 @@ struct AutomationCard: View {
     }
 
     private func rhythmTile(_ option: BreakRhythm) -> some View {
-        let isSelected = option == model.draft.automation.rhythm
+        let isSelected = option == model.settings.automation.rhythm
         return Button {
-            model.draft.automation.rhythm = option
+            Task { await model.apply { $0.automation.rhythm = option } }
         } label: {
             ChoiceTile(
                 title: ScheduleStrings.rhythm(option), value: ScheduleStrings.cycle(option, locale: locale),
@@ -94,45 +96,5 @@ struct AutomationCard: View {
         .accessibilityLabel(ScheduleStrings.rhythm(option))
         .accessibilityValue(ScheduleStrings.cycle(option, locale: locale))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
-
-/// The lunch rule's two steppers (D9).
-private struct LunchEditor: View {
-    @Environment(\.locale) private var locale
-    @Binding var rule: LunchRule
-    let calendar: Calendar
-
-    var body: some View {
-        Form {
-            stepper(
-                ScheduleStrings.deduct(rule.deduction, locale: locale), value: $rule.deduction,
-                in: ScheduleLimits.lunchDeduction,
-                step: ScheduleLimits.lunchDeductionStep)
-            stepper(
-                ScheduleStrings.after(rule.threshold, locale: locale), value: $rule.threshold,
-                in: ScheduleLimits.lunchThreshold,
-                step: ScheduleLimits.lunchThresholdStep)
-            Picker(ScheduleStrings.lunchStart, selection: $rule.start) {
-                ForEach(
-                    Array(stride(from: 0, to: ScheduleLimits.minutesPerDay, by: ScheduleLimits.timeStepMinutes)),
-                    id: \.self
-                ) { minutes in
-                    Text(TimeOfDayFormat.text(TimeOfDay(minutes: minutes), calendar: calendar, locale: locale))
-                        .tag(TimeOfDay(minutes: minutes))
-                }
-            }
-            .accessibilityIdentifier(ScheduleAccessibilityID.lunchStart)
-        }
-        .padding(Spacing.xl)
-    }
-
-    private func stepper(
-        _ title: String, value: Binding<Duration>, in range: ClosedRange<Duration>, step: Duration
-    ) -> some View {
-        let steps = Binding<Int>(
-            get: { Int(value.wrappedValue / step) },
-            set: { value.wrappedValue = step * $0 })
-        return Stepper(title, value: steps, in: Int(range.lowerBound / step)...Int(range.upperBound / step))
     }
 }

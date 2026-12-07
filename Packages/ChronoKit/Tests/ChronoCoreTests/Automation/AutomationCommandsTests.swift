@@ -140,6 +140,26 @@ struct AutomationCommandsTests {
         #expect(harness.lunch.questions == [end])
     }
 
+    @Test("With Auto-deduct, stop and a switching start log with the deduction and ask nothing (D7, D11)")
+    func automaticLunch() async throws {
+        let harness = try await CommandsHarness()
+        var settings = ScheduleDefaults.settings
+        settings.automation.lunch.mode = .automatic
+        try await ScheduleRepository.save(settings, to: harness.base.stores.settings)
+
+        _ = try await harness.commands.run(.start(title: "Long", tags: []))
+        harness.base.clock.now = at(6 * 60)
+        #expect(try await harness.commands.run(.stop) == .done(nil))
+
+        _ = try await harness.commands.run(.start(title: "Longer", tags: []))
+        harness.base.clock.now = at(12 * 60)
+        _ = try await harness.commands.run(.start(title: "Next", tags: []))
+
+        #expect(harness.lunch.questions.isEmpty)
+        #expect(try await harness.base.entries().map(\.activeDuration) == [.minutes(315), .minutes(315)])
+        #expect(try await harness.session?.title == "Next")
+    }
+
     @Test("Stop for a session that has ended or changed is refused")
     func stopStale() async throws {
         let harness = try await CommandsHarness()

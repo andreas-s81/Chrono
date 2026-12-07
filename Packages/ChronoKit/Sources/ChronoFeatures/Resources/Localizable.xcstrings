@@ -106,6 +106,12 @@
       "extractionState" : "manual",
       "generatesSymbol" : false
     },
+    "%@ · %@/week (%@/day even) · Core %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ · %@/week (flexible) · Core %@" : {
+      "extractionState" : "manual"
+    },
     "%@ – %@" : {
       "extractionState" : "manual",
       "generatesSymbol" : false
@@ -362,7 +368,7 @@
     "Active" : {
       "extractionState" : "manual"
     },
-    "Active Days" : {
+    "Active Working Days" : {
       "extractionState" : "manual"
     },
     "Active time %@" : {
@@ -392,7 +398,7 @@
     "Adjust weekly quota for holidays" : {
       "extractionState" : "manual"
     },
-    "After %@ hours" : {
+    "After Continuous Work" : {
       "extractionState" : "manual"
     },
     "Afternoon Block" : {
@@ -411,6 +417,9 @@
       "extractionState" : "manual"
     },
     "All-Time Logged" : {
+      "extractionState" : "manual"
+    },
+    "Allow Chrono under Login Items in System Settings." : {
       "extractionState" : "manual"
     },
     "Amber" : {
@@ -437,10 +446,16 @@
     "Appearance" : {
       "extractionState" : "manual"
     },
+    "Apply" : {
+      "extractionState" : "manual"
+    },
     "Archive" : {
       "extractionState" : "manual"
     },
     "Archived" : {
+      "extractionState" : "manual"
+    },
+    "Ask first" : {
       "extractionState" : "manual"
     },
     "Ask what to do after this long without input" : {
@@ -456,6 +471,9 @@
       "extractionState" : "manual"
     },
     "Auto Weekly" : {
+      "extractionState" : "manual"
+    },
+    "Auto-deduct" : {
       "extractionState" : "manual"
     },
     "Auto-prune older than %lld days" : {
@@ -501,6 +519,9 @@
       "extractionState" : "manual"
     },
     "Brandenburg" : {
+      "extractionState" : "manual"
+    },
+    "Break Duration" : {
       "extractionState" : "manual"
     },
     "Breaks & Nudges" : {
@@ -560,7 +581,7 @@
     "Chrono couldn't load your tags. %@" : {
       "extractionState" : "manual"
     },
-    "Chrono couldn't read your saved schedule. These are the defaults; saving replaces it." : {
+    "Chrono couldn't read your saved schedule. These are the defaults; your next change replaces it." : {
       "extractionState" : "manual"
     },
     "Chrono couldn't save the tag. %@" : {
@@ -599,6 +620,9 @@
     "Click any block to inspect details" : {
       "extractionState" : "manual"
     },
+    "Close" : {
+      "extractionState" : "manual"
+    },
     "Color Accent" : {
       "extractionState" : "manual"
     },
@@ -621,6 +645,9 @@
       "extractionState" : "manual"
     },
     "Core Work Window" : {
+      "extractionState" : "manual"
+    },
+    "Couldn't change Launch at Login: %@" : {
       "extractionState" : "manual"
     },
     "Couldn't change the day off: %@" : {
@@ -787,7 +814,16 @@
     "Deduct %@" : {
       "extractionState" : "manual"
     },
+    "Deduct %@ after %@ continuous hours" : {
+      "extractionState" : "manual"
+    },
+    "Deduct %@ after %@ continuous hours · automatic" : {
+      "extractionState" : "manual"
+    },
     "Deduct a %@ break?" : {
+      "extractionState" : "manual"
+    },
+    "Deducted when you log a session, unless it already has a pause of %@ or longer." : {
       "extractionState" : "manual"
     },
     "Deep Sprint" : {
@@ -863,6 +899,9 @@
       "extractionState" : "manual"
     },
     "Edit…" : {
+      "extractionState" : "manual"
+    },
+    "Enable Lunch Deduction" : {
       "extractionState" : "manual"
     },
     "End Time" : {
@@ -1072,6 +1111,9 @@
     "Later by %lld min" : {
       "extractionState" : "manual"
     },
+    "Launch at Login" : {
+      "extractionState" : "manual"
+    },
     "Less" : {
       "extractionState" : "manual"
     },
@@ -1122,7 +1164,10 @@
     "Lunch Deduction" : {
       "extractionState" : "manual"
     },
-    "Lunch break starts" : {
+    "Lunch Starts" : {
+      "extractionState" : "manual"
+    },
+    "Lunch at %@ falls outside this core window. Move it under Breaks › Lunch Deduction first." : {
       "extractionState" : "manual"
     },
     "Manage categories and weekly allocation goals." : {
@@ -1318,6 +1363,10 @@
     "Obsidian Chrono" : {
       "extractionState" : "manual"
     },
+    "Off" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false
+    },
     "On Quit" : {
       "extractionState" : "manual"
     },
@@ -1325,6 +1374,12 @@
       "extractionState" : "manual"
     },
     "Open Backup & Export from the log" : {
+      "extractionState" : "manual"
+    },
+    "Open Chrono at login and start the timer from anywhere." : {
+      "extractionState" : "manual"
+    },
+    "Open Chrono when you log in to your Mac." : {
       "extractionState" : "manual"
     },
     "Open Full Window" : {
@@ -1432,9 +1487,6 @@
     "Quick Presets" : {
       "extractionState" : "manual"
     },
-    "Quick Start & Automation" : {
-      "extractionState" : "manual"
-    },
     "Quick Start Shortcut" : {
       "extractionState" : "manual"
     },
@@ -1496,7 +1548,13 @@
     "Remove Pause" : {
       "extractionState" : "manual"
     },
+    "Reset" : {
+      "extractionState" : "manual"
+    },
     "Reset Defaults" : {
+      "extractionState" : "manual"
+    },
+    "Reset all settings on this screen to their defaults?" : {
       "extractionState" : "manual"
     },
     "Reset the target of %@" : {
@@ -1551,9 +1609,6 @@
     "Saarland" : {
       "extractionState" : "manual"
     },
-    "Save Changes" : {
-      "extractionState" : "manual"
-    },
     "Save Entry" : {
       "extractionState" : "manual"
     },
@@ -1565,9 +1620,6 @@
       "generatesSymbol" : false
     },
     "Save as Image" : {
-      "extractionState" : "manual"
-    },
-    "Saving asks macOS to allow notifications." : {
       "extractionState" : "manual"
     },
     "Saxony" : {
@@ -1642,6 +1694,9 @@
       "extractionState" : "manual",
       "generatesSymbol" : false
     },
+    "Skipped when the session already has a pause of %@ or longer." : {
+      "extractionState" : "manual"
+    },
     "Sky Blue" : {
       "extractionState" : "manual"
     },
@@ -1672,9 +1727,6 @@
     "Start Timer" : {
       "extractionState" : "manual"
     },
-    "Start the timer from anywhere. Saved at once." : {
-      "extractionState" : "manual"
-    },
     "Starts" : {
       "extractionState" : "manual"
     },
@@ -1699,7 +1751,10 @@
     "Subtotal: %@" : {
       "extractionState" : "manual"
     },
-    "Suggest deducting %@ after %@ hours without a break" : {
+    "Suggest a midday break after continuous work." : {
+      "extractionState" : "manual"
+    },
+    "System & Shortcuts" : {
       "extractionState" : "manual"
     },
     "System Idle Threshold" : {
@@ -1745,6 +1800,9 @@
       "extractionState" : "manual"
     },
     "The backup holds a timer. It will be there when you reopen Chrono, counting from when it started." : {
+      "extractionState" : "manual"
+    },
+    "The change wasn't saved. %@" : {
       "extractionState" : "manual"
     },
     "The core window must start before it ends." : {
@@ -1839,6 +1897,9 @@
       "extractionState" : "manual"
     },
     "This can't be saved as it is." : {
+      "extractionState" : "manual"
+    },
+    "This copy of Chrono can't open at login." : {
       "extractionState" : "manual"
     },
     "This day already has %@. Mark it anyway?" : {
@@ -1950,9 +2011,6 @@
     "Unarchive" : {
       "extractionState" : "manual"
     },
-    "Unsaved changes" : {
-      "extractionState" : "manual"
-    },
     "Upcoming Observed Days" : {
       "extractionState" : "manual"
     },
@@ -2015,6 +2073,9 @@
     "What are you working on?" : {
       "extractionState" : "manual"
     },
+    "When Triggered" : {
+      "extractionState" : "manual"
+    },
     "When a session runs %@ past the core work window, offer to stop it." : {
       "extractionState" : "manual"
     },
@@ -2039,6 +2100,9 @@
     "Working days, required hours and how they spread over the week." : {
       "extractionState" : "manual"
     },
+    "Working days, weekly hours and the core window." : {
+      "extractionState" : "manual"
+    },
     "Workspace" : {
       "extractionState" : "manual"
     },
@@ -2046,6 +2110,9 @@
       "extractionState" : "manual"
     },
     "Workweek & Overtime" : {
+      "extractionState" : "manual"
+    },
+    "Workweek Schedule" : {
       "extractionState" : "manual"
     },
     "YTD" : {
@@ -2064,6 +2131,9 @@
       "extractionState" : "manual"
     },
     "Your data was restored. The data you had before is kept in the Replaced folder." : {
+      "extractionState" : "manual"
+    },
+    "Your existing overtime stays." : {
       "extractionState" : "manual"
     },
     "Your session" : {

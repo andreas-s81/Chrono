@@ -8,6 +8,10 @@ extension ScheduleSettings: Codable {
             var thresholdMinutes: Int64
             /// Minutes after midnight; absent when it is the default, and in what older versions stored.
             var startMinutes: Int?
+            /// Absent when on, and in what older versions stored.
+            var isEnabled: Bool?
+            /// Absent when `ask`, and in what older versions stored.
+            var mode: String?
         }
         struct Automatic: Codable {
             var isEnabled: Bool
@@ -39,8 +43,9 @@ extension ScheduleSettings: Codable {
     public init(from decoder: any Decoder) throws {
         let stored = try Stored(from: decoder)
         guard let idle = IdleThreshold(rawValue: stored.automation.idleThresholdMinutes),
-            let rhythm = BreakRhythm(rawValue: stored.automation.rhythm)
-        else { throw Self.corrupted(decoder, "unknown idle threshold or rhythm") }
+            let rhythm = BreakRhythm(rawValue: stored.automation.rhythm),
+            let lunchMode = LunchMode(rawValue: stored.automation.lunch.mode ?? LunchMode.ask.rawValue)
+        else { throw Self.corrupted(decoder, "unknown idle threshold, rhythm or lunch mode") }
         let distribution = try stored.flexibleDaySeconds.map { days in
             Distribution.flexible(try Self.weekdays(days, decoder))
         }
@@ -56,7 +61,8 @@ extension ScheduleSettings: Codable {
                     deduction: .minutes(stored.automation.lunch.deductionMinutes),
                     threshold: .minutes(stored.automation.lunch.thresholdMinutes),
                     start: stored.automation.lunch.startMinutes.map { TimeOfDay(minutes: $0) }
-                        ?? ScheduleLimits.defaultLunchStart),
+                        ?? ScheduleLimits.defaultLunchStart,
+                    isEnabled: stored.automation.lunch.isEnabled ?? true, mode: lunchMode),
                 idleThreshold: idle, rhythm: rhythm),
             holidays: HolidaySettings(region: stored.holidays.region, adjustsQuota: stored.holidays.adjustsQuota),
             defaultTitle: stored.defaultTitle ?? "", overtimeSeed: .seconds(stored.overtimeSeedSeconds ?? 0))
@@ -78,7 +84,9 @@ extension ScheduleSettings: Codable {
                     deductionMinutes: automation.lunch.deduction.wholeMinutes,
                     thresholdMinutes: automation.lunch.threshold.wholeMinutes,
                     startMinutes: automation.lunch.start == ScheduleLimits.defaultLunchStart
-                        ? nil : automation.lunch.start.minutes),
+                        ? nil : automation.lunch.start.minutes,
+                    isEnabled: automation.lunch.isEnabled ? nil : false,
+                    mode: automation.lunch.mode == .ask ? nil : automation.lunch.mode.rawValue),
                 idleThresholdMinutes: automation.idleThreshold.rawValue, rhythm: automation.rhythm.rawValue),
             holidays: .init(region: holidays.region, adjustsQuota: holidays.adjustsQuota),
             defaultTitle: defaultTitle.isEmpty ? nil : defaultTitle,

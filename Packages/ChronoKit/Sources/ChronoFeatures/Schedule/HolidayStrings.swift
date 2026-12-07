@@ -33,9 +33,7 @@ enum HolidayStrings {
     }
     static var notDownloaded: String { String(localized: "Holidays not downloaded yet", bundle: .module) }
     static var credit: String { String(localized: "Holiday data: Nager.Date", bundle: .module) }
-    static func yearRange(_ first: String, _ last: String) -> String {
-        String(localized: "\(first)–\(last)", bundle: .module)
-    }
+    static func yearRange(_ first: String, _ last: String) -> String { SharedStrings.span(first, last) }
     static func count(_ count: Int, year: Int) -> String {
         let holidays = String(localized: "\(count) public holidays", bundle: .module)
         return String(localized: "\(holidays) in \(String(year))", bundle: .module)

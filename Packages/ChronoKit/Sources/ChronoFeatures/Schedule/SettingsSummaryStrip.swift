@@ -2,8 +2,8 @@ import ChronoCore
 import ChronoDesign
 import SwiftUI
 
-/// The strip under the header (spec schedule "Screens"): what the draft adds up to, as weekly target, pace, active
-/// days and the overtime balance, then the next holiday. It previews a change before Save.
+/// The strip under the header (spec schedule "Screens"): what the stored settings add up to, as weekly target, pace,
+/// active days and the overtime balance, then the next holiday.
 struct SettingsSummaryStrip: View {
     @Environment(\.chronoTheme) private var theme
     @Environment(\.locale) private var locale

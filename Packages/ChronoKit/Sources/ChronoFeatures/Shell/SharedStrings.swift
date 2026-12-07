@@ -19,6 +19,10 @@ enum SharedStrings {
     static func ratio(_ first: String, _ second: String) -> String {
         String(localized: "\(first) / \(second)", bundle: .module)
     }
+    /// "2026–2027", "Mon–Fri".
+    static func span(_ first: String, _ last: String) -> String {
+        String(localized: "\(first)–\(last)", bundle: .module)
+    }
     static var cancel: String { String(localized: "Cancel", bundle: .module) }
     static var start: String { String(localized: "Start", bundle: .module) }
     static var ok: String { String(localized: "OK", bundle: .module) }

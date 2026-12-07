@@ -30,8 +30,9 @@ public struct TimerQuestion: Sendable, Equatable {
 }
 
 extension TimerControlsViewModel {
-    /// ⌘↩ and the Log Entry button: commits, or first asks about the lunch deduction (D8). With `end`, the entry
-    /// ends then instead of now: the question that `automation` asks in the panel (spec automation D7).
+    /// ⌘↩ and the Log Entry button: commits, first asking about the lunch deduction or, with Auto-deduct, taking it
+    /// off (D8, spec schedule D34). With `end`, the entry ends then instead of now: the question that `automation`
+    /// asks in the panel (spec automation D7).
     public func requestLog(endingAt end: Date? = nil) async {
         await flushTitle()
         guard let session else { return }
@@ -45,13 +46,18 @@ extension TimerControlsViewModel {
             return
         }
         let at = end ?? now
-        if let deduction = settings.automation.proposedLunchDeduction(for: ended, at: at) {
+        switch settings.automation.lunchDecision(for: ended, at: at) {
+        case .ask(let deduction):
             let worked = TimerRules.activeDuration(of: ended, at: at)
             question = TimerQuestion(
                 session: session.firstStartedAt, kind: .lunch(deduction: deduction, worked: worked), endingAt: end)
-            return
+        case .deduct(let deduction):
+            LogCategory.tracker.logger.notice(
+                "Deducting lunch automatically: \(deduction.wholeMinutes, privacy: .public) min")
+            await commit(session.firstStartedAt, endingAt: end, deducting: deduction)
+        case .none:
+            await commit(session.firstStartedAt, endingAt: end, deducting: .zero)
         }
-        await commit(session.firstStartedAt, endingAt: end, deducting: .zero)
     }
 
     public func requestDiscard() {

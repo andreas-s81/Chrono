@@ -54,18 +54,18 @@ public struct ScheduleScreen<Breaks: View, Appearance: View, Shortcuts: View>: V
         }
         .background(theme.colors.surfaceBase)
         .task { await model.run() }
-        .task(id: model.draft.holidays.region?.countryCode) {
-            await model.holidays.follow(model.draft.holidays.region?.countryCode)
+        .task(id: model.settings.holidays.region?.countryCode) {
+            await model.holidays.follow(model.settings.holidays.region?.countryCode)
         }
         .onChange(of: scenePhase) { Task { await model.refreshAuthorization() } }
-        .alert(ScheduleStrings.saveFailedTitle, isPresented: hasFailed, presenting: model.saveFailure) { _ in
+        .alert(ScheduleStrings.saveFailedTitle, isPresented: hasFailed, presenting: model.failure) { _ in
         } message: { message in
             Text(message)
         }
     }
 
     private var hasFailed: Binding<Bool> {
-        Binding(isPresent: $model.saveFailure)
+        Binding(isPresent: $model.failure)
     }
 
     @ViewBuilder private var cards: some View {
@@ -78,7 +78,7 @@ public struct ScheduleScreen<Breaks: View, Appearance: View, Shortcuts: View>: V
             breaks
         case .holidays:
             HolidaysCard(model: model)
-            if model.draft.holidays.region != nil {
+            if model.settings.holidays.region != nil {
                 UpcomingHolidaysCard(model: model)
             }
         case .general:
@@ -89,16 +89,27 @@ public struct ScheduleScreen<Breaks: View, Appearance: View, Shortcuts: View>: V
     }
 }
 
-/// Breadcrumb, title and subtitle; Reset Defaults and Save Changes with the draft's state beside them (D1).
+/// Breadcrumb, title and subtitle, with Reset Defaults (which asks first, D1) at the right end of that block, level
+/// with its last line; under it where the column is too narrow.
 struct ScheduleHeader: View {
     @Environment(\.chronoTheme) private var theme
     let title: String
     let model: ScheduleScreenViewModel
+    @State private var isConfirmingReset = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            titles
-            actions
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .lastTextBaseline, spacing: Spacing.lg) {
+                    titles
+                    Spacer(minLength: Spacing.lg)
+                    actions
+                }
+                VStack(alignment: .leading, spacing: Spacing.lg) {
+                    titles
+                    actions
+                }
+            }
             notes
         }
     }
@@ -128,40 +139,25 @@ struct ScheduleHeader: View {
     }
 
     private var actions: some View {
-        HStack(spacing: Spacing.lg) {
-            Button {
-                model.resetDefaults()
-            } label: {
-                Label(ScheduleStrings.resetDefaults, systemImage: ScheduleSymbol.reset)
-            }
-            .buttonStyle(ChronoButtonStyle(.secondary))
-            .accessibilityIdentifier(ScheduleAccessibilityID.reset)
-            Button {
-                Task { await model.save() }
-            } label: {
-                Label(ScheduleStrings.saveChanges, systemImage: ScheduleSymbol.save)
-            }
-            .buttonStyle(ChronoButtonStyle(.primary))
-            .disabled(!model.canSave)
-            .accessibilityIdentifier(ScheduleAccessibilityID.save)
-            if model.hasUnsavedChanges {
-                Text(ScheduleStrings.unsavedChanges)
-                    .chronoFont(.caption)
-                    .foregroundStyle(theme.colors.statusWarning)
-                    .accessibilityIdentifier(ScheduleAccessibilityID.unsaved)
-            }
+        Button {
+            isConfirmingReset = true
+        } label: {
+            Label(ScheduleStrings.resetDefaults, systemImage: ScheduleSymbol.reset)
+        }
+        .buttonStyle(ChronoButtonStyle(.secondary))
+        .accessibilityIdentifier(ScheduleAccessibilityID.reset)
+        .confirmationDialog(ScheduleStrings.resetQuestion, isPresented: $isConfirmingReset) {
+            Button(ScheduleStrings.reset, role: .destructive) { Task { await model.resetDefaults() } }
+                .accessibilityIdentifier(ScheduleAccessibilityID.resetConfirm)
+            Button(ScheduleStrings.cancel, role: .cancel) {}
+        } message: {
+            Text(ScheduleStrings.resetDetail)
         }
     }
 
     @ViewBuilder private var notes: some View {
         if model.isStoredUnreadable {
             note(ScheduleStrings.unreadable, theme.colors.statusDanger)
-        }
-        if let issue = model.issue {
-            note(ScheduleStrings.issue(issue, calendar: model.calendar), theme.colors.statusDanger)
-        }
-        if model.announcesPermissionRequest {
-            note(ScheduleStrings.willAskPermission, theme.colors.textSecondary)
         }
     }
 

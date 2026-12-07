@@ -41,9 +41,23 @@ enum MenuBarStrings {
     static var todaysWork: String { String(localized: "Today's Work", bundle: .module) }
     static var returnKey: String { "↵" }
 
-    static var cardTitle: String { String(localized: "Quick Start & Automation", bundle: .module) }
+    static var cardTitle: String { String(localized: "System & Shortcuts", bundle: .module) }
     static var cardSubtitle: String {
-        String(localized: "Start the timer from anywhere. Saved at once.", bundle: .module)
+        String(localized: "Open Chrono at login and start the timer from anywhere.", bundle: .module)
+    }
+    static var launchAtLogin: String { String(localized: "Launch at Login", bundle: .module) }
+    static var launchAtLoginDetail: String {
+        String(localized: "Open Chrono when you log in to your Mac.", bundle: .module)
+    }
+    static var loginItemApproval: String {
+        String(localized: "Allow Chrono under Login Items in System Settings.", bundle: .module)
+    }
+    static var loginItemUnavailable: String {
+        String(localized: "This copy of Chrono can't open at login.", bundle: .module)
+    }
+    static var openSystemSettings: String { ScheduleStrings.openSettings }
+    static func loginItemFailed(_ reason: String) -> String {
+        String(localized: "Couldn't change Launch at Login: \(reason)", bundle: .module)
     }
     static var shortcutTitle: String { String(localized: "Quick Start Shortcut", bundle: .module) }
     static var shortcutCaption: String {

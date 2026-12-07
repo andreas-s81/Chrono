@@ -41,7 +41,7 @@ private struct PanelPreview: View {
 #Preview("Shortcut card") {
     @Previewable @State var model = QuickStartViewModel.preview()
     ThemePreviews {
-        QuickStartCard(model: model)
+        SystemShortcutsCard(model: model, loginItem: LoginItemViewModel(item: FakeLoginItem()))
     }
     .frame(width: 800, height: 220)
 }

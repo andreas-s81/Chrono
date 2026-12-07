@@ -11,27 +11,57 @@ enum ScheduleStrings {
             bundle: .module)
     }
     static var resetDefaults: String { String(localized: "Reset Defaults", bundle: .module) }
-    static var saveChanges: String { String(localized: "Save Changes", bundle: .module) }
-    static var unsavedChanges: String { String(localized: "Unsaved changes", bundle: .module) }
-    static var willAskPermission: String {
-        String(localized: "Saving asks macOS to allow notifications.", bundle: .module)
-    }
     static var unreadable: String {
         String(
-            localized: "Chrono couldn't read your saved schedule. These are the defaults; saving replaces it.",
+            localized:
+                "Chrono couldn't read your saved schedule. These are the defaults; your next change replaces it.",
             bundle: .module)
     }
     static var saveFailedTitle: String { String(localized: "Couldn't save the schedule", bundle: .module) }
-    static func saveFailed(_ reason: String) -> String {
+    static func changeFailed(_ reason: String) -> String {
+        String(localized: "The change wasn't saved. \(reason)", bundle: .module)
+    }
+    /// A dialog's Apply failed; it stays open.
+    static func dialogFailed(_ reason: String) -> String {
         String(localized: "Your changes are still here. \(reason)", bundle: .module)
     }
+    static var resetQuestion: String {
+        String(localized: "Reset all settings on this screen to their defaults?", bundle: .module)
+    }
+    static var resetDetail: String { String(localized: "Your existing overtime stays.", bundle: .module) }
+    static var reset: String { String(localized: "Reset", bundle: .module) }
+
+    // Dialogs (D32, D33).
+    static var cancel: String { SharedStrings.cancel }
+    static var apply: String { String(localized: "Apply", bundle: .module) }
+    static var close: String { String(localized: "Close", bundle: .module) }
 
     // Workweek card.
     static var workweekTitle: String { String(localized: "Workweek & Capacity", bundle: .module) }
     static var workweekSubtitle: String {
         String(localized: "Working days, required hours and how they spread over the week.", bundle: .module)
     }
-    static var activeDays: String { String(localized: "Active Days", bundle: .module) }
+    static var activeDays: String { String(localized: "Active Working Days", bundle: .module) }
+    static var workweekScheduleTitle: String { String(localized: "Workweek Schedule", bundle: .module) }
+    static var workweekDialogSubtitle: String {
+        String(localized: "Working days, weekly hours and the core window.", bundle: .module)
+    }
+    /// "Mon–Fri · 40.0h/week (8.0h/day even) · Core 09:00–17:30".
+    static func workweekLine(days: String, weekly: String, daily: String, core: String) -> String {
+        String(localized: "\(days) · \(weekly)/week (\(daily)/day even) · Core \(core)", bundle: .module)
+    }
+    /// "Mon, Wed, Fri · 24.0h/week (flexible) · Core 09:00–17:30".
+    static func flexibleWorkweekLine(days: String, weekly: String, core: String) -> String {
+        String(localized: "\(days) · \(weekly)/week (flexible) · Core \(core)", bundle: .module)
+    }
+    /// "Mon–Fri": a run of days.
+    static func dayRun(_ first: String, _ last: String) -> String { SharedStrings.span(first, last) }
+    static func lunchOutsideWindow(_ start: String) -> String {
+        String(
+            localized:
+                "Lunch at \(start) falls outside this core window. Move it under Breaks › Lunch Deduction first.",
+            bundle: .module)
+    }
     static var off: String { String(localized: "OFF", bundle: .module) }
     static var dayOff: String { String(localized: "Day Off", bundle: .module) }
     static var weeklyHoursTitle: String { String(localized: "Weekly Target Hours", bundle: .module) }
@@ -150,19 +180,41 @@ enum ScheduleStrings {
     static var automationTitle: String { String(localized: "Automatic Breaks & Ergonomics", bundle: .module) }
     static var automationSubtitle: String { String(localized: "Rest reminders and idle detection", bundle: .module) }
     static var lunchTitle: String { String(localized: "Lunch Deduction", bundle: .module) }
-    static func lunchSummary(_ rule: LunchRule, locale: Locale) -> String {
+    /// "Deduct 45m after 5.0 continuous hours", "… · automatic", or "Off" (D33).
+    static func lunchSummary(_ rule: LunchRule, isOn: Bool, locale: Locale) -> String {
+        guard isOn else { return lunchOff }
         let amount = compact(rule.deduction, locale: locale)
         let threshold = SharedStrings.hours(rule.threshold, locale: locale)
-        return String(
-            localized: "Suggest deducting \(amount) after \(threshold) hours without a break", bundle: .module)
+        return rule.mode == .automatic
+            ? String(localized: "Deduct \(amount) after \(threshold) continuous hours · automatic", bundle: .module)
+            : String(localized: "Deduct \(amount) after \(threshold) continuous hours", bundle: .module)
     }
+    static var lunchOff: String { String(localized: "Off", bundle: .module) }
     static var configure: String { String(localized: "Configure", bundle: .module) }
-    static var lunchStart: String { String(localized: "Lunch break starts", bundle: .module) }
-    static func deduct(_ amount: Duration, locale: Locale) -> String {
-        SharedStrings.deduct(compact(amount, locale: locale))
+    static var lunchSubtitle: String {
+        String(localized: "Suggest a midday break after continuous work.", bundle: .module)
     }
-    static func after(_ threshold: Duration, locale: Locale) -> String {
-        String(localized: "After \(SharedStrings.hours(threshold, locale: locale)) hours", bundle: .module)
+    static var lunchEnable: String { String(localized: "Enable Lunch Deduction", bundle: .module) }
+    static var lunchAfter: String { String(localized: "After Continuous Work", bundle: .module) }
+    static var lunchDuration: String { String(localized: "Break Duration", bundle: .module) }
+    static var lunchWhen: String { String(localized: "When Triggered", bundle: .module) }
+    static var lunchStart: String { String(localized: "Lunch Starts", bundle: .module) }
+    static func lunchMode(_ mode: LunchMode) -> String {
+        switch mode {
+        case .ask: String(localized: "Ask first", bundle: .module)
+        case .automatic: String(localized: "Auto-deduct", bundle: .module)
+        }
+    }
+    /// The dialog's info line for the chosen mode, with the break length.
+    static func lunchInfo(_ mode: LunchMode, length: String) -> String {
+        switch mode {
+        case .ask:
+            String(localized: "Skipped when the session already has a pause of \(length) or longer.", bundle: .module)
+        case .automatic:
+            String(
+                localized: "Deducted when you log a session, unless it already has a pause of \(length) or longer.",
+                bundle: .module)
+        }
     }
     static var idleTitle: String { String(localized: "System Idle Threshold", bundle: .module) }
     static var idleSubtitle: String {
