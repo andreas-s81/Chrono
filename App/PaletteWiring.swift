@@ -6,13 +6,13 @@ import SwiftUI
 /// The command palette's connections to the other modules (spec command-palette "Wiring"). Composition only.
 @MainActor
 enum PaletteWiring {
-    /// Builds the palette and makes the rest of the app respect it: while it is open, the tracker's editor
-    /// commands do nothing (D1). Call it after the timeline has set its own `otherEditorIsOpen`.
+    /// Builds the palette and makes the rest of the app respect it: while it is open, the window's commands do
+    /// nothing, and it opens only while nothing else holds the window (D1).
     static func make(
         stores: Stores, shell: RootViewModel, tags: TagsDependencies, tracker: TrackerDependencies
     ) -> CommandPaletteViewModel {
         let palette = CommandPaletteViewModel(
-            stores: stores, canPresent: { !windowHoldsASheet },
+            stores: stores, canPresent: { [weak shell] in !(shell?.isWindowHeld ?? true) },
             actions: .init(
                 go: { shell.select($0) },
                 show: { tag in
@@ -25,8 +25,7 @@ enum PaletteWiring {
                     shell.select(.tracker)
                     tracker.screen.edit(.entry(entry))
                 }))
-        let otherEditorIsOpen = tracker.screen.otherEditorIsOpen
-        tracker.screen.otherEditorIsOpen = { otherEditorIsOpen() || palette.isPresented }
+        shell.addWindowHold { [weak palette] in palette?.isPresented ?? false }
         shell.register(ShellActionHandler(isEnabled: true) { palette.present() }, for: .openCommandPalette)
         return palette
     }
@@ -37,8 +36,4 @@ enum PaletteWiring {
             isPresented: { palette.isPresented }, setPresented: { palette.isPresented = $0 },
             onDismiss: { palette.didDismiss() }, content: { AnyView(CommandPaletteSheet(model: palette)) })
     }
-
-    /// Any sheet, alert, confirmation dialog or file panel on any window blocks the palette (D1). Not the key
-    /// window: a sheet becomes the key window itself, and its own `attachedSheet` is `nil`.
-    private static var windowHoldsASheet: Bool { NSApp.windows.contains { $0.attachedSheet != nil } }
 }

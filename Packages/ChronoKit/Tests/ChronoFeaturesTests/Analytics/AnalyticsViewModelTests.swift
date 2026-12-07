@@ -11,13 +11,19 @@ struct AnalyticsHarness {
     let time = ManualTimeSource(december(9, 15))
     let dayChanges = ManualDayChangeSource()
     let model: AnalyticsViewModel
+    /// The app's one balance, which the app follows, not the screen.
+    let overtime: OvertimeViewModel
     let tag = ChronoCore.Tag(name: "deep", colorHex: "#ff6b35", sortOrder: 0)
 
     init(stores: Stores? = nil, insertTag: Bool = true) async throws {
         self.stores = stores ?? InMemoryStores().stores
+        let targets = DailyTargetService(stores: self.stores, calendar: scheduleCalendar)
+        overtime = OvertimeViewModel(
+            stores: self.stores, targets: targets, calendar: scheduleCalendar,
+            monthCount: AnalyticsLimits.overtimeMonths)
         model = AnalyticsViewModel(
-            stores: self.stores, targets: DailyTargetService(stores: self.stores, calendar: scheduleCalendar),
-            days: dayChanges, time: time, calendar: scheduleCalendar)
+            stores: self.stores, targets: targets, overtime: overtime, days: dayChanges, time: time,
+            calendar: scheduleCalendar)
         if insertTag { try await self.stores.tags.insert(tag) }
     }
 
@@ -33,8 +39,12 @@ struct AnalyticsHarness {
     }
 
     func following() -> Task<Void, Never> {
-        let task = Task { await model.run() }
-        return task
+        let (model, overtime, days, time) = (model, overtime, dayChanges, time)
+        return Task {
+            async let screen: Void = model.run()
+            async let balance: Void = overtime.run(days: days, time: time)
+            _ = await (screen, balance)
+        }
     }
 }
 

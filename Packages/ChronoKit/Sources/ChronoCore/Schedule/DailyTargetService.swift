@@ -115,15 +115,15 @@ public actor DailyTargetService {
                     if country != watched?.country {
                         watched?.task.cancel()
                         watched = country.map { code in
-                            (code, Self.signal(continuation, for: stores.holidays.observeHolidays(countryCode: code)))
+                            (code, Self.signal(continuation) { stores.holidays.observeHolidays(countryCode: code) })
                         }
                     }
                     continuation.yield()
                 }
                 watched?.task.cancel()
             }
-            let overrides = Self.signal(continuation, for: stores.targetOverrides.observeOverrides(in: range))
-            let daysOff = Self.signal(continuation, for: stores.daysOff.observeDaysOff(in: range))
+            let overrides = Self.signal(continuation) { stores.targetOverrides.observeOverrides(in: range) }
+            let daysOff = Self.signal(continuation) { stores.daysOff.observeDaysOff(in: range) }
             continuation.onTermination = { _ in
                 schedule.cancel()
                 overrides.cancel()
@@ -132,16 +132,20 @@ public actor DailyTargetService {
         }
     }
 
+    /// Signals on every value of `observe()`, which starts again after a failure.
     private static func signal<Value: Sendable>(
-        _ continuation: AsyncStream<Void>.Continuation, for values: AsyncThrowingStream<Value, any Error>
+        _ continuation: AsyncStream<Void>.Continuation,
+        observe: @escaping @Sendable () -> AsyncThrowingStream<Value, any Error>
     ) -> Task<Void, Never> {
-        Task {
-            do {
-                for try await _ in values { continuation.yield() }
-            } catch {
-                LogCategory.schedule.logger.error(
-                    "Watching targets failed: \(String(describing: error), privacy: .private)")
-            }
+        let first = observe()
+        return Task {
+            await Resubscription.follow(
+                observe, first: first,
+                failed: {
+                    LogCategory.schedule.logger.error(
+                        "Watching targets failed: \(String(describing: $0), privacy: .private)")
+                },
+                apply: { _ in continuation.yield() })
         }
     }
 }

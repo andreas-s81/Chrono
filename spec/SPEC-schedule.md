@@ -268,7 +268,7 @@ All views live in `ChronoFeatures/Schedule/`. View models: `ScheduleScreenViewMo
 
 **Idle alert** (D11): attached to the main window's root by the composition root, driven by `IdlePromptViewModel`.
 
-**Wiring** (`App/`): builds `HolidaySync`, `DailyTargetService` and `ScheduleAutomation` with the system adapters, or with fakes under `-ChronoInMemoryStore YES`, so UI tests never touch the network or see a permission prompt. It fills `screens[.schedule]` and `sidebarFooter`, and keeps the screen view model for the app's lifetime (D1).
+**Wiring** (`App/`): builds `HolidaySync`, `DailyTargetService` and `ScheduleAutomation` with the system adapters, or with fakes under `-ChronoInMemoryStore YES`, so UI tests never touch the network or see a permission prompt. It fills `screens[.schedule]` and `sidebarFooter`, and keeps the screen view model for the app's lifetime (D1). It builds the app's **one** `OvertimeViewModel` (D25), with `analytics`' months, follows it for the app's lifetime and moves it on at every day change; the sidebar footer, the Schedule screen's Overtime card and `analytics` read that one, so they always agree and the history is read once per change. The menu-bar panel's `WorkTargetViewModel` gets none: it shows no balance.
 
 ## Code Style (additions)
 

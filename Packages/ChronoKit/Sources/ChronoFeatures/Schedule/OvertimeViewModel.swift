@@ -45,6 +45,13 @@ public final class OvertimeViewModel {
             total: total, seed: seed, breakdown: breakdown, through: counted?.upperBound, tallies: tallies)
     }
 
+    /// Follows today's balance until cancelled, moving on at every day change. The app runs its one balance this way;
+    /// the sidebar footer, the Schedule screen and Analytics read it (spec schedule D25, analytics D20).
+    public func run(days: any DayChangeSource, time: any TimeSource) async {
+        let calendar = calendar
+        await days.restartingEachDay { [weak self] in await self?.follow(today: DayKey(time.now, calendar: calendar)) }
+    }
+
     /// Follows the entries, the schedule and the targets until cancelled; `today` is the day the balance runs up to.
     public func follow(today: DayKey) async {
         self.today = today

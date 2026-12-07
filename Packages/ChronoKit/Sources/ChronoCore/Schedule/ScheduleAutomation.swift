@@ -106,11 +106,10 @@ public actor ScheduleAutomation {
     }
 
     private func follow(_ sessions: AsyncThrowingStream<ActiveSession?, any Error>) async {
-        do {
-            for try await current in sessions { await apply(session: current) }
-        } catch {
-            logger.error("Watching the session failed: \(String(describing: error), privacy: .private)")
-        }
+        await Resubscription.follow(
+            { stores.activeSession.observe() }, first: sessions, sleep: sleep,
+            failed: { logger.error("Watching the session failed: \(String(describing: $0), privacy: .private)") },
+            apply: { await apply(session: $0) })
     }
 
     private func apply(session new: ActiveSession?) async {

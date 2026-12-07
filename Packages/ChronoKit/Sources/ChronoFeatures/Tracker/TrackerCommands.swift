@@ -7,16 +7,18 @@ import SwiftUI
 public enum TrackerCommands {
     public static func register(on shell: RootViewModel, screen: TrackerViewModel) {
         let controls = screen.controls
+        // The tracker's editor holds the window while it is shown: ⌘N can't throw away what was typed, and the lunch
+        // question can't show over the modal sheet. On another screen ⌘N goes back to it instead.
+        shell.addWindowHold { [weak shell, weak screen] in
+            (screen?.isEditorOpen ?? false) && shell?.selectedRoute == .tracker
+        }
         shell.register(
             ShellActionHandler(isEnabled: true) { [weak shell] in
-                // Switching screens would close an editor open elsewhere.
-                guard !screen.otherEditorIsOpen() else { return }
                 shell?.select(.tracker)
                 screen.presentNewEntry()
             }, for: .newEntry)
         shell.register(
             ShellActionHandler(isEnabled: true) { [weak shell] in
-                guard !screen.otherEditorIsOpen() else { return }
                 shell?.select(.tracker)
                 screen.presentTagPicker()
             }, for: .focusTagInput)
@@ -38,11 +40,7 @@ public enum TrackerCommands {
         shell.register(
             ShellActionHandler(title: title, isEnabled: true) { Task { await controls.toggle() } }, for: .toggleTimer)
         shell.register(
-            ShellActionHandler(isEnabled: state != .idle) {
-                // The lunch question can't show over the editor sheet, which is modal.
-                guard !screen.isEditorOpen else { return }
-                Task { await controls.requestLog() }
-            }, for: .commitTimer)
+            ShellActionHandler(isEnabled: state != .idle) { Task { await controls.requestLog() } }, for: .commitTimer)
     }
 }
 

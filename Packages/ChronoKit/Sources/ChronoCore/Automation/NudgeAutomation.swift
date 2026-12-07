@@ -144,19 +144,20 @@ public actor NudgeAutomation {
     }
 
     private func follow(_ sessions: AsyncThrowingStream<ActiveSession?, any Error>) async {
-        do {
-            for try await current in sessions { await apply(current) }
-        } catch {
-            logger.error("Watching the session failed: \(String(describing: error), privacy: .private)")
-        }
+        await Resubscription.follow(
+            { sources.stores.activeSession.observe() }, first: sessions,
+            failed: { logger.error("Watching the session failed: \(String(describing: $0), privacy: .private)") },
+            apply: { await apply($0) })
     }
 
     private func follow(_ switches: AsyncThrowingStream<TolerantNudgeSettings?, any Error>) async {
-        do {
-            for try await _ in switches { await replan() }
-        } catch {
-            logger.error("Watching the nudge switches failed: \(String(describing: error), privacy: .private)")
-        }
+        await Resubscription.follow(
+            { sources.stores.settings.observeValue(TolerantNudgeSettings.self, for: .automationNudges) },
+            first: switches,
+            failed: {
+                logger.error("Watching the nudge switches failed: \(String(describing: $0), privacy: .private)")
+            },
+            apply: { _ in await replan() })
     }
 
     private func apply(_ new: ActiveSession?) async {

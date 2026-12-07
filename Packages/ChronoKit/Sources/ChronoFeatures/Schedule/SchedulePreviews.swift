@@ -10,7 +10,20 @@ extension ScheduleScreenViewModel {
         return ScheduleScreenViewModel(
             stores: stores,
             sync: HolidaySync(source: FakeHolidaySource(), stores: stores, time: time, calendar: calendar),
-            access: NotificationAccess(center: FakeReminderCenter()), time: time, calendar: calendar)
+            access: NotificationAccess(center: FakeReminderCenter()), overtime: .preview(stores, time: time),
+            time: time, calendar: calendar)
+    }
+}
+
+extension OvertimeViewModel {
+    /// A balance over `stores`, followed as the app follows its one.
+    static func preview(_ stores: Stores, time: any TimeSource) -> OvertimeViewModel {
+        let calendar = Calendar.autoupdatingCurrent
+        let overtime = OvertimeViewModel(
+            stores: stores, targets: DailyTargetService(stores: stores, calendar: calendar), calendar: calendar,
+            monthCount: AnalyticsLimits.overtimeMonths)
+        Task { await overtime.run(days: ManualDayChangeSource(), time: time) }
+        return overtime
     }
 }
 

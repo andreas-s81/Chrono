@@ -80,10 +80,11 @@ enum Startup {
             TrackerWiring.seed(minutes: minutes, stores: stores, time: time)
         }
         let timeline = TimelineWiring.make(
-            stores: stores, tracker: tracker, days: days, calendar: calendar, defaults: defaults)
+            stores: stores, shell: shell, tracker: tracker, days: days, calendar: calendar, defaults: defaults)
         let palette = PaletteWiring.make(stores: stores, shell: shell, tags: tags, tracker: tracker)
-        ShellWiring.registerActions(shell: shell, tags: tags, palette: palette)
-        let analytics = AnalyticsWiring.make(stores: stores, days: days, time: time, calendar: calendar)
+        ShellWiring.registerActions(shell: shell, tags: tags)
+        let analytics = AnalyticsWiring.make(
+            stores: stores, overtime: schedule.overtime, days: days, time: time, calendar: calendar)
         let portability = PortabilityWiring.make(
             database: database, stores: stores, time: time, calendar: calendar, folders: folders, notice: notice)
         let automation = AutomationWiring(

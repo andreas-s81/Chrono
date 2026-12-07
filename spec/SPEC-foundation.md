@@ -160,7 +160,7 @@ public final class TodayViewModel {
 Conventions:
 - **Naming.** Types `UpperCamelCase`, members `lowerCamelCase`, protocols name a role (`EntryStore`, `HolidayProvider`). Files are named after their primary type. View models end in `ViewModel` and views end in `View`.
 - **Time.** Durations use `Duration` in the domain and integer seconds (`INTEGER`) in SQLite. Timestamps are stored in UTC and shown in the user's time zone. `TimeSource` and `Calendar` are always injected.
-- **Concurrency.** Views and view models are `@MainActor`. Database work goes through GRDB's async APIs. Don't use `DispatchQueue` in new code or `@unchecked Sendable` without a comment explaining why it is safe.
+- **Concurrency.** Views and view models are `@MainActor`. Database work goes through GRDB's async APIs. Don't use `DispatchQueue` in new code or `@unchecked Sendable` without a comment explaining why it is safe. An observation that lives until quit (a store or setting followed by an automation, a service or an app-lifetime view model) goes through `Resubscription` (`ChronoCore`): a failure is logged and the observation starts again after `Resubscription.retryDelay` (5 s), so one bad read never leaves it on stale data. `ScheduleRepository.observe` does this itself and yields `.unreadable` for the failure.
 - **Errors.** Use typed domain errors (`enum EntryError: Error`). Show user-facing failures as an alert or inline message, never a silent `try?` on writes. `try?` is allowed only for best-effort reads, and it needs a comment.
 - **No singletons** or global mutable state. `ChronoApp` builds the dependency graph once and injects it.
 - **Styling.** Feature views use `ChronoDesign` tokens only. No hex literals or `Color(red:…)` outside `ChronoDesign`.

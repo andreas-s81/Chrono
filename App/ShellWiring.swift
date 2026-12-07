@@ -1,3 +1,4 @@
+import AppKit
 import ChronoFeatures
 import SwiftUI
 
@@ -71,13 +72,15 @@ enum ShellWiring {
             archive: { id in Task { await screen.setArchived(true, id: id) } })
     }
 
-    /// Registers the modules' handlers for the shell's menu actions (spec app-shell "Action registry").
-    static func registerActions(shell: RootViewModel, tags: TagsDependencies, palette: CommandPaletteViewModel) {
-        // ⌘T and the sidebar `+`: open the create sheet on the tags screen (spec tags criterion 8). It does
-        // nothing while the command palette is open (command-palette D1).
+    /// Registers the modules' handlers for the shell's menu actions (spec app-shell "Action registry"), and makes
+    /// any sheet, alert, confirmation dialog or file panel hold the window. Not only the key window's: a sheet
+    /// becomes the key window itself, and its own `attachedSheet` is `nil`.
+    static func registerActions(shell: RootViewModel, tags: TagsDependencies) {
+        shell.addWindowHold { NSApp.windows.contains { $0.attachedSheet != nil } }
+        // ⌘T and the sidebar `+`: open the create sheet on the tags screen (spec tags criterion 8). Like every
+        // window action, nothing while something holds the window (command-palette D1).
         shell.register(
             ShellActionHandler(isEnabled: true) { [weak shell] in
-                guard !palette.isPresented else { return }
                 shell?.select(.tags)
                 tags.screen.presentCreate()
             },

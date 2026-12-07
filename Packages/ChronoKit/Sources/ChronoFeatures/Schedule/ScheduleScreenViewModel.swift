@@ -22,7 +22,7 @@ public final class ScheduleScreenViewModel {
     public private(set) var authorization = ReminderAuthorization.notDetermined
     /// The Statutory Holidays card.
     public let holidays: HolidaysViewModel
-    /// The overtime balance behind the Overtime card.
+    /// The app's overtime balance, behind the Overtime card.
     public let overtime: OvertimeViewModel
     /// What is typed in the existing-overtime field; `overtimeSeedIsInvalid` while it isn't a time.
     public var overtimeSeedText = "" {
@@ -37,17 +37,18 @@ public final class ScheduleScreenViewModel {
     private let time: any TimeSource
     let calendar: Calendar
 
-    /// `access` is the app's one notification permission, shared with the Nudges card and the automations.
+    /// `access` is the app's one notification permission, shared with the Nudges card and the automations;
+    /// `overtime` its one balance, followed by the app.
     public init(
-        stores: Stores, sync: HolidaySync, access: NotificationAccess, time: any TimeSource, calendar: Calendar
+        stores: Stores, sync: HolidaySync, access: NotificationAccess, overtime: OvertimeViewModel,
+        time: any TimeSource, calendar: Calendar
     ) {
         self.stores = stores
         self.access = access
         self.time = time
         self.calendar = calendar
         holidays = HolidaysViewModel(stores: stores, sync: sync, time: time, calendar: calendar)
-        let targets = DailyTargetService(stores: stores, calendar: calendar)
-        overtime = OvertimeViewModel(stores: stores, targets: targets, calendar: calendar)
+        self.overtime = overtime
     }
 
     // MARK: What is shown
@@ -106,14 +107,12 @@ public final class ScheduleScreenViewModel {
     /// Follows the stored schedule until cancelled; called from the view's `.task`.
     public func run() async {
         async let holidayStatus: Void = holidays.run()
-        async let balance: Void = overtime.follow(today: DayKey(time.now, calendar: calendar))
         async let permission: Void = followAccess()
         await refreshAuthorization()
         for await loaded in ScheduleRepository.observe(stores.settings) {
             apply(loaded)
         }
         await holidayStatus
-        await balance
         await permission
     }
 

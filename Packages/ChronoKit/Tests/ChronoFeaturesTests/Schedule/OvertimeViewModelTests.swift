@@ -111,15 +111,40 @@ struct OvertimeViewModelTests {
         #expect(model.accrued == .zero)
     }
 
+    @Test("The app's balance moves on at the day change: yesterday is counted from midnight on")
+    func movesOnAtMidnight() async throws {
+        try await logWeek()
+        let time = ManualTimeSource(december(7, 15))
+        let days = ManualDayChangeSource()
+        let model = OvertimeViewModel(
+            stores: stores, targets: DailyTargetService(stores: stores, calendar: scheduleCalendar),
+            calendar: scheduleCalendar)
+        let running = Task { await model.run(days: days, time: time) }
+        defer { running.cancel() }
+        await eventually { model.counted?.upperBound == DayKey(year: 2026, month: 12, day: 6) }
+
+        time.now = december(8, 0)
+        await eventually { days.subscriberCount == 1 }
+        days.send()
+        await eventually { model.counted?.upperBound == DayKey(year: 2026, month: 12, day: 7) }
+    }
+
     @Test("The footer says how much overtime there is, and nothing while it is zero")
     func footer() async throws {
         try await logWeek()
         let time = ManualTimeSource(december(7, 15))
+        let days = ManualDayChangeSource()
+        let targets = DailyTargetService(stores: stores, calendar: scheduleCalendar)
+        // The app's one balance, which the app follows and the footer reads.
+        let overtime = OvertimeViewModel(stores: stores, targets: targets, calendar: scheduleCalendar)
         let footer = WorkTargetViewModel(
-            stores: stores, targets: DailyTargetService(stores: stores, calendar: scheduleCalendar),
-            days: ManualDayChangeSource(), time: time, calendar: scheduleCalendar)
+            stores: stores, targets: targets, days: days, time: time, calendar: scheduleCalendar, overtime: overtime)
         #expect(footer.overtimeText(locale: english) == nil)
-        let running = Task { await footer.run() }
+        let running = Task {
+            async let balance: Void = overtime.run(days: days, time: time)
+            async let card: Void = footer.run()
+            _ = await (balance, card)
+        }
         defer { running.cancel() }
 
         await eventually { footer.overtimeText(locale: english) != nil }

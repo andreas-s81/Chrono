@@ -148,6 +148,8 @@ public struct ShellActionHandler {
 
 A menu item whose action shows something in the main window opens that window first, so ⌘N or ⌘↩ with the window closed does not act out of sight. Every action does (`ShellAction.showsWindow`) except `toggleTimer`.
 
+**Window holds.** Such an action does nothing while something **holds** the window, so it can't drop what was typed in a sheet or ask a question behind one. Modules add what holds it with `RootViewModel.addWindowHold(_:)`, and `perform(_:)` checks them all once (`isWindowHeld`): the tracker's editor while the tracker is shown (elsewhere ⌘N goes back to it), the timeline's sheets (timeline D21), the command palette (command-palette D1), and, from `App/`, any sheet, alert, confirmation dialog or file panel attached to any window. `toggleTimer` is never held. The palette opens only while nothing holds the window.
+
 ## Theme and Remembered State
 
 - **Theme:** stored through `SettingsStore` under `SettingKey.appearanceTheme` (`"appearance.theme"`) as an `AppearanceTheme` (JSON string, for example `"tokyoNight"`). `AppearanceTheme` is ChronoCore's enum of the user's choice, with the same raw values as design-system's `ThemeID`, so stored values carry over. `RootViewModel` holds an `AppearanceTheme` and doesn't import ChronoDesign (NFR AR2); the views map it to a `ChronoTheme` with exhaustive switches both ways, so a theme added on one side only doesn't compile. It loads in a `.task` when the window appears. Until the load finishes, the window uses Obsidian; the store is in-process, so this is normally within the first frame.

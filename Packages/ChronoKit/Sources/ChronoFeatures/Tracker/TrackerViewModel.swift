@@ -23,8 +23,6 @@ public final class TrackerViewModel {
     /// The entry whose deletion waits for a yes.
     public var pendingDeletion: TimeEntry?
     public var isPickingTags = false
-    /// Whether another screen has an editor sheet open; the composition root says.
-    public var otherEditorIsOpen: () -> Bool = { false }
     public var failure: String?
 
     public let controls: TimerControlsViewModel
@@ -125,8 +123,8 @@ public final class TrackerViewModel {
 
     // MARK: Actions
 
-    /// Whether any editor sheet is open, here or elsewhere: app commands that would interrupt it do nothing.
-    public var isEditorOpen: Bool { editor != nil || otherEditorIsOpen() }
+    /// Whether the tracker's editor sheet is open: it holds the window (see `TrackerCommands`).
+    public var isEditorOpen: Bool { editor != nil }
 
     /// Does nothing while a sheet is open, so ⌘N can't throw away what was typed.
     public func presentNewEntry() {
