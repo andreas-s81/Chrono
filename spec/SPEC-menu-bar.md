@@ -10,7 +10,7 @@ Visual source of truth: `spec/stitch_macos_personal_time_tracker/chrono_menu_bar
 
 Track time without the main window: see the running clock in the menu bar, press a global shortcut, type what you're doing, press Return.
 
-**In scope:** a status item with a live label; its popover (idle and recording); a global shortcut that opens and closes it; choosing that shortcut in Settings; the toolbar's quick-start hint.
+**In scope:** a status item with a live label; its popover (idle and recording); a global shortcut that opens and closes it; choosing that shortcut in Settings; launching Chrono at login (D18); the toolbar's quick-start hint.
 
 **Not in scope:** tags in the popover; recent sessions; countdown or fixed-length timers; hiding the Dock icon; removing the status item; a free-form shortcut recorder.
 
@@ -23,7 +23,7 @@ Marked **!** where they depart from the design or an earlier document.
 | D1 **!** | `MenuBarExtra`, popover or panel | **`NSStatusItem` and a non-activating `NSPanel`** anchored under it. `MenuBarExtra` is out: the macOS 27.2 SDK has no API to open or close its window from code, so a global shortcut could not toggle it (foundation decision 5 names `NSStatusItem` as the fallback). An `NSPopover` is out too (D17). macOS 27's `NSStatusItem.expandedInterfaceDelegate` was checked and not used: it has no call to begin a session from code. The panel has no popover arrow. |
 | | Wording | "Popover" below means this panel. |
 | D2 | Global shortcut | Carbon `RegisterEventHotKey` (needs no permission and no new entitlement). Default **⌥Space**; it opens the panel and closes it. Checked in the sandboxed build: registration succeeds for every choice in D3. **Not checked:** that the key press then arrives. ⌃⌥Space also registered successfully although macOS itself uses it, so success does not mean the key will arrive: **Chrono does not detect conflicts**. |
-| D3 **!** | Changing the shortcut | A "Quick Start & Automation" card on Settings' General & Shortcuts tab (⌘,, the `shortcuts` slot), with a Quick Start Shortcut row of fixed choices: ⌥Space, ⌥⇧Space, ⌃⇧Space, ⌃⌥⌘Space, No Shortcut. Applies and saves at once (not through the screen's Save). No recorder. ⌃⌥Space is not offered: macOS uses it for input sources. Under it, a line that Shortcuts, Spotlight and `chrono://` links can start, stop and pause the timer (automation D13). If registering returns an error the card says so; that is rare and is not conflict detection (D2). The card has its own view model and doesn't touch the screen's draft or its Save button. |
+| D3 **!** | Changing the shortcut | A "System & Shortcuts" card on Settings' General & Shortcuts tab (⌘,, the `shortcuts` slot): Launch at Login (D18) first, then a Quick Start Shortcut row of fixed choices: ⌥Space, ⌥⇧Space, ⌃⇧Space, ⌃⌥⌘Space, No Shortcut. Applies and saves at once, like everything on that screen (schedule D1). No recorder. ⌃⌥Space is not offered: macOS uses it for input sources. Under it, a line that Shortcuts, Spotlight and `chrono://` links can start, stop and pause the timer (automation D13). If registering returns an error the card says so; that is rare and is not conflict detection (D2). The card has its own view model and doesn't touch the screen's draft or its Save button. |
 | D4 | The label | A timer symbol and: "Ready" when idle; `HH:MM:SS` while running (`DurationFormat.clock`, as timer-core D6 requires); the frozen clock with a pause symbol when paused. Monospaced digits. VoiceOver reads "Chrono", the state and the time in minutes. |
 | D5 **!** | Ticking | An async sleep to the next whole second of active time, **only while running**, instead of `TimelineView` (NFR AR7). Hosting a SwiftUI `TimelineView` inside the status button is possible but means managing its width by hand and losing the button's own highlighting; a sleep that is injected can also be tested without drawing, which matters while nobody can look at the menu bar. Idle and paused sleep nothing (QA2). |
 | D6 **!** | Commands | The popover uses its **own instance** of `tracker`'s `TimerControlsViewModel`, so starting, pausing, the title rules (tracker D5), the lunch and too-short questions (tracker D8) and naming the session (tracker D19) are written once. Its own instance, so a question asked in the popover doesn't also appear on the main window. It lives as long as the app (only the views are rebuilt), so an idle title typed and closed is still there next time; it is separate from the main window's draft. |
@@ -38,21 +38,23 @@ Marked **!** where they depart from the design or an earlier document.
 | D15 | Toolbar hint | The shell's `quickStartHint` slot: state dot, keycap of the chosen shortcut, "quick start". Nothing with No Shortcut. |
 | D16 | UI tests | An in-memory launch registers no global shortcut, so tests never take ⌥Space from you. The status item is real, but **XCUITest cannot see it** (`statusItems` is empty, also in Control Center). So `-ChronoOpenMenuBarPanel YES` (honoured only with `-ChronoInMemoryStore YES`) opens the panel at launch; the panel's window is titled "Chrono Quick Start". |
 | D17 | Activation | Opening the panel **does not activate Chrono**: the app you are in stays in front and Chrono's main window stays where it is, while the panel takes the keyboard (a non-activating panel that can become key, as launchers do). With an `NSPopover` Chrono would have to activate to receive typing, which brings its main window over your work. Probed in the running app with the screen locked: opening the panel did **not** activate Chrono, the panel was visible under the item and its text field was the first responder. Whether the panel becomes the key window and receives typing is **not verified** (nothing can be key while locked). If the panel turns out not to take typing, the fallback is to activate Chrono when it opens and accept that the window comes forward. |
+| D18 | Launch at Login | A switch on the System & Shortcuts card (D3): "Launch at Login", "Open Chrono when you log in to your Mac." **Off by default**: Chrono never registers itself, only the switch does. **The system is the source of truth**, not a setting: you can also remove Chrono under System Settings › General › Login Items, so the switch shows `SMAppService.mainApp.status`, read when the card appears and whenever Chrono becomes active; nothing is stored. Port `LoginItem` in `ChronoCore` (`status() -> LoginItemStatus`, `setEnabled(_:) throws`; `.enabled`, `.disabled`, `.requiresApproval`, `.unavailable`), adapter `SystemLoginItem` in `ChronoSystem` (`ServiceManagement`), fake in `Fakes/`; an in-memory launch uses the fake, so tests never register a real login item. `.requiresApproval`: the switch reads on, and the row says "Allow Chrono under Login Items in System Settings" with **Open System Settings** (`SMAppService.openSystemSettingsLoginItems()`). A failed register or unregister shows the reason in the row and the switch returns to the real status; `.unavailable` disables it with a one-line reason. At login Chrono starts like any launch: the main window opens and the status item appears. No entitlement is needed. |
 
 ## Design
 
-**`ChronoCore/MenuBar`** (pure): `HotKeyChoice` (the choices of D3, `Codable`), `HotKeyRegistrar` (`@MainActor` protocol: register a choice with an action, returning whether it worked; registering replaces the previous one) with a fake, `StatusClock.untilNextSecond(active:)`.
+**`ChronoCore/MenuBar`** (pure): `LoginItem` and `LoginItemStatus` (D18) with a fake, `HotKeyChoice` (the choices of D3, `Codable`), `HotKeyRegistrar` (`@MainActor` protocol: register a choice with an action, returning whether it worked; registering replaces the previous one) with a fake, `StatusClock.untilNextSecond(active:)`.
 
-**`ChronoSystem`**: `CarbonHotKeyRegistrar`; `StatusItemController` (owns the status item and the panel; takes a closure that makes the content view controller, and a closure for "closed"; shows a symbol, text and accessibility label); `PanelPlacement` (pure: where the panel goes under the item, kept on screen), which is unit-tested. The rest is thin and listed under manual checks.
+**`ChronoSystem`**: `CarbonHotKeyRegistrar`; `SystemLoginItem` (D18); `StatusItemController` (owns the status item and the panel; takes a closure that makes the content view controller, and a closure for "closed"; shows a symbol, text and accessibility label); `PanelPlacement` (pure: where the panel goes under the item, kept on screen), which is unit-tested. The rest is thin and listed under manual checks.
 
 **`ChronoFeatures/MenuBar`**:
 - `StatusLabelViewModel`: follows the session; produces the label (D4); ticks (D5) with an injected sleep.
 - `QuickStartViewModel`: loads, saves and registers the shortcut (D3), reports failure.
+- `LoginItemViewModel`: reads the login item's status on appearing and when Chrono becomes active (handed in from `App/`), switches it, reports failure (D18).
 - `MenuBarPanel` (views for D7–D13), `QuickStartCard`, `QuickStartHint`, `MainWindowOpener` (D13).
 
 **Changes to other modules:** `ScheduleScreen` takes an optional extra card for the side column (D3); `SpaceKeyMonitor` takes whether to release a focused field when it appears (the idle popover keeps its focus); `ShellCommands` hands its `openWindow` action to the app (D13).
 
-**Wiring (`App/`)**: `MenuBarModule` builds the registrar (fake when in-memory) and the view models at launch, and the status item once the app has finished launching; `ShellCommands` hands over its `openWindow` action for D13.
+**Wiring (`App/`)**: `MenuBarModule` builds the registrar and the login item (fakes when in-memory) and the view models at launch, and the status item once the app has finished launching; `ShellCommands` hands over its `openWindow` action for D13.
 
 **Setting:** `menubar.hotkey` (a `HotKeyChoice`). Missing: ⌥Space. Unreadable: ⌥Space, logged, left as stored until you choose again. No migration.
 
@@ -61,9 +63,9 @@ Marked **!** where they depart from the design or an earlier document.
 | Level | Covers |
 |---|---|
 | Core | `HotKeyChoice` coding; `untilNextSecond` |
-| View models | label in each state and across ticks, no sleeping when idle or paused; shortcut load, change, save, failure, Off, bad stored value |
+| View models | label in each state and across ticks, no sleeping when idle or paused; shortcut load, change, save, failure, Off, bad stored value; login item off by default, on and off, failure reverting with the reason, approval needed, removed outside Chrono |
 | Rendering | popover idle, running, paused, each question; card; hint; both themes |
-| UI flow | **extends** the launch smoke test (D16): launch with the panel open, audit it, press Open Full Window, the panel is gone and the window is there |
+| UI flow | **extends** the launch smoke test (D16): launch with the panel open, audit it, press Open Full Window, the panel is gone and the window is there; on Settings' General & Shortcuts tab, Launch at Login turns on against the fake |
 | By hand | see "Unverified" below |
 
 **Unverified** (check by hand), most important first:
@@ -73,7 +75,8 @@ Marked **!** where they depart from the design or an earlier document.
 3. The panel closes on Esc, a click elsewhere, the shortcut and the status item, without reopening itself.
 4. ~~XCUITest can reach the app's own status item~~ **It cannot** (D16). Still by hand: the status item opens the panel; Open Full Window with the window closed (a click on the window to close it also closes the panel, so no flow does this).
 5. Open Full Window with the window closed.
-6. The label ticks and its width doesn't jitter; nothing wakes at idle. Partly checked by reading the real status button in the running app: it advanced every second at a constant width, and an idle app used no measurable CPU. How it looks in the menu bar is unchecked.
+6. D18 with a Release build in `/Applications`: the switch registers Chrono under Login Items and Chrono opens at the next login; after installing a newer release (a new ad-hoc signature) it still does. If it doesn't, the row should say so (follow-up).
+7. The label ticks and its width doesn't jitter; nothing wakes at idle. Partly checked by reading the real status button in the running app: it advanced every second at a constant width, and an idle app used no measurable CPU. How it looks in the menu bar is unchecked.
 
 ## Implementation notes
 
@@ -90,7 +93,14 @@ Marked **!** where they depart from the design or an earlier document.
 5. Today's Work equals the sidebar footer.
 6. Open Full Window works with the window closed; Settings lands on Settings.
 7. A chosen shortcut applies at once, is remembered, and the hint follows; Off removes the hint; a failure is shown.
-8. `make check-task` green; view-model files ≥ 90%; catalog, typed identifiers, previews and rendering in both themes; no new boundary or floor finding.
+8. Launch at Login is off on a fresh install; on registers and off unregisters `SMAppService.mainApp`; removing Chrono under Login Items while it runs shows the switch off the next time Chrono becomes active; approval needed shows Open System Settings; a failure shows the reason and the switch returns to the real status.
+9. `make check-task` green; view-model files ≥ 90%; catalog, typed identifiers, previews and rendering in both themes; no new boundary or floor finding.
+
+## Boundaries (additions)
+
+- **Always:** read the login item's state from the system each time; never keep it as a setting.
+- **Ask first:** starting hidden or windowless at login (app-shell's window behaviour).
+- **Never:** register a login item unless the user turns the switch on; register one from a test or an in-memory launch.
 
 ## Open Questions
 
