@@ -153,10 +153,9 @@ struct OvertimeViewModelTests {
 
     @Test("The seed is stored on Return or focus loss; text that isn't a time stores nothing and then gives way")
     func screen() async throws {
+        // Without `run()`: its first stored value could arrive after a write and show the old value for a moment.
         let harness = ScheduleHarness()
         let model = harness.model
-        let running = Task { await model.run() }
-        defer { running.cancel() }
 
         model.editingField = .overtimeSeed
         model.overtimeSeedText = "12:30"

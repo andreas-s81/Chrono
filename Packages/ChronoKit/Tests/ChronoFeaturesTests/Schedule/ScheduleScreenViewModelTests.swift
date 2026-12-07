@@ -40,10 +40,9 @@ struct ScheduleScreenViewModelTests {
 
     @Test("An instant change writes once at once and asks for notifications the first time (D1, D14)")
     func instantChange() async throws {
+        // Without `run()`: its first stored value could arrive after the write and show the old value for a moment.
         let harness = ScheduleHarness()
         let model = harness.model
-        let running = Task { await model.run() }
-        defer { running.cancel() }
 
         await model.apply { $0.automation.idleThreshold = .ten }
         #expect(model.settings.automation.idleThreshold == .ten)
@@ -204,12 +203,17 @@ struct HolidaysViewModelTests {
         let harness = ScheduleHarness()
         let model = harness.model
         let holidays = model.holidays
+        // A stored value the screen shows once `run()` has read it, so no older read can arrive after a write.
+        var start = ScheduleDefaults.settings
+        start.automation.idleThreshold = .ten
+        try await ScheduleRepository.save(start, to: harness.stores.settings)
         let running = Task { await model.run() }
         let following = Task { await holidays.follow("DE") }
         defer {
             running.cancel()
             following.cancel()
         }
+        await eventually { model.settings == start }
 
         await model.chooseCountry("DE")
         #expect(try await harness.storedSettings?.holidays.region == HolidayRegion(countryCode: "DE"))
