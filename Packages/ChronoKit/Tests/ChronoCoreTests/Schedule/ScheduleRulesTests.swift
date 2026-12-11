@@ -171,19 +171,44 @@ struct ScheduleAutomationRulesTests {
     @Test("One lunch decision: none, ask or deduct, from both switches and the mode (D6, D34)")
     func lunchDecision() {
         var automation = ScheduleDefaults.settings.automation
+        func decision(_ session: ActiveSession, at now: Date) -> LunchDecision {
+            automation.lunchDecision(for: session, at: now, calendar: berlin)
+        }
+        let noon = DateInterval(start: monday(12), end: monday(12, 45))
         #expect(automation.lunchApplies)
-        #expect(automation.lunchDecision(for: session(), at: monday(15)) == .ask(.minutes(45)))
-        #expect(automation.lunchDecision(for: session(), at: monday(13, 50)) == .none, "below the threshold")
+        guard case .ask(let asked) = decision(session(), at: monday(15)) else {
+            Issue.record("no question")
+            return
+        }
+        #expect(DateInterval(start: asked.startedAt, end: asked.endedAt) == noon)
+        #expect(decision(session(), at: monday(13, 50)) == .none, "below the threshold")
         automation.lunch.mode = .automatic
-        #expect(automation.lunchDecision(for: session(), at: monday(15)) == .deduct(.minutes(45)))
-        #expect(automation.lunchDecision(for: session([pause(monday(12), 50)]), at: monday(16)) == .none)
+        guard case .deduct(let deducted) = decision(session(), at: monday(15)) else {
+            Issue.record("asked")
+            return
+        }
+        #expect(DateInterval(start: deducted.startedAt, end: deducted.endedAt) == noon)
+        #expect(decision(session([pause(monday(12), 50)]), at: monday(16)) == .none)
         automation.lunch.isEnabled = false
         #expect(!automation.lunchApplies)
-        #expect(automation.lunchDecision(for: session(), at: monday(15)) == .none, "the lunch switch is off")
+        #expect(decision(session(), at: monday(15)) == .none, "the lunch switch is off")
         automation.lunch.isEnabled = true
         automation.isEnabled = false
         #expect(!automation.lunchApplies)
-        #expect(automation.lunchDecision(for: session(), at: monday(15)) == .none, "automation is off")
+        #expect(decision(session(), at: monday(15)) == .none, "automation is off")
+    }
+
+    @Test("The deducted break starts at the lunch start, moved inside the session when it lies outside (D9)")
+    func lunchPlacement() {
+        let rule = ScheduleDefaults.settings.automation.lunch
+        func placed(from start: Date, at now: Date) -> DateInterval {
+            let session = ActiveSession(title: "", firstStartedAt: start)
+            let pause = rule.pause(lasting: .minutes(45), in: session, at: now, calendar: berlin)
+            return DateInterval(start: pause.startedAt, end: pause.endedAt)
+        }
+        #expect(placed(from: monday(9), at: monday(15)) == DateInterval(start: monday(12), end: monday(12, 45)))
+        #expect(placed(from: monday(13), at: monday(19)) == DateInterval(start: monday(13), end: monday(13, 45)))
+        #expect(placed(from: monday(6), at: monday(12, 30)) == DateInterval(start: monday(11, 45), end: monday(12, 30)))
     }
 
     @Test("Reminders follow the start, then every work stretch up to twelve hours (criterion 6)")

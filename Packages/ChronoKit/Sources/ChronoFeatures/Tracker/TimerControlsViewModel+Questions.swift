@@ -4,8 +4,8 @@ import Foundation
 /// A question about the current session, asked before anything is taken away from it (spec tracker D8, D9).
 public struct TimerQuestion: Sendable, Equatable {
     public enum Kind: Sendable, Equatable {
-        /// The lunch rule proposes `deduction` from `worked`.
-        case lunch(deduction: Duration, worked: Duration)
+        /// The lunch rule proposes adding `lunch` as a pause to `worked` (spec schedule D9).
+        case lunch(Pause, worked: Duration)
         case tooShort
         case discard
     }
@@ -46,17 +46,17 @@ extension TimerControlsViewModel {
             return
         }
         let at = end ?? now
-        switch settings.automation.lunchDecision(for: ended, at: at) {
-        case .ask(let deduction):
+        switch settings.automation.lunchDecision(for: ended, at: at, calendar: calendar) {
+        case .ask(let lunch):
             let worked = TimerRules.activeDuration(of: ended, at: at)
             question = TimerQuestion(
-                session: session.firstStartedAt, kind: .lunch(deduction: deduction, worked: worked), endingAt: end)
-        case .deduct(let deduction):
+                session: session.firstStartedAt, kind: .lunch(lunch, worked: worked), endingAt: end)
+        case .deduct(let lunch):
             LogCategory.tracker.logger.notice(
-                "Deducting lunch automatically: \(deduction.wholeMinutes, privacy: .public) min")
-            await commit(session.firstStartedAt, endingAt: end, deducting: deduction)
+                "Deducting lunch automatically: \(lunch.duration.wholeMinutes, privacy: .public) min")
+            await commit(session.firstStartedAt, endingAt: end, lunch: lunch)
         case .none:
-            await commit(session.firstStartedAt, endingAt: end, deducting: .zero)
+            await commit(session.firstStartedAt, endingAt: end, lunch: nil)
         }
     }
 
@@ -69,17 +69,17 @@ extension TimerControlsViewModel {
     public func answer(_ answer: TimerQuestion.Answer, to asked: TimerQuestion) async {
         if question == asked { question = nil }
         switch (answer, asked.kind) {
-        case (.deduct, .lunch(let deduction, _)):
-            await commit(asked.session, endingAt: asked.endingAt, deducting: deduction)
-        case (.keepFullTime, .lunch): await commit(asked.session, endingAt: asked.endingAt, deducting: .zero)
+        case (.deduct, .lunch(let lunch, _)):
+            await commit(asked.session, endingAt: asked.endingAt, lunch: lunch)
+        case (.keepFullTime, .lunch): await commit(asked.session, endingAt: asked.endingAt, lunch: nil)
         case (.discard, _): await discard(asked.session)
         case (.cancel, _), (.deduct, _), (.keepFullTime, _): break
         }
     }
 
-    private func commit(_ session: Date, endingAt end: Date?, deducting deduction: Duration) async {
+    private func commit(_ session: Date, endingAt end: Date?, lunch: Pause?) async {
         do {
-            lastLogged = try await timer.commit(endingAt: end, deducting: deduction, expecting: session)
+            lastLogged = try await timer.commit(endingAt: end, lunch: lunch, expecting: session)
             apply(nil)
         } catch .tooShort {
             question = TimerQuestion(session: session, kind: .tooShort)

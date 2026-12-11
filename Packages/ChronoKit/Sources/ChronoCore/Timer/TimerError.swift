@@ -6,10 +6,6 @@ public enum TimerError: Error, Equatable, Sendable {
     case notRunning
     /// Less active time than `TimerRules.minimumCommittable` (D9): offer Discard instead.
     case tooShort(minimum: Duration)
-    /// A deduction larger than the active time.
-    case deductionExceedsActiveTime
-    /// A negative deduction.
-    case invalidDeduction
     /// No pause with the given id (D11).
     case pauseNotFound
     /// A hand-edited pause outside the span, overlapping another, or empty (D11).

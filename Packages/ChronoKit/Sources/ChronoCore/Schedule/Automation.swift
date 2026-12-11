@@ -48,11 +48,11 @@ public enum LunchMode: String, Sendable, CaseIterable {
     case automatic
 }
 
-/// The one answer every commit path follows (spec schedule D34).
+/// The one answer every commit path follows (spec schedule D34). The deduction is the pause it would add.
 public enum LunchDecision: Sendable, Equatable {
     case none
-    case ask(Duration)
-    case deduct(Duration)
+    case ask(Pause)
+    case deduct(Pause)
 }
 
 /// The lunch deduction rule (spec schedule D9): propose `deduction` after `threshold` of work without a break that
@@ -62,7 +62,8 @@ public struct LunchRule: Sendable, Equatable {
     public var isEnabled: Bool
     public var deduction: Duration
     public var threshold: Duration
-    /// When the break starts in a default workday (spec schedule D9). The proposal itself doesn't use it.
+    /// When the break starts: in a default workday, and where a deduction is placed (spec schedule D9). The proposal
+    /// itself doesn't use it.
     public var start: TimeOfDay
     public var mode: LunchMode
 
@@ -87,6 +88,18 @@ public struct LunchRule: Sendable, Equatable {
         let openBreak = session.pausedSince.map { Duration.between($0, now) >= deduction } ?? false
         return hasBreak || openBreak ? nil : deduction
     }
+
+    /// Where a `deduction` goes when `session` is committed at `now` (D9): from `start` on the session's first day,
+    /// moved just enough to lie inside the session's span.
+    public func pause(lasting deduction: Duration, in session: ActiveSession, at now: Date, calendar: Calendar)
+        -> Pause
+    {
+        let first = session.firstStartedAt
+        let preferred = start.date(on: DayKey(first, calendar: calendar), calendar: calendar) ?? first
+        let latest = TimerRules.end(of: session, at: now).addingTimeInterval(-deduction.timeInterval)
+        let begins = max(first, min(preferred, latest))
+        return Pause(startedAt: begins, endedAt: begins.addingTimeInterval(deduction.timeInterval))
+    }
 }
 
 /// The "Automatic Breaks & Ergonomics" card: one master switch over lunch, idle and break reminders (D6).
@@ -107,11 +120,12 @@ public struct Automation: Sendable, Equatable {
     public var lunchApplies: Bool { isEnabled && lunch.isEnabled }
 
     /// What to do about lunch when committing `session` at `now` (D34).
-    public func lunchDecision(for session: ActiveSession, at now: Date) -> LunchDecision {
+    public func lunchDecision(for session: ActiveSession, at now: Date, calendar: Calendar) -> LunchDecision {
         guard isEnabled, let deduction = lunch.proposedDeduction(for: session, at: now) else { return .none }
+        let pause = lunch.pause(lasting: deduction, in: session, at: now, calendar: calendar)
         switch lunch.mode {
-        case .ask: return .ask(deduction)
-        case .automatic: return .deduct(deduction)
+        case .ask: return .ask(pause)
+        case .automatic: return .deduct(pause)
         }
     }
 }

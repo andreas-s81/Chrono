@@ -18,11 +18,11 @@ extension TimerRules {
         return ended
     }
 
-    /// The entry the session becomes if it ends at `end` (see `ended`), with `deduction` taken off as `entry` does.
+    /// The entry the session becomes if it ends at `end` (see `ended`), with `lunch` added as `entry` does.
     public static func entry(
-        of session: ActiveSession, endingAt end: Date, at now: Date, deducting deduction: Duration = .zero
+        of session: ActiveSession, endingAt end: Date, at now: Date, lunch: Pause? = nil
     ) throws(TimerError) -> TimeEntry {
         let ended = try ended(session, at: end, now: now)
-        return try entry(of: ended, at: now, deducting: deduction)
+        return try entry(of: ended, at: now, lunch: lunch)
     }
 }

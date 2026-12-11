@@ -40,16 +40,15 @@ public enum TimerRules {
         return resumed
     }
 
-    /// The entry the session becomes if committed at `now`, with `deduction` taken off its active time (the lunch
-    /// rule). It ends at the open pause if paused (D1), otherwise at `now`. Its active time is truncated once to
-    /// whole seconds, the value the clock shows (D6).
+    /// The entry the session becomes if committed at `now`, with `lunch` (the lunch rule's deduction) added as a
+    /// pause (see `adding`). It ends at the open pause if paused (D1), otherwise at `now`. Its active time is
+    /// truncated once to whole seconds, the value the clock shows (D6).
     public static func entry(
-        of session: ActiveSession, at now: Date, deducting deduction: Duration = .zero
+        of session: ActiveSession, at now: Date, lunch: Pause? = nil
     ) throws(TimerError) -> TimeEntry {
-        guard deduction >= .zero else { throw .invalidDeduction }
-        let active = activeDuration(of: session, at: now)
-        guard deduction <= active else { throw .deductionExceedsActiveTime }
-        let committed = Duration.seconds((active - deduction).components.seconds)
+        var session = session
+        if let lunch { session = try adding(lunch, to: session, at: now) }
+        let committed = Duration.seconds(activeDuration(of: session, at: now).components.seconds)
         guard committed >= minimumCommittable else { throw .tooShort(minimum: minimumCommittable) }
         return TimeEntry(
             title: session.title, startedAt: session.firstStartedAt, endedAt: end(of: session, at: now),
@@ -57,7 +56,7 @@ public enum TimerRules {
     }
 
     /// What `entry` had counted by `moment`: the time since it started less the pauses until then, never more than
-    /// its active time (a lunch deduction has no placed interval).
+    /// its active time (a v1 entry's paused time has no placed interval).
     public static func activeDuration(of entry: TimeEntry, upTo moment: Date) -> Duration {
         guard moment < entry.endedAt else { return entry.activeDuration }
         let paused = entry.pauses.reduce(Duration.zero) {

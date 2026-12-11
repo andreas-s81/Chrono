@@ -4,6 +4,9 @@ import XCTest
 /// dialogs, and the sidebar's Work Target follows (spec schedule D1, criteria 2, 4, 8 and 9), with an accessibility
 /// audit (NFR QA6). The in-memory app uses fakes, so nothing goes online and no permission is asked.
 final class ScheduleFlowTests: XCTestCase {
+    /// A scroll that reaches the end of the Settings screen.
+    private static let toTheEnd: CGFloat = 1_000
+
     override func setUp() {
         continueAfterFailure = false
     }
@@ -81,6 +84,8 @@ final class ScheduleFlowTests: XCTestCase {
         let launch = app.element("menubar.launchAtLogin")
         XCTAssertTrue(launch.waitForExistence(timeout: Wait.short), "the System & Shortcuts card has the switch")
         XCTAssertEqual(launch.value as? Int, 0, "off by default")
+        // The card ends below the window on a smaller display: bring the switch into view, or the click lands outside.
+        app.element("screen.schedule").scroll(byDeltaX: 0, deltaY: -Self.toTheEnd)
         launch.click()
         let on = NSPredicate(format: "value == 1")
         wait(for: [XCTNSPredicateExpectation(predicate: on, object: launch)], timeout: Wait.short)

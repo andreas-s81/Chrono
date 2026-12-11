@@ -355,7 +355,8 @@ struct TimelineEditingViewModelTests {
             daysOff: memory.daysOff)
         let time = ManualTimeSource(december(9, 15))
         let controls = TimerControlsViewModel(
-            stores: stores, timer: TimerService(activeSession: stores.activeSession, time: time), time: time)
+            stores: stores, timer: TimerService(activeSession: stores.activeSession, time: time), time: time,
+            calendar: scheduleCalendar)
         let defaults = try ScratchDefaults()
         let model = TimelineViewModel(
             stores: stores, controls: controls, targets: DailyTargetService(stores: stores, calendar: scheduleCalendar),

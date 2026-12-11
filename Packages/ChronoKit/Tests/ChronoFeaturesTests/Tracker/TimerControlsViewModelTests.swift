@@ -15,7 +15,7 @@ struct TimerControlsHarness {
 
     init() async throws {
         timer = TimerService(activeSession: stores.activeSession, time: time)
-        model = TimerControlsViewModel(stores: stores, timer: timer, time: time)
+        model = TimerControlsViewModel(stores: stores, timer: timer, time: time, calendar: scheduleCalendar)
         try await stores.tags.insert(tag)
     }
 
@@ -27,6 +27,13 @@ struct TimerControlsHarness {
         get async throws {
             try await stores.entries.entries(overlapping: DateInterval(start: december(1), end: december(30)))
         }
+    }
+}
+
+extension TimerQuestion.Kind {
+    /// The lunch question's pause and worked time, or `nil` for another question.
+    var lunch: (pause: Pause, worked: Duration)? {
+        if case .lunch(let pause, let worked) = self { (pause, worked) } else { nil }
     }
 }
 
@@ -130,7 +137,8 @@ struct TimerControlsViewModelTests {
             await model.requestLog()
 
             let question = try #require(model.question)
-            #expect(question.kind == .lunch(deduction: .minutes(45), worked: .hours(6)))
+            let (lunch, worked) = try #require(question.kind.lunch)
+            #expect(lunch.startedAt == december(7, 12) && lunch.duration == .minutes(45) && worked == .hours(6))
             #expect(question.answers == [.deduct, .keepFullTime, .cancel])
             await model.answer(answer, to: question)
             #expect(model.question == nil)
@@ -260,7 +268,8 @@ struct TimerControlsViewModelTests {
         let time = ManualTimeSource(december(7, 8))
         let timer = TimerService(activeSession: stores.activeSession, time: time)
         let alarm = Alarm()
-        let model = TimerControlsViewModel(stores: stores, timer: timer, time: time, sleep: alarm.sleep)
+        let model = TimerControlsViewModel(
+            stores: stores, timer: timer, time: time, calendar: scheduleCalendar, sleep: alarm.sleep)
         let running = Task { await model.run() }
         defer {
             running.cancel()

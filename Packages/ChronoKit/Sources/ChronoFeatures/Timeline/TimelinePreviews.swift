@@ -15,7 +15,7 @@ private struct TimelinePreview: View {
         let time = FixedTimeSource(sample.now)
         stores = InMemoryStores().stores
         let timer = TimerService(activeSession: stores.activeSession, time: time)
-        let controls = TimerControlsViewModel(stores: stores, timer: timer, time: time)
+        let controls = TimerControlsViewModel(stores: stores, timer: timer, time: time, calendar: calendar)
         let model = TimelineViewModel(
             stores: stores, controls: controls, targets: DailyTargetService(stores: stores, calendar: calendar),
             calendar: calendar, defaults: .standard)

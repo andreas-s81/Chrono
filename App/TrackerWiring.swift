@@ -19,7 +19,7 @@ struct TrackerWiring {
 
     @MainActor
     func make(shell: RootViewModel) -> TrackerDependencies {
-        let controls = TimerControlsViewModel(stores: stores, timer: timer, time: time)
+        let controls = TimerControlsViewModel(stores: stores, timer: timer, time: time, calendar: calendar)
         let screen = TrackerViewModel(
             stores: stores, controls: controls,
             targets: DailyTargetService(stores: stores, calendar: calendar), days: days, calendar: calendar)

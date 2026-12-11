@@ -20,7 +20,8 @@ private struct PanelPreview: View {
         let time = FixedTimeSource(.distantPast)
         let calendar = Calendar.autoupdatingCurrent
         let timer = TimerService(activeSession: stores.activeSession, time: time)
-        _controls = State(initialValue: TimerControlsViewModel(stores: stores, timer: timer, time: time))
+        _controls = State(
+            initialValue: TimerControlsViewModel(stores: stores, timer: timer, time: time, calendar: calendar))
         _workTarget = State(
             initialValue: WorkTargetViewModel(
                 stores: stores, targets: DailyTargetService(stores: stores, calendar: calendar),

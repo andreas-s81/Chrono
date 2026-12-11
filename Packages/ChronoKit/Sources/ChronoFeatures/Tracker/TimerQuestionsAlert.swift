@@ -52,7 +52,7 @@ struct TimerQuestionWords {
 
     func title(_ question: TimerQuestion) -> String {
         switch question.kind {
-        case .lunch(let deduction, _): TrackerStrings.lunchTitle(compact(deduction))
+        case .lunch(let lunch, _): TrackerStrings.lunchTitle(compact(lunch.duration))
         case .tooShort: TrackerStrings.tooShortTitle
         case .discard: TrackerStrings.discardTitle
         }
@@ -60,8 +60,8 @@ struct TimerQuestionWords {
 
     func message(of question: TimerQuestion) -> String {
         switch question.kind {
-        case .lunch(let deduction, let worked):
-            TrackerStrings.lunchMessage(worked: compact(worked), deduction: compact(deduction))
+        case .lunch(let lunch, let worked):
+            TrackerStrings.lunchMessage(worked: compact(worked), deduction: compact(lunch.duration))
         case .tooShort: TrackerStrings.tooShortMessage(compact(TimerRules.minimumCommittable))
         case .discard: TrackerStrings.discardMessage
         }
@@ -70,7 +70,7 @@ struct TimerQuestionWords {
     func label(of answer: TimerQuestion.Answer, in question: TimerQuestion) -> String {
         switch answer {
         case .deduct:
-            if case .lunch(let deduction, _) = question.kind { TrackerStrings.deduct(compact(deduction)) } else { "" }
+            if case .lunch(let lunch, _) = question.kind { TrackerStrings.deduct(compact(lunch.duration)) } else { "" }
         case .keepFullTime: TrackerStrings.keepFullTime
         case .discard: TrackerStrings.discard
         case .cancel: question.kind == .tooShort ? TrackerStrings.keepRunning : TrackerStrings.cancel

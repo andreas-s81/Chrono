@@ -62,7 +62,7 @@ You decided D1 (a new module), D3 (the morning Start begins a session now), D5â€
 **`App/`**: `Intents/` (`IntentContext`, `TagEntity`, the six intents, `SessionEntity`, `ChronoShortcuts`; D8, D9), `AutomationWiring` (builds the commands before the schedule module, fills `AppDependencyManager`, starts `NudgeAutomation`), URL handling and the permission refresh on activation in `AppDelegate` (D4, D10, D15), and `App/Info.plist` with `CFBundleURLTypes` for `chrono`, set as `INFOPLIST_FILE` in `project.yml` and merged with the generated keys.
 
 **Changes to other modules:**
-- `timer-core`: `TimerService.commit(endingAt:deducting:expecting:)` with `TimerRules.ended`: the entry ends at the given time, which must lie between the session's start and now. A pause wholly after it is dropped and one crossing it is clipped. Shorter than `minimumCommittable`: `.tooShort` (D6).
+- `timer-core`: `TimerService.commit(endingAt:lunch:expecting:)` with `TimerRules.ended`: the entry ends at the given time, which must lie between the session's start and now. A pause wholly after it is dropped and one crossing it is clipped. Shorter than `minimumCommittable`: `.tooShort` (D6).
 - `schedule`: D11 gains D6's fourth answer (`IdleChoice.stop`, `IdlePrompt.offersStop`, a second notification category with four actions). `ScheduleAutomation` hands a Stop answer to an injected `IdleStopHandler` (a protocol in `ChronoCore/Schedule`, implemented by `AutomationCommands`), so `schedule` does not depend on `automation`; D5's "nothing in V1 enforces it" becomes "`automation` uses it for its nudges".
 - `menu-bar` and `tracker`: `TimerControlsViewModel.requestLog(endingAt:)`, and a call on the menu-bar module that opens the panel with that question, for D7.
 

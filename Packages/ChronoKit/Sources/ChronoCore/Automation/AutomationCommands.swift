@@ -43,18 +43,20 @@ public actor AutomationCommands {
     private let stores: Stores
     private let timer: TimerService
     private let time: any TimeSource
+    private let calendar: Calendar
     private let askAboutLunch: AskAboutLunch
     /// The default title's built-in text (schedule D24), for a start that names none.
     private let builtInTitle: String
     private let logger = LogCategory.automation.logger
 
     public init(
-        stores: Stores, timer: TimerService, time: any TimeSource, builtInTitle: String,
+        stores: Stores, timer: TimerService, time: any TimeSource, calendar: Calendar, builtInTitle: String,
         askAboutLunch: @escaping AskAboutLunch
     ) {
         self.stores = stores
         self.timer = timer
         self.time = time
+        self.calendar = calendar
         self.builtInTitle = builtInTitle
         self.askAboutLunch = askAboutLunch
     }
@@ -77,18 +79,18 @@ public actor AutomationCommands {
         guard let session, expecting == nil || session.firstStartedAt == expecting else {
             throw .timer(expecting == nil ? .noActiveSession : .sessionChanged)
         }
-        let deduction: Duration
+        let lunch: Pause?
         switch try await lunchDecision(for: session, endingAt: end) {
         case .ask:
             logger.notice("Stop from outside: asking about the lunch deduction first")
             await askAboutLunch(end)
             return .askedAboutLunch(endingAt: end)
-        case .deduct(let automatic): deduction = automatic
-        case .none: deduction = .zero
+        case .deduct(let automatic): lunch = automatic
+        case .none: lunch = nil
         }
         let started = session.firstStartedAt
         do {
-            _ = try await timer.commit(endingAt: end, deducting: deduction, expecting: started)
+            _ = try await timer.commit(endingAt: end, lunch: lunch, expecting: started)
             logger.notice("Logged the session from outside")
         } catch .tooShort {
             try await timerCall { () async throws(TimerError) in try await timer.discard(expecting: started) }
@@ -123,14 +125,14 @@ public actor AutomationCommands {
 
     private func start(title: String?, tags: [TagReference]) async throws(AutomationError) -> AutomationOutcome {
         let tagIDs = try await resolve(tags)
-        var deduction = Duration.zero
+        var lunch: Pause?
         if let running = try await current() {
             switch try await lunchDecision(for: running, endingAt: nil) {
             case .ask:
                 logger.notice("Start from outside would log a session: asking about the lunch deduction first")
                 await askAboutLunch(nil)
                 return .askedAboutLunch(endingAt: nil)
-            case .deduct(let automatic): deduction = automatic
+            case .deduct(let automatic): lunch = automatic
             case .none: break
             }
         }
@@ -138,7 +140,7 @@ public actor AutomationCommands {
         let resolved = await DefaultTitle.resolve(title ?? "", settings: stores.settings, builtIn: builtInTitle)
         let draft = SessionDraft(title: resolved, tagIDs: tagIDs)
         let started = try await timerCall { () async throws(TimerError) in
-            try await timer.start(draft, deducting: deduction)
+            try await timer.start(draft, lunch: lunch)
         }
         logger.notice("Started a session from outside with \(tagIDs.count, privacy: .public) tags")
         return .done(started)
@@ -169,9 +171,9 @@ public actor AutomationCommands {
             } else {
                 session
             }
-        let decision = automation.lunchDecision(for: ended, at: end ?? now)
-        if case .deduct(let deduction) = decision {
-            logger.notice("Deducting lunch automatically: \(deduction.wholeMinutes, privacy: .public) min")
+        let decision = automation.lunchDecision(for: ended, at: end ?? now, calendar: calendar)
+        if case .deduct(let lunch) = decision {
+            logger.notice("Deducting lunch automatically: \(lunch.duration.wholeMinutes, privacy: .public) min")
         }
         return decision
     }

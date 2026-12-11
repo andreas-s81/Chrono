@@ -86,7 +86,7 @@ For a session, the *end* is `pausedSince` if set; otherwise it is open. For an e
 - Each pause has `endedAt > startedAt` (`.emptyPause`). Zero-length pauses are never stored: they are dropped when a pause closes.
 - Pauses are sorted by start and don't overlap. Touching is allowed (`.pausesOverlap`).
 - Every pause lies within `[start, end]` (`.pauseOutsideSpan`). A session's `pausedSince` is not earlier than the end of its last pause.
-- Entry: `activeDuration ≤ span − Σ pauses` (`.activeDurationExceedsSpan`, already exists). It is "≤" and not "=" because a v1 entry has no stored pauses and a lunch deduction (`commit(deducting:)`) has no placed interval.
+- Entry: `activeDuration ≤ span − Σ pauses` (`.activeDurationExceedsSpan`, already exists). It is "≤" and not "=" because a v1 entry has no stored pauses, and an entry stored with an unplaced lunch deduction keeps it.
 
 ### Timer rules (`ChronoCore/Timer`, pure and `Sendable`)
 
@@ -98,10 +98,10 @@ For a session, the *end* is `pausedSince` if set; otherwise it is open. For an e
 | `start(draft, at: now)` | — | new session: `firstStartedAt = now`, no pauses, running |
 | `pause(at: now)` | running | `pausedSince = effective now` |
 | `resume(at: now)` | paused | appends `Pause(pausedSince, max(now, pausedSince), .manual)` unless it has zero length; `pausedSince = nil` |
-| `entry(at: now, deducting: d)` | `d` ≤ active, and active − `d` ≥ `minimumCommittable` | `TimeEntry` with `startedAt = firstStartedAt`, `endedAt` = `pausedSince` when paused and effective now when running, `pauses` copied, `activeDuration` = active − `d`, **truncated to whole seconds**; title, tags and notes copied. The open pause is not copied: it lies after `endedAt` |
+| `entry(at: now, lunch: p)` | `p` (optional) lies inside the span (`.invalidPause(.pauseOutsideSpan)`), and the active time with it ≥ `minimumCommittable` | `TimeEntry` with `startedAt = firstStartedAt`, `endedAt` = `pausedSince` when paused and effective now when running, `pauses` copied with `p` added as a `manual` pause that absorbs the pauses it overlaps, `activeDuration` = span − pauses, **truncated to whole seconds**; title, tags and notes copied. The open pause is not copied: it lies after `endedAt` |
 | `removeIdle(from: idleStart, until: returned, at: now)` | running | appends `Pause(max(idleStart, last boundary), min(returned, effective now), .idle)` unless it has zero length; keeps running. `returned` defaults to `now` |
 | `splitAtIdle(from: idleStart, resumingAt: returned, at: now)` | running | the entry for the session ended at `max(idleStart, last boundary)` (as if paused there), plus a new **empty** session started at the return time (D7): `returned`, kept between that end and `now`, and `now` by default. If the part before that point is shorter than `minimumCommittable`, there is no entry: the old session is discarded and the empty one starts |
-| `ended(at: end, now: now)`, `entry(endingAt: end, at: now, deducting: d)` | `end` ≥ `firstStartedAt` | the session as if paused at `min(end, end of span)`: pauses after it dropped, one crossing it clipped (id and kind kept); the entry is `entry` of that session. `TimerService.commit(endingAt:deducting:expecting:)` saves it (automation D6: "Stop at 18:30") |
+| `ended(at: end, now: now)`, `entry(endingAt: end, at: now, lunch: p)` | `end` ≥ `firstStartedAt` | the session as if paused at `min(end, end of span)`: pauses after it dropped, one crossing it clipped (id and kind kept); the entry is `entry` of that session. `TimerService.commit(endingAt:lunch:expecting:)` saves it (automation D6: "Stop at 18:30") |
 | `resuming(entry, at: now)` | — | new session with the entry's title and tags (not its notes or pauses), starting `now` |
 | `activeDuration(of: entry, upTo: moment)` | — | what a committed entry had counted by `moment`: `moment` − `startedAt` less the paused time before `moment`, between 0 and the entry's `activeDuration`; from `endedAt` on, the whole `activeDuration` |
 
@@ -118,7 +118,7 @@ Pause and resume are **idempotent**: pausing a paused session or resuming a runn
 | `applying(removed:, changed:, added:, to:)` | Deletes, moves and adds pauses together, then checks the final list once, so a set of changes that is valid in the end is never refused for a state in between. Every pause must lie within the span (session: `firstStartedAt` … `pausedSince`, or `now` while running) and must not overlap another; touching is allowed. A moved pause keeps its id and kind, an added one is `manual`, and a deleted one's time counts as active again. The session's open pause can't be edited: Resume ends it |
 | `retiming(entry, startedAt:, endedAt:)` | Moves an entry's start or end (for the entry editor). Pauses wholly outside the new span are removed and pauses crossing it are clipped, so the editor never has to fix pauses itself |
 
-**Active time after an edit.** A session's active time is always computed, so it follows automatically. An entry's `activeDuration` changes by exactly the change in total paused time: new active = old active + old Σ pauses − new Σ pauses (for `retiming`, plus the change in span). That keeps a lunch deduction or a v1 entry's unplaced paused time as it was. An edit that would leave less than `minimumCommittable` (D9) is refused with `.tooShort`. A removed or moved pause whose id is unknown throws `.pauseNotFound`. A pause outside the span or overlapping another throws `.invalidPause` with the validation reason.
+**Active time after an edit.** A session's active time is always computed, so it follows automatically. An entry's `activeDuration` changes by exactly the change in total paused time: new active = old active + old Σ pauses − new Σ pauses (for `retiming`, plus the change in span). That keeps an older entry's unplaced deduction or a v1 entry's unplaced paused time as it was. An edit that would leave less than `minimumCommittable` (D9) is refused with `.tooShort`. A removed or moved pause whose id is unknown throws `.pauseNotFound`. A pause outside the span or overlapping another throws `.invalidPause` with the validation reason.
 
 ### `TimerService` (`ChronoCore/Timer`, `actor`)
 
@@ -141,7 +141,7 @@ public actor TimerService {
     public func resume() async throws(TimerError) -> ActiveSession
     public func toggle() async throws(TimerError) -> ActiveSession                          // pause ⇄ resume
     public func updateDraft(_ draft: SessionDraft) async throws(TimerError) -> ActiveSession // title, tags, notes
-    public func commit(deducting: Duration = .zero) async throws(TimerError) -> TimeEntry
+    public func commit(lunch: Pause? = nil) async throws(TimerError) -> TimeEntry
     public func discard() async throws(TimerError)
     public func resume(entry: TimeEntry) async throws(TimerError) -> ActiveSession          // switches (D2)
     public func removeIdle(from idleStart: Date, until returned: Date? = nil) async throws(TimerError) -> ActiveSession
@@ -156,8 +156,6 @@ public enum TimerError: Error, Equatable, Sendable {
     case noActiveSession                         // pause, resume, toggle, update, commit, discard, idle ops
     case notRunning                              // idle ops on a paused session
     case tooShort(minimum: Duration)             // commit below `minimumCommittable` (D9): offer Discard instead
-    case deductionExceedsActiveTime              // deduction larger than the active time
-    case invalidDeduction                        // a negative deduction
     case pauseNotFound                           // D11: no pause with that id
     case invalidPause(EntryValidationError)      // D11: outside the span, overlapping, or empty
     case invalidEntry(EntryValidationError)      // D11: retiming to an end before the start
@@ -168,7 +166,7 @@ public enum TimerError: Error, Equatable, Sendable {
 
 **Guarding against a stale view:**
 - **One command at a time.** Swift actors are reentrant: while one command waits for the store, another could read the session before the first saved it, and be overwritten. Each command takes a turn, and the next starts only after it finished.
-- **Naming the session.** A view that was opened on one session must not act on its successor. `updateDraft`, `commit(deducting:)` and `discard` take an optional `expecting: Date` (the session's `firstStartedAt`); if the current session is another or none, they throw `.sessionChanged` and change nothing.
+- **Naming the session.** A view that was opened on one session must not act on its successor. `updateDraft`, `commit(lunch:)` and `discard` take an optional `expecting: Date` (the session's `firstStartedAt`); if the current session is another or none, they throw `.sessionChanged` and change nothing.
 - **`apply(_ edit: SessionEdit)`**: the editor's Save for the current session: new title, tags and notes plus pauses removed, changed and added, for the session named by `edit.session`, in one turn and one save. All or nothing.
 
 Screens **read** the session from `ActiveSessionStore.observe()`, the single source of truth, and display `TimerRules.activeDuration(at:)` inside a `TimelineView(.periodic(from:by: .seconds(1)))` (NFR AR7, owned by `tracker` and `menu-bar`). `TimerService` keeps no copy of the session between commands. It is the only writer of the active session (boundary below).
@@ -268,7 +266,7 @@ public enum TimerRules {
 | Level | Location | Covers |
 |---|---|---|
 | Model | `ChronoCoreTests/ModelValidationTests` | Each new validation case for sessions and entries: empty, overlapping, touching (allowed), out-of-span pauses; `pausedSince` before the last pause end |
-| Rules | `ChronoCoreTests/Timer/TimerRulesTests` | Every row of the operations table, including the clock set backwards, sleep gaps of hours or days, an idle start before the last boundary or in the future, a pause and resume in the same millisecond, and a deduction equal to or larger than the active time |
+| Rules | `ChronoCoreTests/Timer/TimerRulesTests` | Every row of the operations table, including the clock set backwards, sleep gaps of hours or days, an idle start before the last boundary or in the future, a pause and resume in the same millisecond, and a lunch pause outside the span or merged with the pauses it overlaps |
 | Drift | `ChronoCoreTests/Timer/TimerDriftTests` | A seeded generator (fixed seed, deterministic) builds 1,000 random sequences of start, pause, resume, removeIdle and commit, with random millisecond steps. For each sequence, the committed entry passes validation, its pauses are exactly the paused stretches in order, and `activeDuration` equals the truncated sum of the running stretches; a sequence shorter than 1 min expects `.tooShort` |
 | Pause editing | `ChronoCoreTests/Timer/PauseEditingTests` | Add, update, remove and retime on sessions and entries: inside, touching, overlapping, outside the span, unknown id; the active-time formula including an entry with a deduction and a v1 entry without pauses; the 1 min floor |
 | Service | `ChronoCoreTests/Timer/TimerServiceTests` | Every command against `InMemoryStores` with `FixedTimeSource`: the saved state after each command, the error cases, the switch from D2 (including the discard below 1 min), and idempotent pause and resume writing nothing |
@@ -298,7 +296,7 @@ public enum TimerRules {
 5. Clock set backwards: with the clock moved 1 h behind the last boundary, `activeDuration` doesn't drop, and a pause taken then starts at the last boundary. A commit (of ≥ 1 min) then produces an entry that passes `TimeEntry.validated()`.
 6. D1: running 10:00–12:00, paused at 12:00, committed at 14:00 → `startedAt` 10:00, `endedAt` 12:00, `activeDuration` 2 h, no pauses (the open pause after 12:00 isn't part of the entry).
 7. D2: with a session running 45 min, `start(draft)` leaves one new committed entry of 45 min and a new running session. If the save of the new session fails (unknown tag), neither the entry nor the change exists and the old session is still there. With a current session under 1 min, it is discarded and no entry is written.
-8. `commit` at 59 s of active time throws `.tooShort(minimum: 1 min)` and leaves the session unchanged; at 60 s it commits. `commit(deducting: 45m)` of a 6 h session stores 5h 15m. A deduction larger than the active time throws `.deductionExceedsActiveTime`; one that leaves less than 1 min throws `.tooShort`.
+8. `commit` at 59 s of active time throws `.tooShort(minimum: 1 min)` and leaves the session unchanged; at 60 s it commits. `commit(lunch:)` with a 45 min pause in a 6 h session stores 5h 15m and the pause; a lunch pause over a 10 min pause becomes one 45 min pause and still stores 5h 15m. A lunch pause outside the span throws `.invalidPause(.pauseOutsideSpan)`; one that leaves less than 1 min throws `.tooShort`.
 9. Idle: running since 09:00, idle from 11:00, back at 11:30.
    - `removeIdle(from: 11:00)` adds an `idle` pause 11:00–11:30, gives 2 h active at 11:30 and keeps counting.
    - `splitAtIdle(from: 11:00)` commits 09:00–11:00 (2 h) and starts a new, empty session (no title, tags or notes) at 11:30. With idle from 09:00:30 instead, nothing is committed and the empty session starts.

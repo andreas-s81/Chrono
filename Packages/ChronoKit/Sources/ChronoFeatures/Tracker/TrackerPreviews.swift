@@ -9,7 +9,8 @@ extension TrackerViewModel {
         let calendar = Calendar.autoupdatingCurrent
         let timer = TimerService(activeSession: stores.activeSession, time: time)
         return TrackerViewModel(
-            stores: stores, controls: TimerControlsViewModel(stores: stores, timer: timer, time: time),
+            stores: stores,
+            controls: TimerControlsViewModel(stores: stores, timer: timer, time: time, calendar: calendar),
             targets: DailyTargetService(stores: stores, calendar: calendar), days: ManualDayChangeSource(),
             calendar: calendar)
     }
