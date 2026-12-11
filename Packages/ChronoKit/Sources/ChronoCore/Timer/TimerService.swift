@@ -17,16 +17,14 @@ public actor TimerService {
         self.time = time
     }
 
-    /// Starts a new session from `draft`. A session that already exists is committed first, with `deduction` taken
-    /// off (an automatic lunch deduction, spec schedule D34), in the same transaction, or discarded if it is too short
-    /// to keep (D2).
-    public func start(_ draft: SessionDraft, deducting deduction: Duration = .zero) async throws(TimerError)
-        -> ActiveSession
-    {
+    /// Starts a new session from `draft`. A session that already exists is committed first, with `lunch` added (an
+    /// automatic lunch deduction, spec schedule D34), in the same transaction, or discarded if it is too short to keep
+    /// (D2).
+    public func start(_ draft: SessionDraft, lunch: Pause? = nil) async throws(TimerError) -> ActiveSession {
         await turn()
         defer { endTurn() }
         let now = time.now
-        return try await switchTo(TimerRules.start(draft, at: now), at: now, deducting: deduction)
+        return try await switchTo(TimerRules.start(draft, at: now), at: now, lunch: lunch)
     }
 
     /// Starts a new session that continues `entry`: its title and tags, from now. Switches like `start`.
@@ -82,10 +80,10 @@ public actor TimerService {
         return try await save(moved)
     }
 
-    /// Turns the session into an entry with `deduction` taken off (the lunch rule) and clears it. With `end`, the entry
-    /// ends then instead of now (`TimerRules.ended`; spec automation D6).
+    /// Turns the session into an entry with `lunch` added as a pause (the lunch rule) and clears it. With `end`, the
+    /// entry ends then instead of now (`TimerRules.ended`; spec automation D6).
     public func commit(
-        endingAt end: Date? = nil, deducting deduction: Duration = .zero, expecting: Date? = nil
+        endingAt end: Date? = nil, lunch: Pause? = nil, expecting: Date? = nil
     ) async throws(TimerError) -> TimeEntry {
         await turn()
         defer { endTurn() }
@@ -93,9 +91,9 @@ public actor TimerService {
         let now = time.now
         let made =
             if let end {
-                try TimerRules.entry(of: session, endingAt: end, at: now, deducting: deduction)
+                try TimerRules.entry(of: session, endingAt: end, at: now, lunch: lunch)
             } else {
-                try TimerRules.entry(of: session, at: now, deducting: deduction)
+                try TimerRules.entry(of: session, at: now, lunch: lunch)
             }
         let entry = try validated(made)
         try await persisting { try await store.commit(entry) }
@@ -155,7 +153,7 @@ public actor TimerService {
     }
 
     /// Makes `next` the session. An existing one is committed with it atomically, or replaced if too short (D2).
-    func switchTo(_ next: ActiveSession, at now: Date, deducting deduction: Duration = .zero) async throws(TimerError)
+    func switchTo(_ next: ActiveSession, at now: Date, lunch: Pause? = nil) async throws(TimerError)
         -> ActiveSession
     {
         let next = try validated(next)
@@ -164,7 +162,7 @@ public actor TimerService {
             return try await save(next)
         }
         do {
-            let entry = try validated(try TimerRules.entry(of: previous, at: now, deducting: deduction))
+            let entry = try validated(try TimerRules.entry(of: previous, at: now, lunch: lunch))
             try await persisting { try await store.commit(entry, thenStart: next) }
             log(committed: entry)
         } catch .tooShort {

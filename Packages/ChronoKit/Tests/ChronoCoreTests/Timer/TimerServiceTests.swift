@@ -57,13 +57,14 @@ struct TimerServiceTests {
         #expect(try await harness.stores.activeSession.load() == updated)
     }
 
-    @Test("Commit stores the entry, clears the session, and passes a deduction on")
+    @Test("Commit stores the entry, clears the session, and adds a lunch pause")
     func commit() async throws {
         let harness = try await ServiceHarness()
         _ = try await harness.service.start(SessionDraft(title: "Focus"))
         harness.clock.now = at(360)
-        let entry = try await harness.service.commit(deducting: .minutes(45))
+        let entry = try await harness.service.commit(lunch: Pause(startedAt: at(180), endedAt: at(225)))
         #expect(entry.activeDuration == .hours(5) + .minutes(15))
+        #expect(entry.pauses.map(\.startedAt) == [at(180)])
         #expect(try await harness.entries() == [entry])
         #expect(try await harness.stores.activeSession.load() == nil)
     }

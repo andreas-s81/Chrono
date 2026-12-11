@@ -45,7 +45,7 @@ Values marked * are from the design's token matrix. Values marked † don't appe
 | `accentSecondary` | Milestones, secondary indicators | `#f9a03f` * | `#7dcfff` * | `#89dceb` * (Sky) |
 | `accentTertiary` | Alternate category | `#4ea8de` * | `#bb9af7` * | `#fab387` * (Peach) |
 | `textPrimary` | Headings, clock | `#f4f4f6` * | `#c0caf5` * | `#cdd6f4` * |
-| `textSecondary` | Body, table data | `#a2a3b0` * | `#a9b1d6` * | `#bac2de` * |
+| `textSecondary` | Body, table data | `#acadb9` ‡ (design `#a2a3b0`) | `#a9b1d6` * | `#bac2de` * |
 | `textMuted` | Hotkey hints, empty states | `#8e8f9c` ‡ (design `#626370`) | `#868eb3` ‡ (design `#565f89`) | `#aeb6d1` ‡ (design `#6c7086`) |
 | `borderSubtle` | Card borders, dividers | `rgba(255,255,255,0.08)` * | `rgba(52,56,76,0.60)` * | `#45475a` * |
 | `statusSuccess` | Positive deltas (`+38m`) | `#34d399` † (prototype `emerald-400`) | `#9ece6a` † | `#a6e3a1` † (Mocha green) |
@@ -275,3 +275,4 @@ New command: `make gallery` renders the PNGs to `build/gallery/` for visual revi
    - **Status colours** are not in the design file. They are Mocha green, yellow and red (†).
    - **`textMuted` lightened to `#aeb6d1`** (decision 1): the design's `#6c7086` is 1.9:1 on `surfaceHigh`, and the lightest `textMuted` that reaches 4.5:1 there is 4.52:1. That makes the muted level hard to tell from `textSecondary` (`#bac2de`) in this theme. The alternative, which we did not take, is to move the surface scale down one step so `surfaceHigh` is `#313244` and the canvas is `#11111b` instead of Mocha's `#1e1e2e`.
    - **`borderSubtle` is opaque `#45475a`,** the same colour as `surfaceHigh`, as in the design. A border on a `surfaceHigh` fill (hover) is therefore invisible.
+7. **Obsidian `textSecondary` lightened to `#acadb9`** (7.7:1 on `surfaceLow`, 6.5:1 on `surfaceHigh`). The design's `#a2a3b0` passes WCAG AA by its values (6.9:1), but Apple's accessibility audit (NFR QA6) measures the rendered pixels, and on a Retina display it found 12 pt `caption` text in that grey just under its threshold ("Contrast nearly passed"): the Settings overtime figure and a card subtitle. Tokyo and Catppuccin (8.1:1 and 9.9:1) pass as designed.

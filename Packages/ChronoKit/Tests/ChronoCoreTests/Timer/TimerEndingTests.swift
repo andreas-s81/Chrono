@@ -63,10 +63,12 @@ struct TimerEndingTests {
         }
     }
 
-    @Test("A deduction is taken off the shorter entry")
-    func deduction() throws {
-        let entry = try TimerRules.entry(of: running, endingAt: t(360), at: t(900), deducting: .minutes(45))
+    @Test("A lunch pause is added to the shorter entry")
+    func lunch() throws {
+        let lunch = Pause(startedAt: t(180), endedAt: t(225))
+        let entry = try TimerRules.entry(of: running, endingAt: t(360), at: t(900), lunch: lunch)
         #expect(entry.activeDuration == .hours(5) + .minutes(15))
+        #expect(entry.pauses.map(\.startedAt) == [t(180)])
     }
 }
 

@@ -118,19 +118,25 @@ struct TimerRulesEntryTests {
         #expect(TimerRules.minimumCommittable == .minutes(1))
     }
 
-    @Test("Criterion 8: deductions")
-    func deductions() throws {
+    @Test("Criterion 8: a lunch deduction is a pause, merged with the pauses it overlaps")
+    func lunchPause() throws {
         let sixHours = TimerRules.start(draft, at: tenAM)
-        let entry = try TimerRules.entry(of: sixHours, at: t(360), deducting: .minutes(45))
-        #expect(entry.activeDuration == .seconds(5 * 60 * 60 + 15 * 60))
-        #expect(throws: TimerError.deductionExceedsActiveTime) {
-            try TimerRules.entry(of: sixHours, at: t(360), deducting: .minutes(361))
+        let lunch = Pause(startedAt: t(120), endedAt: t(165))
+        let entry = try TimerRules.entry(of: sixHours, at: t(360), lunch: lunch)
+        #expect(entry.activeDuration == .hours(5) + .minutes(15))
+        #expect(entry.pauses.map { [$0.startedAt, $0.endedAt] } == [[t(120), t(165)]])
+
+        var coffee = sixHours
+        coffee.pauses = [Pause(startedAt: t(30), endedAt: t(40)), Pause(startedAt: t(150), endedAt: t(170))]
+        let merged = try TimerRules.entry(of: coffee, at: t(360), lunch: lunch)
+        #expect(merged.pauses.map { [$0.startedAt, $0.endedAt] } == [[t(30), t(40)], [t(120), t(170)]])
+        #expect(merged.activeDuration == .hours(6) - .minutes(60))
+
+        #expect(throws: TimerError.invalidPause(.pauseOutsideSpan)) {
+            try TimerRules.entry(of: sixHours, at: t(360), lunch: Pause(startedAt: t(340), endedAt: t(385)))
         }
         #expect(throws: TimerError.tooShort(minimum: .minutes(1))) {
-            try TimerRules.entry(of: sixHours, at: t(360), deducting: .seconds(360 * 60 - 59))
-        }
-        #expect(throws: TimerError.invalidDeduction) {
-            try TimerRules.entry(of: sixHours, at: t(360), deducting: .seconds(-1))
+            try TimerRules.entry(of: sixHours, at: t(45.5), lunch: Pause(startedAt: tenAM, endedAt: t(45)))
         }
     }
 

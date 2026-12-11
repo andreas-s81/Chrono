@@ -90,7 +90,7 @@ struct AnalyticsTally: Sendable, Equatable {
     }
 
     /// Spreads the entry's active time over the steps it was tracked in: its span without the pauses, scaled to
-    /// its active time (a lunch deduction has no placed interval).
+    /// its active time (a v1 entry or an unplaced lunch deduction has time without a placed interval).
     private mutating func addBins(of entry: TimeEntry, calendar: Calendar) {
         let segments = Self.activeSegments(of: entry)
         let placed = segments.reduce(0.0) { $0 + $1.duration }

@@ -37,6 +37,8 @@ public final class TimerControlsViewModel {
     let stores: Stores
     let timer: TimerService
     let time: any TimeSource
+    /// Places a lunch deduction (spec schedule D9).
+    let calendar: Calendar
     /// Typed since the field last matched the session.
     private var isTitleDirty = false
     private var reportedState: TimerState?
@@ -44,13 +46,14 @@ public final class TimerControlsViewModel {
     private let sleep: Resubscription.Sleep
 
     public init(
-        stores: Stores, timer: TimerService, time: any TimeSource,
+        stores: Stores, timer: TimerService, time: any TimeSource, calendar: Calendar,
         sleep: @escaping Resubscription.Sleep = Resubscription.systemSleep
     ) {
         self.sleep = sleep
         self.stores = stores
         self.timer = timer
         self.time = time
+        self.calendar = calendar
     }
 
     // MARK: What is shown

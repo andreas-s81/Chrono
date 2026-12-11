@@ -11,4 +11,7 @@ extension Duration {
         let milliseconds = (exact / Duration.milliseconds(1)).rounded(.toNearestOrAwayFromZero)
         return .milliseconds(Int64(milliseconds))
     }
+
+    /// This duration in seconds, for `Date` arithmetic.
+    var timeInterval: TimeInterval { self / .seconds(1) }
 }

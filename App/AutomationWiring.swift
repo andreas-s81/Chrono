@@ -24,10 +24,10 @@ struct AutomationWiring {
     /// question opens the menu-bar panel (D7).
     @MainActor
     static func commands(
-        stores: Stores, timer: TimerService, time: any TimeSource, menuBar: MenuBarModule
+        stores: Stores, timer: TimerService, time: any TimeSource, calendar: Calendar, menuBar: MenuBarModule
     ) -> AutomationCommands {
         AutomationCommands(
-            stores: stores, timer: timer, time: time, builtInTitle: DefaultTitle.builtIn,
+            stores: stores, timer: timer, time: time, calendar: calendar, builtInTitle: DefaultTitle.builtIn,
             askAboutLunch: { end in await menuBar.askToLog(endingAt: end) })
     }
 

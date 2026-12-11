@@ -24,7 +24,8 @@ public struct ChronoTheme: Sendable, Equatable {
                 accentSecondary: RGBA(0xf9a03f),
                 accentTertiary: RGBA(0x4ea8de),
                 textPrimary: RGBA(0xf4f4f6),
-                textSecondary: RGBA(0xa2a3b0),
+                // Lightened from the design's #a2a3b0 for Apple's accessibility audit (spec Resolved Decision 7).
+                textSecondary: RGBA(0xacadb9),
                 // Lightened from the design's #626370 to pass WCAG AA (spec Resolved Decision 1).
                 textMuted: RGBA(0x8e8f9c),
                 borderSubtle: RGBA(0xffffff, alpha: 0.08),

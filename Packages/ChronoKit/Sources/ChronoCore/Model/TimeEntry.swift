@@ -41,8 +41,8 @@ public struct TimeEntry: Identifiable, Sendable, Equatable, Codable {
     public var span: Duration { .between(startedAt, endedAt) }
 
     /// Returns a normalized copy (trimmed title, whole-second active time, no repeated tags, pauses sorted)
-    /// or throws the first rule broken. Active time may be shorter than the span minus the pauses: a lunch
-    /// deduction and a v1 entry's paused time have no placed interval.
+    /// or throws the first rule broken. Active time may be shorter than the span minus the pauses: a v1 entry's
+    /// paused time and a lunch deduction stored without a pause have no placed interval.
     ///
     /// Stores call this before writing, so stored entries always round-trip unchanged.
     public func validated() throws(EntryValidationError) -> TimeEntry {

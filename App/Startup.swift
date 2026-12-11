@@ -69,7 +69,8 @@ enum Startup {
                 stores: stores, timer: timer, time: time, days: days, calendar: calendar, shell: shell),
             usesFakes: configuration.usesInMemoryStore, opensPanelAtLaunch: configuration.opensMenuBarPanel)
         // Before the schedule module, whose idle question can stop a session through it (spec automation D6).
-        let commands = AutomationWiring.commands(stores: stores, timer: timer, time: time, menuBar: menuBar)
+        let commands = AutomationWiring.commands(
+            stores: stores, timer: timer, time: time, calendar: calendar, menuBar: menuBar)
         let schedule = ScheduleWiring(
             stores: stores, timer: timer, time: time, days: days, calendar: calendar, stopHandler: commands,
             usesFakes: configuration.usesInMemoryStore

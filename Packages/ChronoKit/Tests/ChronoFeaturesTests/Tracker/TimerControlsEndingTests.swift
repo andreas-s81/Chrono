@@ -9,7 +9,8 @@ import Testing
 struct TimerControlsEndingTests {
     @Test("Asked to log ending at 14:00, a session that ran on overnight asks about lunch for 08:00–14:00")
     func lunchForTheEarlierEnd() async throws {
-        for (answer, minutes) in [(TimerQuestion.Answer.deduct, 315), (.keepFullTime, 360)] {
+        let lunch = [Pause(startedAt: december(7, 12), endedAt: december(7, 12, 45))]
+        for (answer, minutes, pauses) in [(TimerQuestion.Answer.deduct, 315, lunch), (.keepFullTime, 360, [])] {
             let harness = try await TimerControlsHarness()
             let model = harness.model
             await model.start()
@@ -18,12 +19,14 @@ struct TimerControlsEndingTests {
             await model.requestLog(endingAt: december(7, 14))
 
             let question = try #require(model.question)
-            #expect(question.kind == .lunch(deduction: .minutes(45), worked: .hours(6)))
+            #expect(try #require(question.kind.lunch).worked == .hours(6))
             #expect(question.endingAt == december(7, 14))
             await model.answer(answer, to: question)
             let entry = try #require(try await harness.entries.first)
             #expect(entry.endedAt == december(7, 14))
             #expect(entry.activeDuration == .minutes(minutes))
+            #expect(entry.pauses.map(\.startedAt) == pauses.map(\.startedAt))
+            #expect(entry.pauses.map(\.endedAt) == pauses.map(\.endedAt))
             #expect(model.state == .idle)
         }
     }

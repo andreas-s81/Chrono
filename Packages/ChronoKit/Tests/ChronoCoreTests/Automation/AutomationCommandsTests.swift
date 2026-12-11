@@ -24,7 +24,8 @@ private struct CommandsHarness {
         base = try await ServiceHarness()
         let lunch = self.lunch
         commands = AutomationCommands(
-            stores: base.stores.stores, timer: base.service, time: base.clock, builtInTitle: "Work",
+            stores: base.stores.stores, timer: base.service, time: base.clock, calendar: berlin,
+            builtInTitle: "Work",
             askAboutLunch: { lunch.ask($0) })
     }
 

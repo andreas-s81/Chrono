@@ -48,8 +48,3 @@ public struct IdleTracker: Sendable {
         sleepStart = nil
     }
 }
-
-extension Duration {
-    /// This duration in seconds, for `Date` arithmetic.
-    fileprivate var timeInterval: TimeInterval { self / .seconds(1) }
-}

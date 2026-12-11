@@ -32,10 +32,11 @@ final class MenuBarModule {
         let time = dependencies.time
         shell = dependencies.shell
         calendar = dependencies.calendar
-        controls = TimerControlsViewModel(stores: stores, timer: dependencies.timer, time: time)
+        controls = TimerControlsViewModel(
+            stores: stores, timer: dependencies.timer, time: time, calendar: dependencies.calendar)
         workTarget = WorkTargetViewModel(
             stores: stores, targets: DailyTargetService(stores: stores, calendar: calendar), days: dependencies.days,
-            time: time, calendar: calendar)
+            time: time, calendar: dependencies.calendar)
         label = StatusLabelViewModel(stores: stores, time: time)
         // An in-memory launch (UI tests) registers nothing, so a test never takes ⌥Space from you (D16).
         let registrar: any HotKeyRegistrar = usesFakes ? FakeHotKeyRegistrar() : CarbonHotKeyRegistrar()

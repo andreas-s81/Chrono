@@ -19,7 +19,8 @@ private struct NudgeRig {
         access = NotificationAccess(center: reminders)
         timer = TimerService(activeSession: stores.activeSession, time: time)
         commands = AutomationCommands(
-            stores: stores, timer: timer, time: time, builtInTitle: "Work", askAboutLunch: { _ in })
+            stores: stores, timer: timer, time: time, calendar: berlin, builtInTitle: "Work",
+            askAboutLunch: { _ in })
         automation = NudgeAutomation(
             sources: .init(
                 stores: stores, commands: commands, nudges: nudges, returns: returns, days: days, time: time,
